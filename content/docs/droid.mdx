@@ -15,27 +15,32 @@ irm https://app.factory.ai/cli/windows | iex
 
 ## 配置模型
 
-编辑 `~/.factory/config.json`，将内容修改为以下内容：
+编辑 `~/.factory/settings.json`，在 `customModels` 中加入 FishXCode 模型（文件已有其他配置时只合并这个数组，不要整体覆盖）：
 
 ```json
 {
-  "custom_models": [
+  "customModels": [
     {
-      "model_display_name": "fishxcode-gpt5",
       "model": "gpt-6.2-sol",
-      "base_url": "https://api.fishxcode.com/v1",
-      "api_key": "YOUR_FISHXCODE_KEY",
-      "provider": "generic-chat-completion-api",
-      "max_tokens": 1280000
+      "displayName": "FishXCode GPT-6.2 Sol",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "apiKey": "YOUR_FISHXCODE_KEY",
+      "provider": "openai",
+      "maxOutputTokens": 32768
     }
   ]
 }
 ```
 
 <Callout type="warn" title="重要">
-  请将 `YOUR_FISHXCODE_KEY` 替换为你的 FishXCode API Key。
+  - 请将 `YOUR_FISHXCODE_KEY` 替换为你的 FishXCode API Key，且该 Key 的分组需要包含 `gpt-6.2-sol`（Codex 系分组，如 `codex-plus`）。
+  - `maxOutputTokens` 是**单次输出的最大 Token 数**，不是上下文窗口，不要填成上下文大小；也可以删掉该字段使用默认值。
+</Callout>
+
+<Callout type="info" title="旧版本 Droid">
+  旧版使用 `~/.factory/config.json` 和蛇形字段名：`custom_models`、`model_display_name`、`base_url`、`api_key`、`max_tokens`。如果上面的配置不生效，先升级 Droid CLI，再按本页配置。
 </Callout>
 
 ## 直接启动使用
 
-配置完成后，在命令行输入 `droid`，在弹出的界面输入 `/model`，并选择 Custom Model 中的 `fishxcode-gpt5` 即可开始使用。
+配置完成后，在命令行输入 `droid`，在弹出的界面输入 `/model`，并选择 Custom Model 中的 `FishXCode GPT-6.2 Sol` 即可开始使用。

@@ -1,12 +1,75 @@
 ---
 title: 在 Antigravity 中接入 FishXCode
 navTitle: Antigravity
-description: 了解如何在 Antigravity 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: 通过 Antigravity CLI 的 Gemini API Key 认证与自定义端点，把 agy 接入 FishXCode。
 ---
 
+<Callout type="info" title="适用范围">
+  本页使用官方支持的 **Antigravity CLI（命令 `agy`）** 接入方式：Gemini API Key 认证 + `GOOGLE_GEMINI_BASE_URL` 自定义端点。Antigravity App / IDE 主要使用 Google 账号体系，不要直接套用本页的 CLI 配置。
+</Callout>
 
-<ClientGuide name="Antigravity" icon="/img/clients/antigravity.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？请先完成 [账户注册与充值](/account)，并在控制台创建 **`gemini` 分组**的 API Key（Gemini 模型只在该分组下可用）。
 
-## 平台说明
+## 一、安装 Antigravity CLI
 
-Antigravity 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+按照 [Antigravity 官方文档](https://antigravity.google/docs/install?tab=cli) 安装 CLI，安装完成后验证：
+
+```bash
+agy --version
+```
+
+## 二、启用 Gemini API Key 认证
+
+编辑 `~/.gemini/antigravity-cli/settings.json`，加入 `modelProvider`：
+
+```json
+{
+  "modelProvider": "gemini"
+}
+```
+
+<Callout type="warn" title="不能只设置环境变量">
+  官方说明：只设置 `GEMINI_API_KEY` 不会生效，必须同时把 `modelProvider` 设为 `gemini`。文件已有其他配置时，只合并这个字段，不要整体覆盖。
+</Callout>
+
+## 三、配置 FishXCode 密钥与接入地址
+
+```bash tab="macOS / Linux"
+export GEMINI_API_KEY="sk-你的FishXCode-Token"
+export GOOGLE_GEMINI_BASE_URL="https://api.fishxcode.com"
+```
+
+```powershell tab="Windows PowerShell（永久写入，需重开终端）"
+setx GEMINI_API_KEY "sk-你的FishXCode-Token"
+setx GOOGLE_GEMINI_BASE_URL "https://api.fishxcode.com"
+```
+
+- `GOOGLE_GEMINI_BASE_URL` 填 Gemini 兼容接口的**根地址** `https://api.fishxcode.com`，不要写成 OpenAI 兼容的 `/v1` 地址。
+- macOS / Linux 的 `export` 只对当前终端有效，长期使用请写入 `~/.zshrc` 或 `~/.bashrc`。
+- CLI 只从环境变量 `GEMINI_API_KEY` 读取密钥，不读取 `GOOGLE_API_KEY`，也不加载 `.env` 文件。
+
+## 四、启动并验证
+
+```bash
+cd my-project
+agy
+```
+
+配置生效后，CLI 会跳过 Google 登录页直接进入主界面，顶部认证信息显示 **Gemini API key**，而不是账号邮箱。发送一句测试提示词，正常返回即接入成功。
+
+## 五、切回官方账号
+
+1. 删除 `~/.gemini/antigravity-cli/settings.json` 中的 `"modelProvider": "gemini"`。
+2. 重开终端并取消 FishXCode 环境变量（临时设置可执行 `unset GEMINI_API_KEY GOOGLE_GEMINI_BASE_URL`）。
+3. 重新运行 `agy`，按提示完成 Google 账号登录。
+
+## 六、常见问题
+
+| 现象 | 原因 | 处理 |
+| - | - | - |
+| 启动即退出，提示 `GEMINI_API_KEY` 未设置 | 已启用 `modelProvider: gemini`，但当前终端没有密钥 | 设置 `GEMINI_API_KEY`，或删除 `modelProvider` 切回账号登录 |
+| 仍正常走 Google 登录，配置被忽略 | `modelProvider` 拼写错误或值不是 `gemini` | 检查 settings.json 后重启 CLI |
+| 密钥写在 `GOOGLE_API_KEY` 或 `.env` 中但不生效 | CLI 不读取这两种方式 | 改用环境变量 `GEMINI_API_KEY` |
+| 能启动，但首次对话报模型错误 | 密钥无效，或当前 Key 的分组不含该模型 | 确认使用 `gemini` 分组 Key，并选择该分组支持的 Gemini 模型 |
+
+官方参考：[Authenticate → Using a Gemini API key / Point the CLI to a custom endpoint](https://antigravity.google/docs/install?tab=cli)。

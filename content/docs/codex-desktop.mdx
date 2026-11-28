@@ -51,7 +51,7 @@ preferred_auth_method = "apikey"
 model_verbosity = "high"
 
 [model_providers.fishxcode]
-name = "OpenAI using Chat Completions"
+name = "FishXCode"
 base_url = "https://api.fishxcode.com/v1"
 wire_api = "responses"
 requires_openai_auth = true
@@ -63,7 +63,7 @@ image_generation = false
 ```
 
 <Callout type="info">
-  `model` 和 `review_model` 可按你的分组改成其它可用模型。若不确定，先使用 `gpt-6.2-sol`。
+  `model` 和 `review_model` 可按你的分组改成其它可用模型。若不确定，先使用 `gpt-6.2-sol`（需要 Codex 系分组的 Key）。`requires_openai_auth = true` 表示使用 Codex 的 API Key / 登录凭据流程，密钥通过下一步的 `auth.json` 配置。
 </Callout>
 
 ### 3. 写入 `auth.json`
