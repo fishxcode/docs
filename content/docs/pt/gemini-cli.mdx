@@ -1,15 +1,18 @@
 ---
 title: Como usar o FishXCode com Gemini CLI
 navTitle: Gemini CLI
-description: Saiba como configurar o FishXCode no Gemini CLI e chamar os modelos disponíveis pela API compatível com OpenAI.
+description: Conecte o Gemini CLI ao FishXCode com GEMINI_API_KEY e GOOGLE_GEMINI_BASE_URL pelo protocolo Gemini nativo.
 ---
 
+## Configurar o Gemini CLI
 
-<ClientGuide name="Gemini CLI" icon="/img/clients/gemini.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+O Gemini CLI usa o protocolo Gemini nativo. Defina `GEMINI_API_KEY`, `GOOGLE_GEMINI_BASE_URL=https://api.fishxcode.com` e `GEMINI_MODEL=gemini-3.6-flash`. Use uma chave do grupo `gemini` e não acrescente `/v1`.
 
-## Notas da plataforma
-
-O Gemini CLI se conecta usando o protocolo compatível com OpenAI. Se o cliente oferecer campos personalizados de Base URL / API Key, preencha-os com as informações acima; se ele aceitar apenas endpoints compatíveis com OpenAI, verifique se a URL inclui `/v1`.
+```bash
+export GEMINI_API_KEY="sk-xxx"
+export GOOGLE_GEMINI_BASE_URL="https://api.fishxcode.com"
+export GEMINI_MODEL="gemini-3.6-flash"
+```
 
 ## Opcional: Importação com um clique pelo CC Switch
 

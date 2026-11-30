@@ -5,6 +5,8 @@ navTitle: WorkBuddy
 
 > Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi lấy API Key trong [bảng điều khiển FishXCode](https://fishxcode.com/keys).
 
+> `gpt-6.2-sol` requires a Codex-family key. `claude-opus-5-5` requires a `claude` or `claudemax` key.
+
 ## 1. Mở tệp cấu hình của WorkBuddy
 
 WorkBuddy hỗ trợ kết nối mô hình tùy chỉnh qua tệp `models.json` cục bộ. Vị trí tệp cấu hình:
@@ -25,7 +27,7 @@ Ghi nội dung dưới đây vào `~/.workbuddy/models.json`:
   "models": [
     {
       "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-5.5",
+      "name": "FishXCode GPT-6.2 Sol",
       "vendor": "OpenAI",
       "url": "https://api.fishxcode.com/v1/chat/completions",
       "apiKey": "sk-your-fishxcode-token",
@@ -34,7 +36,7 @@ Ghi nội dung dưới đây vào `~/.workbuddy/models.json`:
     },
     {
       "id": "claude-opus-5-5",
-      "name": "FishXCode Claude Opus 4.7",
+      "name": "FishXCode Claude Opus 5.5",
       "vendor": "OpenAI",
       "url": "https://api.fishxcode.com/v1/chat/completions",
       "apiKey": "sk-your-fishxcode-token",
@@ -82,7 +84,7 @@ Nếu bạn vẫn cần giữ Token Plan chính thức của Tencent, có thể 
     },
     {
       "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-5.5",
+      "name": "FishXCode GPT-6.2 Sol",
       "vendor": "OpenAI",
       "url": "https://api.fishxcode.com/v1/chat/completions",
       "apiKey": "sk-your-fishxcode-token",
@@ -91,7 +93,7 @@ Nếu bạn vẫn cần giữ Token Plan chính thức của Tencent, có thể 
     },
     {
       "id": "claude-opus-5-5",
-      "name": "FishXCode Claude Opus 4.7",
+      "name": "FishXCode Claude Opus 5.5",
       "vendor": "OpenAI",
       "url": "https://api.fishxcode.com/v1/chat/completions",
       "apiKey": "sk-your-fishxcode-token",

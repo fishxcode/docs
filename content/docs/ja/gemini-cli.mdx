@@ -1,15 +1,18 @@
 ---
 title: Gemini CLI で FishXCode を使う
 navTitle: Gemini CLI
-description: Gemini CLI で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: GEMINI_API_KEY と GOOGLE_GEMINI_BASE_URL を使い、Gemini ネイティブプロトコルで Gemini CLI を FishXCode に接続します。
 ---
 
+## Gemini CLI を設定する
 
-<ClientGuide name="Gemini CLI" icon="/img/clients/gemini.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+Gemini CLI は Gemini ネイティブプロトコルを使います。`GEMINI_API_KEY`、`GOOGLE_GEMINI_BASE_URL=https://api.fishxcode.com`、`GEMINI_MODEL=gemini-3.6-flash` を設定します。`gemini` グループのキーを使い、`/v1` は追加しません。
 
-## プラットフォームの注意点
-
-Gemini CLI は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+```bash
+export GEMINI_API_KEY="sk-xxx"
+export GOOGLE_GEMINI_BASE_URL="https://api.fishxcode.com"
+export GEMINI_MODEL="gemini-3.6-flash"
+```
 
 ## 任意：CC Switch でワンクリック取り込む
 

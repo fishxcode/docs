@@ -5,6 +5,8 @@ navTitle: WorkBuddy
 
 > 初めてご利用の方は、先に [アカウント登録とチャージ](/ja/account) を完了し、[FishXCode コンソール](https://fishxcode.com/keys) で API Key を取得してください。
 
+> `gpt-6.2-sol` requires a Codex-family key. `claude-opus-5-5` requires a `claude` or `claudemax` key.
+
 ## 1. WorkBuddy の設定ファイルを開く
 
 WorkBuddy では、ローカルの `models.json` でカスタムモデルを接続できます。設定ファイルの場所は次のとおりです。
@@ -25,7 +27,7 @@ WorkBuddy のサードパーティモデル設定では、OpenAI Chat Completion
   "models": [
     {
       "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-5.5",
+      "name": "FishXCode GPT-6.2 Sol",
       "vendor": "OpenAI",
       "url": "https://api.fishxcode.com/v1/chat/completions",
       "apiKey": "sk-あなたのFishXCode-Token",
@@ -34,7 +36,7 @@ WorkBuddy のサードパーティモデル設定では、OpenAI Chat Completion
     },
     {
       "id": "claude-opus-5-5",
-      "name": "FishXCode Claude Opus 4.7",
+      "name": "FishXCode Claude Opus 5.5",
       "vendor": "OpenAI",
       "url": "https://api.fishxcode.com/v1/chat/completions",
       "apiKey": "sk-あなたのFishXCode-Token",
@@ -82,7 +84,7 @@ Tencent 公式の Token Plan も引き続き使いたい場合は、公式のモ
     },
     {
       "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-5.5",
+      "name": "FishXCode GPT-6.2 Sol",
       "vendor": "OpenAI",
       "url": "https://api.fishxcode.com/v1/chat/completions",
       "apiKey": "sk-あなたのFishXCode-Token",
@@ -91,7 +93,7 @@ Tencent 公式の Token Plan も引き続き使いたい場合は、公式のモ
     },
     {
       "id": "claude-opus-5-5",
-      "name": "FishXCode Claude Opus 4.7",
+      "name": "FishXCode Claude Opus 5.5",
       "vendor": "OpenAI",
       "url": "https://api.fishxcode.com/v1/chat/completions",
       "apiKey": "sk-あなたのFishXCode-Token",

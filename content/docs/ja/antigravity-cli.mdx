@@ -1,12 +1,15 @@
 ---
 title: Antigravity CLI で FishXCode を使う
 navTitle: Antigravity CLI
-description: Antigravity CLI で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Gemini API キー認証と GOOGLE_GEMINI_BASE_URL で Antigravity CLI を接続します。
 ---
 
+Antigravity CLI は OpenAI 互換の /v1 ではなく Gemini ネイティブプロトコルを使います。
 
-<ClientGuide name="Antigravity CLI" icon="/img/clients/antigravity.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 設定して起動
 
-## プラットフォームの注意点
+~/.gemini/antigravity-cli/settings.json の modelProvider を gemini にし、GEMINI_API_KEY と GOOGLE_GEMINI_BASE_URL=https://api.fishxcode.com を設定して agy を実行します。gemini グループのキーを使います。
 
-Antigravity CLI は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+<Callout type="warn" title="注意">
+  /v1 を付けないルート URL を使い、インストールとトラブルシューティングは Antigravity ガイドを参照してください。
+</Callout>

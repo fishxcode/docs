@@ -51,7 +51,7 @@ preferred_auth_method = "apikey"
 model_verbosity = "high"
 
 [model_providers.fishxcode]
-name = "OpenAI using Chat Completions"
+name = "FishXCode"
 base_url = "https://api.fishxcode.com/v1"
 wire_api = "responses"
 requires_openai_auth = true
@@ -63,7 +63,7 @@ image_generation = false
 ```
 
 <Callout type="info">
-  `model` и `review_model` можно заменить на другие модели, доступные в вашем тарифе и группе. Если сомневаетесь, начните с `gpt-6.2-sol`.
+  `model` и `review_model` можно заменить на другие модели, доступные в вашем тарифе и группе. Если сомневаетесь, начните с `gpt-6.2-sol` (requires a Codex-family key). `requires_openai_auth = true` использует учётные данные Codex из auth.json.
 </Callout>
 
 ### 3. Запишите `auth.json`

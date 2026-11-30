@@ -1,12 +1,15 @@
 ---
-title: Sử dụng FishXCode với Qwen
+title: Qwen và Qwen Code
 navTitle: Qwen
-description: Tìm hiểu cách cấu hình FishXCode trong Qwen và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Trang và ứng dụng chat Qwen không hỗ trợ endpoint tùy chỉnh. Hãy dùng Qwen Code để kết nối FishXCode.
 ---
 
+Qwen Code hỗ trợ endpoint tương thích OpenAI, Anthropic và Gemini. Web và ứng dụng Qwen dùng tài khoản Alibaba Cloud, không có trường Base URL hay API key chung.
 
-<ClientGuide name="Qwen" icon="/img/clients/qwen.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Dùng Qwen Code
 
-## Ghi chú về nền tảng
+Tạo ~/.qwen/settings.json với modelProviders, chọn protocol bằng security.auth.selectedType và đặt ID model. Với gpt-6.2-sol, dùng khóa nhóm Codex và https://api.fishxcode.com/v1. Xem hướng dẫn Qwen Code đầy đủ để biết thêm.
 
-Qwen kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+<Callout type="warn" title="注意">
+  Nhóm khóa phải khớp model. Claude dùng claude hoặc claudemax, Gemini dùng gemini, GLM/DeepSeek dùng china.
+</Callout>

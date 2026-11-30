@@ -1,12 +1,47 @@
 ---
-title: 在 Qwen 中接入 FishXCode
+title: Qwen 与 Qwen Code 的区别
 navTitle: Qwen
-description: 了解如何在 Qwen 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: Qwen 聊天端不支持自定义接口地址；如需接入 FishXCode，请使用 Qwen Code。
 ---
 
+<Callout type="warn" title="Qwen 聊天端无法接入 FishXCode">
+  Qwen 的网页版、桌面聊天端和手机 App 使用阿里云账号体系，**没有**通用的自定义 Base URL / API Key 入口，不能把请求指向 `https://api.fishxcode.com`。
+</Callout>
 
-<ClientGuide name="Qwen" icon="/img/clients/qwen.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 应该看哪一篇
 
-## 平台说明
+| 你使用的产品 | 是否能接入 | 对应教程 |
+| - | - | - |
+| Qwen Code（终端命令 `qwen`） | 可以，支持 OpenAI / Anthropic / Gemini 兼容端点 | [在 Qwen Code 中接入 FishXCode](/qwencode) |
+| Qwen Code Companion（VS Code 扩展） | 可以，复用 Qwen Code 的 `~/.qwen/settings.json` | [在 Qwen Code 中接入 FishXCode](/qwencode) |
+| Qwen 网页版 / App | 不支持自定义端点 | 无 |
 
-Qwen 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+## Qwen Code 的最小配置
+
+```json
+{
+  "modelProviders": {
+    "openai": [
+      {
+        "id": "gpt-6.2-sol",
+        "name": "FishXCode GPT-6.2 Sol",
+        "baseUrl": "https://api.fishxcode.com/v1",
+        "envKey": "FISHXCODE_API_KEY"
+      }
+    ]
+  },
+  "env": {
+    "FISHXCODE_API_KEY": "sk-你的FishXCode-Token"
+  },
+  "security": {
+    "auth": {
+      "selectedType": "openai"
+    }
+  },
+  "model": {
+    "name": "gpt-6.2-sol"
+  }
+}
+```
+
+写入 `~/.qwen/settings.json` 后运行 `qwen`，用 `/model` 确认模型，再发送一句测试提示即可。完整步骤、分组要求与排障见 [Qwen Code 接入教程](/qwencode)。

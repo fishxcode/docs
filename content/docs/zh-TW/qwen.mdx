@@ -1,12 +1,15 @@
 ---
-title: 在 Qwen 中接入 FishXCode
+title: Qwen 與 Qwen Code
 navTitle: Qwen
-description: 瞭解如何在 Qwen 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: Qwen 聊天網站與 App 不支援自訂 endpoint。要連接 FishXCode 請使用 Qwen Code。
 ---
 
+Qwen Code 支援 OpenAI、Anthropic 與 Gemini 相容 endpoint。Qwen 網頁版與 App 使用阿里雲帳號，沒有通用的 Base URL 或 API key 欄位。
 
-<ClientGuide name="Qwen" icon="/img/clients/qwen.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 使用 Qwen Code
 
-## 平台說明
+在 ~/.qwen/settings.json 設定 modelProviders，透過 security.auth.selectedType 選擇協定並設定模型 ID。gpt-6.2-sol 需要 Codex 系金鑰與 https://api.fishxcode.com/v1。完整步驟請參閱 Qwen Code 教學。
 
-Qwen 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+<Callout type="warn" title="注意">
+  金鑰分組必須符合模型。Claude 使用 claude 或 claudemax，Gemini 使用 gemini，GLM/DeepSeek 使用 china。
+</Callout>

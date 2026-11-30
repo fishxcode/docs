@@ -1,12 +1,15 @@
 ---
-title: Sử dụng FishXCode với Kimi
-navTitle: Kimi
-description: Tìm hiểu cách cấu hình FishXCode trong Kimi và gọi các mô hình có sẵn qua API tương thích OpenAI.
+title: Dùng FishXCode với Kimi Code CLI
+navTitle: Kimi Code
+description: Cấu hình provider và model của Kimi Code CLI để gửi yêu cầu Anthropic tới FishXCode.
 ---
 
+Trang này dành cho Kimi Code CLI (lệnh kimi), không dành cho web hay ứng dụng di động Kimi. Ví dụ dùng Anthropic Messages với Claude.
 
-<ClientGuide name="Kimi" icon="/img/clients/kimi.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Cài đặt và cấu hình Kimi Code CLI
 
-## Ghi chú về nền tảng
+Cài Kimi Code CLI rồi thêm provider fishxcode kiểu anthropic trong ~/.kimi-code/config.toml. Dùng https://api.fishxcode.com, model claude-fable-5-2 và khóa nhóm claude hoặc claudemax. Chạy kimi và kiểm tra bằng /model.
 
-Kimi kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+<Callout type="warn" title="注意">
+  Với model OpenAI hoặc Gemini, tạo provider dùng protocol và nhóm khóa tương ứng.
+</Callout>

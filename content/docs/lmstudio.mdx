@@ -1,12 +1,59 @@
 ---
-title: 在 LM Studio 中接入 FishXCode
+title: LM Studio 能否接入 FishXCode
 navTitle: LM Studio
-description: 了解如何在 LM Studio 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: LM Studio 的官方 OpenAI Adapter 只支持 4 个固定模型 ID，无法指定 FishXCode 的模型，暂不能直接接入。
 ---
 
+<Callout type="warn" title="结论：官方能力暂不支持接入">
+  LM Studio 默认是**本地模型运行器**。它的官方 OpenAI Adapter 插件（`lmstudio/openai-compat-endpoint`）虽然能改 Base URL，但模型下拉框**硬编码了 4 个固定 ID**，没有自定义模型字段：
 
-<ClientGuide name="LM Studio" icon="/img/clients/lmstudio.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+  - `claude-sonnet-4-20250514`
+  - `claude-opus-4-20250514`
+  - `gpt-4.1-2025-04-14`
+  - `gpt-4.1-mini-2025-04-14`
 
-## 平台说明
+  这 4 个 ID 都不是 FishXCode 的在售模型，所以即使把 Base URL 指向 `https://api.fishxcode.com/v1`，请求也会因为模型不存在而失败。
+</Callout>
 
-LM Studio 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+## 为什么不能像其他客户端那样填三项
+
+LM Studio 的定位是“在本机加载并运行模型”，对外暴露 OpenAI 兼容服务端。它本身不是调用远端 API 的聊天客户端，因此没有通用的“服务商 + Base URL + 模型 ID”入口。
+
+官方插件的配置项只有：
+
+| 配置项 | 实际作用 |
+| - | - |
+| Model | 只能从上面 4 个固定模型中选择，不能输入任意 ID |
+| OpenAI API Key | 用于 OpenAI 官方地址 |
+| Anthropic API Key | 用于 Anthropic 官方地址 |
+| (Optional) Override Base URL | 只能改地址，不能改模型 |
+
+地址可以换，模型换不了，这就是接不进来的根因。
+
+## 可选：社区 Fork（非官方，自行评估）
+
+Hub 上有第三方 fork（例如 `sonct/openai-compat-endpoint`）增加了 `Use Custom Model`、`Custom API Key` 和自定义模型字段。它**不是 LM Studio 官方维护**，稳定性和后续升级没有保证。如果你接受这一点，可以按下面配置：
+
+| 字段 | 填写值 |
+| - | - |
+| Model | `Use Custom Model` |
+| Custom Model | `gpt-6.2-sol`（需 Codex 系分组 Key）或 `claude-fable-5-2`（需 `claude` / `claudemax` 分组） |
+| Custom API Key | 你的 FishXCode Key |
+| (Optional) Override Base URL | `https://api.fishxcode.com/v1` |
+
+然后发送一句测试提示验证。若插件界面与上表不一致，以该 fork 的 README 为准。
+
+<Callout type="info" title="更稳妥的替代">
+  如果目标只是用 FishXCode 的模型聊天或写代码，建议直接用支持自定义服务商的客户端，例如 [Cherry Studio](/cherrystudio)、[Qwen Code](/qwencode) 或 [Claude Code](/start)，不需要依赖 LM Studio 的社区插件。
+</Callout>
+
+## 常见问题
+
+| 现象 | 原因 |
+| - | - |
+| 改了 Base URL 仍报模型不存在 | 官方插件仍在请求 4 个固定模型 ID，FishXCode 没有这些模型 |
+| 找不到 Custom Model 字段 | 你安装的是官方插件，不是带自定义模型的 fork |
+| fork 配置后仍失败 | 检查 Model 是否切到 `Use Custom Model`，以及 Key 分组是否匹配 |
+| 没有插件入口 | 当前 LM Studio 版本不支持插件，无法接入 |
+
+官方参考：[LM Studio OpenAI Adapter 插件](https://lmstudio.ai/lmstudio/openai-compat-endpoint)、[插件配置源码](https://lmstudio.ai/lmstudio/openai-compat-endpoint/files/src/config.ts)。

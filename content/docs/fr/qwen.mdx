@@ -1,12 +1,15 @@
 ---
-title: Utiliser FishXCode avec Qwen
+title: Qwen et Qwen Code
 navTitle: Qwen
-description: Découvrez comment configurer FishXCode dans Qwen et appeler les modèles disponibles via l'API compatible OpenAI.
+description: Le site et les applications de chat Qwen n’acceptent pas les endpoints personnalisés. Utilisez Qwen Code pour connecter FishXCode.
 ---
 
+Qwen Code prend en charge les endpoints compatibles OpenAI, Anthropic et Gemini. Le site et les applications Qwen utilisent le compte Alibaba Cloud et ne proposent pas de champs Base URL ou API key génériques.
 
-<ClientGuide name="Qwen" icon="/img/clients/qwen.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Utiliser Qwen Code
 
-## Notes sur la plateforme
+Créez ~/.qwen/settings.json avec modelProviders, choisissez le protocole via security.auth.selectedType et définissez l’identifiant du modèle. Pour gpt-6.2-sol, utilisez une clé de la famille Codex et https://api.fishxcode.com/v1. Consultez le guide Qwen Code complet.
 
-Qwen se connecte via le protocole compatible OpenAI. Si le client propose des champs personnalisés Base URL / API Key, renseignez-les avec les informations ci-dessus ; s'il ne prend en charge que les points de terminaison compatibles OpenAI, vérifiez que l'URL contient `/v1`.
+<Callout type="warn" title="注意">
+  Le groupe de la clé doit correspondre au modèle. Claude utilise claude ou claudemax, Gemini utilise gemini et GLM/DeepSeek utilise china.
+</Callout>

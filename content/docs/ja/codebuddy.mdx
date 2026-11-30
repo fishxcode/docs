@@ -5,6 +5,8 @@ navTitle: CodeBuddy
 
 > 初めてご利用の方は、先に [アカウント登録とチャージ](/ja/account) を完了し、[FishXCode コンソール](https://fishxcode.com/keys) で API Key を取得してください。
 
+> `gpt-6.2-sol` requires a Codex-family key. `claude-opus-5-5` requires a `claude` or `claudemax` key.
+
 ## 1. CodeBuddy Code をインストールして起動する
 
 このチュートリアルで設定するのは、Tencent Cloud のコマンドラインツール **CodeBuddy Code** です。ローカルに Node.js 18.0 以降がインストールされていることを確認してから、インストールしてください。
@@ -47,14 +49,14 @@ CodeBuddy Code のサードパーティ LLM の設定では、OpenAI Chat Comple
   "models": [
     {
       "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-5.5",
+      "name": "FishXCode GPT-6.2 Sol",
       "vendor": "OpenAI",
       "apiKey": "sk-あなたのFishXCode-Token",
       "url": "https://api.fishxcode.com/v1/chat/completions"
     },
     {
       "id": "claude-opus-5-5",
-      "name": "FishXCode Claude Opus 4.7",
+      "name": "FishXCode Claude Opus 5.5",
       "vendor": "OpenAI",
       "apiKey": "sk-あなたのFishXCode-Token",
       "url": "https://api.fishxcode.com/v1/chat/completions"
@@ -89,14 +91,14 @@ Tencent 公式の Coding Plan も引き続き使いたい場合は、同じ `mod
     },
     {
       "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-5.5",
+      "name": "FishXCode GPT-6.2 Sol",
       "vendor": "OpenAI",
       "apiKey": "sk-あなたのFishXCode-Token",
       "url": "https://api.fishxcode.com/v1/chat/completions"
     },
     {
       "id": "claude-opus-5-5",
-      "name": "FishXCode Claude Opus 4.7",
+      "name": "FishXCode Claude Opus 5.5",
       "vendor": "OpenAI",
       "apiKey": "sk-あなたのFishXCode-Token",
       "url": "https://api.fishxcode.com/v1/chat/completions"

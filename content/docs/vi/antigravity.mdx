@@ -1,12 +1,15 @@
 ---
-title: Sử dụng FishXCode với Antigravity
+title: Dùng FishXCode với Antigravity
 navTitle: Antigravity
-description: Tìm hiểu cách cấu hình FishXCode trong Antigravity và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Kết nối Antigravity CLI chính thức (agy) bằng khóa Gemini và endpoint tùy chỉnh.
 ---
 
+Hướng dẫn này dành cho Antigravity CLI. Ứng dụng và IDE Antigravity dùng đăng nhập Google, không dùng cấu hình này.
 
-<ClientGuide name="Antigravity" icon="/img/clients/antigravity.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Cấu hình CLI
 
-## Ghi chú về nền tảng
+Đặt modelProvider thành gemini trong ~/.gemini/antigravity-cli/settings.json. Export GEMINI_API_KEY và GOOGLE_GEMINI_BASE_URL=https://api.fishxcode.com rồi chạy agy. Dùng khóa nhóm gemini.
 
-Antigravity kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+<Callout type="warn" title="注意">
+  Gemini dùng URL gốc không có /v1. CLI đọc GEMINI_API_KEY, không đọc GOOGLE_API_KEY hoặc file .env.
+</Callout>

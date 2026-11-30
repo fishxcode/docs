@@ -15,18 +15,18 @@ irm https://app.factory.ai/cli/windows | iex
 
 ## Настройка модели
 
-Откройте `~/.factory/config.json` и замените его содержимое следующим:
+Откройте `~/.factory/settings.json` и замените его содержимое следующим:
 
 ```json
 {
-  "custom_models": [
+  "customModels": [
     {
-      "model_display_name": "fishxcode-gpt5",
+      "displayName": "FishXCode GPT-6.2 Sol",
       "model": "gpt-6.2-sol",
-      "base_url": "https://api.fishxcode.com/v1",
-      "api_key": "YOUR_FISHXCODE_KEY",
-      "provider": "generic-chat-completion-api",
-      "max_tokens": 1280000
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "apiKey": "YOUR_FISHXCODE_KEY",
+      "provider": "openai",
+      "maxOutputTokens": 32768
     }
   ]
 }
@@ -34,8 +34,9 @@ irm https://app.factory.ai/cli/windows | iex
 
 <Callout type="warn" title="Важно">
   Замените `YOUR_FISHXCODE_KEY` на ваш API Key FishXCode.
+  Ключ должен относиться к группе семейства Codex с доступом к `gpt-6.2-sol`.
 </Callout>
 
 ## Запуск
 
-После настройки введите в командной строке `droid`, в открывшемся интерфейсе введите `/model` и выберите `fishxcode-gpt5` в разделе Custom Model — можно начинать работу.
+После настройки введите в командной строке `droid`, в открывшемся интерфейсе введите `/model` и выберите `FishXCode GPT-6.2 Sol` в разделе Custom Model — можно начинать работу.

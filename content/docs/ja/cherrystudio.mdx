@@ -1,12 +1,15 @@
 ---
 title: Cherry Studio で FishXCode を使う
 navTitle: Cherry Studio
-description: Cherry Studio で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Cherry Studio の New API プロバイダーで FishXCode のモデルを追加、検証、利用します。
 ---
 
+New API は 1 つのルート URL で OpenAI Chat、OpenAI Responses、Anthropic Messages、Gemini に対応します。
 
-<ClientGuide name="Cherry Studio" icon="/img/clients/cherrystudio.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## FishXCode キーを準備
 
-## プラットフォームの注意点
+対応するグループでキーを作成し、設定 → モデルサービス → New API を開きます。API アドレスは /v1 を付けず https://api.fishxcode.com にします。モデル ID を追加して接続を確認し、プロバイダーを有効にします。
 
-Cherry Studio は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+<Callout type="warn" title="注意">
+  キーのグループはモデルと一致させます。Claude、GPT、Gemini、GLM/DeepSeek には別々のプロバイダーを作成します。
+</Callout>

@@ -1,12 +1,15 @@
 ---
-title: 在 LM Studio 中接入 FishXCode
+title: LM Studio 能否連接 FishXCode？
 navTitle: LM Studio
-description: 瞭解如何在 LM Studio 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: LM Studio 官方 OpenAI Adapter 只提供四個固定 ID，因此不能直接選擇 FishXCode 模型。
 ---
 
+LM Studio 是本機模型執行器。官方 Adapter 可修改網址但模型清單固定，只改網址無法使用 FishXCode。
 
-<ClientGuide name="LM Studio" icon="/img/clients/lmstudio.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 可用方式
 
-## 平台說明
+社群 fork 可能提供自訂模型欄位。使用時選擇 Use Custom Model，填入 FishXCode 模型與金鑰，並使用 https://api.fishxcode.com/v1。這是第三方軟體。
 
-LM Studio 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+<Callout type="warn" title="注意">
+  若要使用受支援的設定，請改用 Cherry Studio、Qwen Code 或 Claude Code。
+</Callout>

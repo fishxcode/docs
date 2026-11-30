@@ -1,12 +1,15 @@
 ---
-title: 在 Kimi 中接入 FishXCode
-navTitle: Kimi
-description: 瞭解如何在 Kimi 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+title: 在 Kimi Code CLI 中使用 FishXCode
+navTitle: Kimi Code
+description: 設定 Kimi Code CLI 的 providers 與 models，將 Anthropic 請求傳送到 FishXCode。
 ---
 
+本頁適用於 Kimi Code CLI（kimi 指令），不適用於 Kimi 網頁版或手機 App。範例使用 Anthropic Messages 與 Claude。
 
-<ClientGuide name="Kimi" icon="/img/clients/kimi.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 安裝並設定 Kimi Code CLI
 
-## 平台說明
+安裝 Kimi Code CLI，在 ~/.kimi-code/config.toml 新增 type=anthropic 的 fishxcode 服務商。使用 https://api.fishxcode.com、claude-fable-5-2，以及 claude 或 claudemax 分組金鑰。執行 kimi 後用 /model 確認。
 
-Kimi 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+<Callout type="warn" title="注意">
+  使用 OpenAI 或 Gemini 模型時，請建立對應協定與金鑰分組的服務商。
+</Callout>

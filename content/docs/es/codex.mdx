@@ -21,9 +21,9 @@ yarn global add @openai/codex
 bunx --global @openai/codex
 ```
 
-## Configurar Variables de Entorno
+## Configurar Codex
 
-1. Visita [https://fishxcode.com/keys](https://fishxcode.com/keys) para obtener tu API Key
+1. Visita [https://fishxcode.com/keys](https://fishxcode.com/keys) para obtener tu API Key. `gpt-6.2-sol` requiere una clave de la familia Codex.
 
 2. Crea `~/.codex/config.toml`:
 
@@ -38,7 +38,7 @@ bunx --global @openai/codex
    model_verbosity = "high"
 
    [model_providers.fishxcode]
-   name = "OpenAI using Chat Completions"
+   name = "FishXCode"
    base_url = "https://api.fishxcode.com/v1"
    wire_api = "responses"
    requires_openai_auth = true

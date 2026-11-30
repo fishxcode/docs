@@ -1,12 +1,15 @@
 ---
 title: Usar FishXCode con Antigravity CLI
 navTitle: Antigravity CLI
-description: Aprende a configurar FishXCode en Antigravity CLI y a llamar a los modelos disponibles mediante la API compatible con OpenAI.
+description: Conecta Antigravity CLI con autenticación por clave Gemini y GOOGLE_GEMINI_BASE_URL.
 ---
 
+Antigravity CLI usa el protocolo Gemini nativo, no el endpoint compatible con OpenAI /v1.
 
-<ClientGuide name="Antigravity CLI" icon="/img/clients/antigravity.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Configurar y ejecutar
 
-## Notas de la plataforma
+Establece modelProvider como gemini en ~/.gemini/antigravity-cli/settings.json, exporta GEMINI_API_KEY y GOOGLE_GEMINI_BASE_URL=https://api.fishxcode.com y ejecuta agy. Usa una clave del grupo gemini.
 
-Antigravity CLI se conecta mediante el protocolo compatible con OpenAI. Si el cliente ofrece campos personalizados de Base URL / API Key, complétalos con los datos anteriores; si solo admite endpoints compatibles con OpenAI, comprueba que la URL incluya `/v1`.
+<Callout type="warn" title="注意">
+  Usa la URL raíz sin /v1 y consulta la guía completa de Antigravity para instalación y problemas habituales.
+</Callout>

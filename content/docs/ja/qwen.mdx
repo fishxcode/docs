@@ -1,12 +1,15 @@
 ---
-title: Qwen で FishXCode を使う
+title: Qwen と Qwen Code
 navTitle: Qwen
-description: Qwen で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Qwen のチャットサイトとアプリはカスタム endpoint に対応しません。FishXCode には Qwen Code を使います。
 ---
 
+Qwen Code は OpenAI、Anthropic、Gemini 互換 endpoint に対応します。Qwen のサイトとアプリには一般的な Base URL や API key の入力欄がありません。
 
-<ClientGuide name="Qwen" icon="/img/clients/qwen.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Qwen Code を使う
 
-## プラットフォームの注意点
+~/.qwen/settings.json に modelProviders を設定し、security.auth.selectedType でプロトコルを選びます。gpt-6.2-sol には Codex 系キーと https://api.fishxcode.com/v1 を使います。詳しい手順は Qwen Code ガイドを参照してください。
 
-Qwen は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+<Callout type="warn" title="注意">
+  キーグループはモデルと一致させます。Claude は claude/claudemax、Gemini は gemini、GLM/DeepSeek は china です。
+</Callout>

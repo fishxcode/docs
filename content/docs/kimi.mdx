@@ -1,12 +1,114 @@
 ---
-title: 在 Kimi 中接入 FishXCode
-navTitle: Kimi
-description: 了解如何在 Kimi 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+title: 在 Kimi Code CLI 中接入 FishXCode
+navTitle: Kimi Code
+description: 通过 Kimi Code CLI 的 providers 与 models 配置，将 Anthropic 协议请求指向 FishXCode。
 ---
 
+<Callout type="info" title="先区分产品">
+  本页适用于 **Kimi Code CLI**（终端命令 `kimi`），不是 Kimi 网页版或手机 App。Kimi 聊天端没有通用的第三方 Base URL 配置入口，不能直接套用本教程。
+</Callout>
 
-<ClientGuide name="Kimi" icon="/img/clients/kimi.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+Kimi Code CLI 原生支持 `anthropic`、`openai`、`openai_responses`、`google-genai` 等供应商类型。下面以 **Anthropic Messages + Claude 模型** 为例完成接入。
 
-## 平台说明
+## 一、准备 FishXCode Key
 
-Kimi 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+1. 完成 [账户注册与充值](/account)。
+2. 在 [API 密钥](https://fishxcode.com/keys) 页面创建 Key。
+3. 分组选择 `claude` 或 `claudemax`，本教程使用模型 `claude-fable-5-2`。
+
+## 二、安装 Kimi Code CLI
+
+```bash tab="macOS / Linux"
+curl -LsSf https://code.kimi.com/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+Invoke-RestMethod https://code.kimi.com/install.ps1 | Invoke-Expression
+```
+
+```bash tab="已通过 uv 安装（可选）"
+uv tool install --python 3.13 kimi-cli
+```
+
+安装后重开终端并验证：
+
+```bash
+kimi --version
+```
+
+## 三、配置供应商与模型
+
+编辑 `~/.kimi-code/config.toml`（首次运行 `kimi` 后会自动创建），加入以下配置：
+
+```toml
+default_model = "fishxcode/claude-fable-5-2"
+
+[providers.fishxcode]
+type = "anthropic"
+base_url = "https://api.fishxcode.com"
+api_key = "sk-你的FishXCode-Token"
+
+[models."fishxcode/claude-fable-5-2"]
+provider = "fishxcode"
+model = "claude-fable-5-2"
+max_context_size = 200000
+display_name = "FishXCode Claude Fable 5.2"
+```
+
+<Callout type="warn" title="配置注意事项">
+  - 将 `api_key` 替换为真实 Key；它以明文保存在本地配置中，不要提交到 Git。
+  - `base_url` 填 `https://api.fishxcode.com`，Anthropic SDK 会自行请求 `/v1/messages`，不要重复追加 `/v1`。
+  - `models` 的键是本地别名，`model` 才是发送给 FishXCode 的真实模型 ID；两者不要写反。
+  - `max_context_size` 是客户端上下文预算，可按实际模型能力调整，不代表服务端一定提供相同窗口。
+</Callout>
+
+不想让密钥直接写入配置文件时，可将 `api_key` 改为：
+
+```toml
+api_key_env = "FISHXCODE_API_KEY"
+```
+
+然后在 shell 中设置 `FISHXCODE_API_KEY`。`api_key` 与 `api_key_env` 只能保留一个。
+
+## 四、启动并验证
+
+```bash
+cd my-project
+kimi
+```
+
+首次进入项目时按提示确认目录信任与工具权限。由于已经设置 `default_model`，正常情况下会直接使用 FishXCode 模型；也可以在 TUI 中通过 `/model` 确认当前模型。
+
+发送测试提示：
+
+```text
+请只回复：Kimi Code 已接入 FishXCode
+```
+
+也可以用非交互模式验证：
+
+```bash
+kimi -p "请只回复：接入成功"
+```
+
+## 五、使用其他协议的模型
+
+FishXCode 的不同模型属于不同分组，不能只换模型名而继续复用 Claude 分组 Key：
+
+- **OpenAI Chat Completions**：供应商使用 `type = "openai"`，`base_url = "https://api.fishxcode.com/v1"`。
+- **OpenAI Responses**：供应商使用 `type = "openai_responses"`，地址同样带 `/v1`。
+- **Gemini**：供应商使用 `type = "google-genai"`，`base_url = "https://api.fishxcode.com"`，并使用 `gemini` 分组 Key。
+
+每换一种模型，都要同时新增对应分组的 Key、供应商条目和模型条目。
+
+## 六、常见问题
+
+| 现象 | 处理方式 |
+| - | - |
+| 启动提示缺少供应商凭证 | 检查 `[providers.fishxcode]` 是否存在，以及 `api_key` / `api_key_env` 是否配置；仅 `export KIMI_API_KEY` 不会自动给自定义供应商提供密钥 |
+| 提示模型或供应商未定义 | 检查 `default_model` 是否等于 `models` 中的别名，`provider` 是否等于供应商键名 |
+| 返回 401 | 检查 Key 是否完整、有效 |
+| 返回模型不可用 / 403 | 检查 Key 是否为 `claude` 或 `claudemax` 分组，并查看控制台错误日志 |
+| 配置修改后仍使用旧模型 | 重启 CLI，或用 `/model` 重新选择；检查是否修改了 `KIMI_CODE_HOME` 指向的另一份配置 |
+
+官方参考：[Kimi Code：平台与模型](https://www.kimi.com/code/docs/kimi-code-cli/configuration/providers.html)、[配置文件](https://www.kimi.com/code/docs/kimi-code-cli/configuration/config-files.html)。

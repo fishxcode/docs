@@ -1,12 +1,15 @@
 ---
-title: Utiliser FishXCode avec LM Studio
+title: LM Studio peut-il se connecter à FishXCode ?
 navTitle: LM Studio
-description: Découvrez comment configurer FishXCode dans LM Studio et appeler les modèles disponibles via l'API compatible OpenAI.
+description: L’OpenAI Adapter officiel de LM Studio ne propose que quatre identifiants fixes et ne peut donc pas sélectionner directement les modèles FishXCode.
 ---
 
+LM Studio exécute des modèles locaux. Son adaptateur autorise une URL personnalisée mais la liste de modèles est figée, donc changer l’URL ne suffit pas.
 
-<ClientGuide name="LM Studio" icon="/img/clients/lmstudio.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Options disponibles
 
-## Notes sur la plateforme
+Un fork communautaire peut ajouter un champ de modèle personnalisé. Si vous l’utilisez, choisissez Use Custom Model, indiquez un modèle et une clé FishXCode, puis utilisez https://api.fishxcode.com/v1. Il s’agit d’un logiciel tiers.
 
-LM Studio se connecte via le protocole compatible OpenAI. Si le client propose des champs personnalisés Base URL / API Key, renseignez-les avec les informations ci-dessus ; s'il ne prend en charge que les points de terminaison compatibles OpenAI, vérifiez que l'URL contient `/v1`.
+<Callout type="warn" title="注意">
+  Pour une configuration prise en charge, utilisez Cherry Studio, Qwen Code ou Claude Code.
+</Callout>

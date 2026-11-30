@@ -21,34 +21,30 @@ yarn global add @qwen-code/qwen-code
 bunx --global @qwen-code/qwen-code
 ```
 
-## Configuration des Variables d'Environnement
+## Configurer Qwen Code
 
-```bash tab="Linux/macOS"
-export OPENAI_API_KEY="sk-xxx"
-export OPENAI_BASE_URL="https://api.fishxcode.com/v1"
-export OPENAI_MODEL="gpt-6.2-sol"
+Créez ou modifiez `~/.qwen/settings.json` avec `modelProviders.openai`, `security.auth.selectedType: "openai"` et `model.name: "gpt-6.2-sol"`. Utilisez `https://api.fishxcode.com/v1` et une clé de la famille Codex.
+
+```json
+{
+  "modelProviders": {
+    "openai": [{
+      "id": "gpt-6.2-sol",
+      "name": "FishXCode GPT-6.2 Sol",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "envKey": "FISHXCODE_API_KEY"
+    }]
+  },
+  "env": {
+    "FISHXCODE_API_KEY": "sk-xxx"
+  },
+  "security": { "auth": { "selectedType": "openai" } },
+  "model": { "name": "gpt-6.2-sol" }
+}
 ```
-
-```powershell tab="Windows PowerShell"
-$env:OPENAI_API_KEY="sk-xxx"
-$env:OPENAI_BASE_URL="https://api.fishxcode.com/v1"
-$env:OPENAI_MODEL="gpt-6.2-sol"
-```
-
-<Callout type="warn" title="Important">
-  Remplacez `sk-xxx` par votre token de la [Console FishXCode](https://fishxcode.com/keys).
-</Callout>
 
 ## Lancement Direct
 
 ```bash
-cd mon-projet
 qwen
 ```
-
-## Configuration Persistante
-
-Ajoutez les variables à votre fichier de configuration shell :
-
-- **Linux/macOS** : `~/.bashrc` ou `~/.zshrc`
-- **Windows PowerShell** : `$PROFILE`

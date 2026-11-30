@@ -1,12 +1,15 @@
 ---
-title: Como usar o FishXCode com Cherry Studio
+title: Usar FishXCode com o Cherry Studio
 navTitle: Cherry Studio
-description: Saiba como configurar o FishXCode no Cherry Studio e chamar os modelos disponíveis pela API compatível com OpenAI.
+description: Use o provedor New API integrado ao Cherry Studio para adicionar, testar e usar modelos FishXCode.
 ---
 
+O provedor New API adapta OpenAI Chat, OpenAI Responses, Anthropic Messages e Gemini usando uma única URL raiz.
 
-<ClientGuide name="Cherry Studio" icon="/img/clients/cherrystudio.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Preparar uma chave FishXCode
 
-## Notas da plataforma
+Crie uma chave no grupo correspondente e abra Configurações → Serviço de modelos → New API. Use https://api.fishxcode.com sem /v1. Adicione o ID do modelo, teste a conexão, ative o provedor e inicie uma conversa.
 
-O Cherry Studio se conecta usando o protocolo compatível com OpenAI. Se o cliente oferecer campos personalizados de Base URL / API Key, preencha-os com as informações acima; se ele aceitar apenas endpoints compatíveis com OpenAI, verifique se a URL inclui `/v1`.
+<Callout type="warn" title="注意">
+  O grupo da chave deve corresponder ao modelo. Crie provedores separados para Claude, GPT, Gemini e GLM/DeepSeek.
+</Callout>

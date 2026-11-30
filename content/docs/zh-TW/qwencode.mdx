@@ -21,40 +21,30 @@ yarn global add @qwen-code/qwen-code
 bunx --global @qwen-code/qwen-code
 ```
 
-## 配置環境變數
+## 設定 Qwen Code
 
-```bash tab="Linux/macOS"
-export OPENAI_API_KEY="sk-xxx"
-export OPENAI_BASE_URL="https://api.fishxcode.com/v1"
-export OPENAI_MODEL="gpt-6.2-sol"
+建立或編輯 `~/.qwen/settings.json`，設定 `modelProviders.openai`、`security.auth.selectedType: "openai"` 與 `model.name: "gpt-6.2-sol"`。使用 `https://api.fishxcode.com/v1` 和 Codex 系金鑰。
+
+```json
+{
+  "modelProviders": {
+    "openai": [{
+      "id": "gpt-6.2-sol",
+      "name": "FishXCode GPT-6.2 Sol",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "envKey": "FISHXCODE_API_KEY"
+    }]
+  },
+  "env": {
+    "FISHXCODE_API_KEY": "sk-xxx"
+  },
+  "security": { "auth": { "selectedType": "openai" } },
+  "model": { "name": "gpt-6.2-sol" }
+}
 ```
-
-```powershell tab="Windows PowerShell"
-$env:OPENAI_API_KEY="sk-xxx"
-$env:OPENAI_BASE_URL="https://api.fishxcode.com/v1"
-$env:OPENAI_MODEL="gpt-6.2-sol"
-```
-
-```cmd tab="Windows CMD"
-set OPENAI_API_KEY="sk-xxx"
-set OPENAI_BASE_URL="https://api.fishxcode.com/v1"
-set OPENAI_MODEL="gpt-6.2-sol"
-```
-
-<Callout type="warn" title="重要">
-  請將 `sk-xxx` 替換為你在 [FishXCode 控制台](https://fishxcode.com/keys) 獲取的實際 Token。
-</Callout>
 
 ## 快速啟動
 
 ```bash
-cd my-project
 qwen
 ```
-
-## 持久化配置
-
-將環境變數新增到 shell 配置檔案以避免每次手動設定：
-
-- **Linux/macOS**: 新增到 `~/.bashrc` 或 `~/.zshrc`
-- **Windows PowerShell**: 新增到 `$PROFILE`

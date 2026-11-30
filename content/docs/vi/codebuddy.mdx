@@ -5,6 +5,8 @@ navTitle: CodeBuddy
 
 > Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi lấy API Key trong [bảng điều khiển FishXCode](https://fishxcode.com/keys).
 
+> `gpt-6.2-sol` requires a Codex-family key. `claude-opus-5-5` requires a `claude` or `claudemax` key.
+
 ## 1. Cài đặt và khởi động CodeBuddy Code
 
 Hướng dẫn này cấu hình công cụ dòng lệnh **CodeBuddy Code** của Tencent Cloud. Trước tiên hãy đảm bảo máy đã cài Node.js 18.0 trở lên, sau đó cài đặt:
@@ -47,14 +49,14 @@ Ghi nội dung dưới đây vào `~/.codebuddy/models.json`:
   "models": [
     {
       "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-5.5",
+      "name": "FishXCode GPT-6.2 Sol",
       "vendor": "OpenAI",
       "apiKey": "sk-your-fishxcode-token",
       "url": "https://api.fishxcode.com/v1/chat/completions"
     },
     {
       "id": "claude-opus-5-5",
-      "name": "FishXCode Claude Opus 4.7",
+      "name": "FishXCode Claude Opus 5.5",
       "vendor": "OpenAI",
       "apiKey": "sk-your-fishxcode-token",
       "url": "https://api.fishxcode.com/v1/chat/completions"
@@ -89,14 +91,14 @@ Nếu bạn vẫn cần giữ Coding Plan chính thức của Tencent, có thể
     },
     {
       "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-5.5",
+      "name": "FishXCode GPT-6.2 Sol",
       "vendor": "OpenAI",
       "apiKey": "sk-your-fishxcode-token",
       "url": "https://api.fishxcode.com/v1/chat/completions"
     },
     {
       "id": "claude-opus-5-5",
-      "name": "FishXCode Claude Opus 4.7",
+      "name": "FishXCode Claude Opus 5.5",
       "vendor": "OpenAI",
       "apiKey": "sk-your-fishxcode-token",
       "url": "https://api.fishxcode.com/v1/chat/completions"

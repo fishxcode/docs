@@ -1,12 +1,15 @@
 ---
-title: LM Studio で FishXCode を使う
+title: LM Studio は FishXCode に接続できますか？
 navTitle: LM Studio
-description: LM Studio で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: LM Studio 公式 OpenAI Adapter は 4 つの固定 ID のみを提供するため、FishXCode のモデルを直接選択できません。
 ---
 
+LM Studio はローカルモデルランナーです。アダプターは URL を変更できますがモデル一覧は固定されているため、URL だけを変更しても利用できません。
 
-<ClientGuide name="LM Studio" icon="/img/clients/lmstudio.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 利用できる方法
 
-## プラットフォームの注意点
+コミュニティ fork にはカスタムモデル欄がある場合があります。Use Custom Model を選び、FishXCode のモデルとキー、https://api.fishxcode.com/v1 を設定してください。サードパーティーソフトです。
 
-LM Studio は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+<Callout type="warn" title="注意">
+  安定した構成には Cherry Studio、Qwen Code、Claude Code などを使います。
+</Callout>

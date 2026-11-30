@@ -5,6 +5,8 @@ navTitle: WorkBuddy
 
 > 首次使用？請先完成 [帳戶註冊與充值](/zh-TW/account)，並在 [FishXCode 控制台](https://fishxcode.com/keys) 獲取 API Key。
 
+> `gpt-6.2-sol` requires a Codex-family key. `claude-opus-5-5` requires a `claude` or `claudemax` key.
+
 ## 一、開啟 WorkBuddy 配置檔案
 
 WorkBuddy 支援通過本地 `models.json` 接入自定義模型。配置檔案位置：
@@ -25,7 +27,7 @@ WorkBuddy 的第三方模型配置使用 OpenAI Chat Completions 相容協議。
   "models": [
     {
       "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-5.5",
+      "name": "FishXCode GPT-6.2 Sol",
       "vendor": "OpenAI",
       "url": "https://api.fishxcode.com/v1/chat/completions",
       "apiKey": "sk-你的FishXCode-Token",
@@ -34,7 +36,7 @@ WorkBuddy 的第三方模型配置使用 OpenAI Chat Completions 相容協議。
     },
     {
       "id": "claude-opus-5-5",
-      "name": "FishXCode Claude Opus 4.7",
+      "name": "FishXCode Claude Opus 5.5",
       "vendor": "OpenAI",
       "url": "https://api.fishxcode.com/v1/chat/completions",
       "apiKey": "sk-你的FishXCode-Token",
@@ -82,7 +84,7 @@ WorkBuddy 的第三方模型配置使用 OpenAI Chat Completions 相容協議。
     },
     {
       "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-5.5",
+      "name": "FishXCode GPT-6.2 Sol",
       "vendor": "OpenAI",
       "url": "https://api.fishxcode.com/v1/chat/completions",
       "apiKey": "sk-你的FishXCode-Token",
@@ -91,7 +93,7 @@ WorkBuddy 的第三方模型配置使用 OpenAI Chat Completions 相容協議。
     },
     {
       "id": "claude-opus-5-5",
-      "name": "FishXCode Claude Opus 4.7",
+      "name": "FishXCode Claude Opus 5.5",
       "vendor": "OpenAI",
       "url": "https://api.fishxcode.com/v1/chat/completions",
       "apiKey": "sk-你的FishXCode-Token",

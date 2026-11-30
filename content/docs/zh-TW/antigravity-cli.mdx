@@ -1,12 +1,15 @@
 ---
-title: 在 Antigravity CLI 中接入 FishXCode
+title: 在 Antigravity CLI 中使用 FishXCode
 navTitle: Antigravity CLI
-description: 瞭解如何在 Antigravity CLI 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: 使用 Gemini API 金鑰驗證與 GOOGLE_GEMINI_BASE_URL 連接 Antigravity CLI。
 ---
 
+Antigravity CLI 使用 Gemini 原生協定，不使用 OpenAI 相容的 /v1 endpoint。
 
-<ClientGuide name="Antigravity CLI" icon="/img/clients/antigravity.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 設定並啟動
 
-## 平台說明
+在 ~/.gemini/antigravity-cli/settings.json 將 modelProvider 設為 gemini，設定 GEMINI_API_KEY 與 GOOGLE_GEMINI_BASE_URL=https://api.fishxcode.com 後執行 agy。使用 gemini 分組金鑰。
 
-Antigravity CLI 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+<Callout type="warn" title="注意">
+  請使用不含 /v1 的根網址，安裝與排錯請參閱 Antigravity 完整教學。
+</Callout>

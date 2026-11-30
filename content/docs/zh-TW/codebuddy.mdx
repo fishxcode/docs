@@ -5,6 +5,8 @@ navTitle: CodeBuddy
 
 > 首次使用？請先完成 [帳戶註冊與充值](/zh-TW/account)，並在 [FishXCode 控制台](https://fishxcode.com/keys) 獲取 API Key。
 
+> `gpt-6.2-sol` requires a Codex-family key. `claude-opus-5-5` requires a `claude` or `claudemax` key.
+
 ## 一、安裝並啟動 CodeBuddy Code
 
 本教程配置的是騰訊雲 **CodeBuddy Code** 命令列工具。請先確認本地已安裝 Node.js 18.0 或更高版本，然後安裝：
@@ -47,14 +49,14 @@ CodeBuddy Code 的第三方大模型配置走 OpenAI Chat Completions 相容協�
   "models": [
     {
       "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-5.5",
+      "name": "FishXCode GPT-6.2 Sol",
       "vendor": "OpenAI",
       "apiKey": "sk-你的FishXCode-Token",
       "url": "https://api.fishxcode.com/v1/chat/completions"
     },
     {
       "id": "claude-opus-5-5",
-      "name": "FishXCode Claude Opus 4.7",
+      "name": "FishXCode Claude Opus 5.5",
       "vendor": "OpenAI",
       "apiKey": "sk-你的FishXCode-Token",
       "url": "https://api.fishxcode.com/v1/chat/completions"
@@ -89,14 +91,14 @@ CodeBuddy Code 的第三方大模型配置走 OpenAI Chat Completions 相容協�
     },
     {
       "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-5.5",
+      "name": "FishXCode GPT-6.2 Sol",
       "vendor": "OpenAI",
       "apiKey": "sk-你的FishXCode-Token",
       "url": "https://api.fishxcode.com/v1/chat/completions"
     },
     {
       "id": "claude-opus-5-5",
-      "name": "FishXCode Claude Opus 4.7",
+      "name": "FishXCode Claude Opus 5.5",
       "vendor": "OpenAI",
       "apiKey": "sk-你的FishXCode-Token",
       "url": "https://api.fishxcode.com/v1/chat/completions"
