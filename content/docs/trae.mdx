@@ -1,12 +1,81 @@
 ---
-title: 在 Trae 中接入 FishXCode
-navTitle: Trae
-description: 了解如何在 Trae 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+title: 在 TRAE 中接入 FishXCode
+navTitle: TRAE
+description: 在 TRAE IDE 中添加自定义模型，填写 FishXCode 的 Base URL 或完整请求地址，支持 Chat Completions 与 Anthropic Messages。
 ---
 
+<Callout type="info" title="适用范围">
+  本页适用于 **TRAE IDE**（核实版本 3.6.13，日期 2026-11-30）。TRAE 的自定义模型支持 **OpenAI Chat Completions** 与 **Anthropic Messages** 两种 API 格式，但不提供 OpenAI Responses 选项。
+</Callout>
 
-<ClientGuide name="Trae" icon="/img/clients/trae.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？请先完成 [账户注册与充值](/account)，并在控制台创建对应分组的 API Key。
 
-## 平台说明
+## 一、准备 FishXCode Key
 
-Trae 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+1. 打开 [API 密钥](https://fishxcode.com/keys) 页面创建 Key。
+2. 本页以 OpenAI Chat Completions + `gpt-6.2-sol` 为例，分组选择 Codex 系（如 `codex-plus`、`codex-team`）。
+3. 使用 Claude 模型时，改用 `claude` 或 `claudemax` 分组的 Key，并选择 Anthropic Messages。
+
+| 模型 | 所需分组 | API 格式 |
+| - | - | - |
+| `gpt-6.2-sol` | Codex 系 | OpenAI Chat Completions |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | Anthropic Messages |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | OpenAI Chat Completions |
+
+## 二、安装 TRAE IDE
+
+从 [trae.ai/download](https://www.trae.ai/download) 下载对应平台安装包并安装。
+
+## 三、添加自定义模型
+
+1. 打开 **Settings → Models**。
+2. 点击 **Add Model → Custom Model**。
+3. 按下表填写：
+
+| 配置项 | 填写值 |
+| - | - |
+| API Format | `OpenAI Chat Completions`（Claude 模型选 `Anthropic Messages`） |
+| Custom Request URL | `https://api.fishxcode.com/v1`（Anthropic 填 `https://api.fishxcode.com`） |
+| Model ID | `gpt-6.2-sol`（或实际 Claude 模型 ID） |
+| API Key | 你的 FishXCode Key |
+
+4. 保存后，在模型选择器中选择该模型。
+
+<Callout type="idea" title="Full URL 开关怎么用">
+  TRAE 提供 **Full URL** 开关：
+  - 关闭（推荐）：填写 Base URL，TRAE 自动拼接 `/chat/completions` 或 `/v1/messages`。
+  - 开启：填写完整请求地址，例如 OpenAI 填 `https://api.fishxcode.com/v1/chat/completions`，Anthropic 填 `https://api.fishxcode.com/v1/messages`。
+  两种写法选一种即可，不要混用。
+</Callout>
+
+<Callout type="warn" title="TRAE 没有 Responses API 选项">
+  如果某个模型只能通过 OpenAI Responses 调用，TRAE 无法使用。FishXCode 的 `gpt-6.2-sol` 同时支持 Chat Completions，因此本页使用 Chat Completions 格式。
+</Callout>
+
+## 四、启动并验证
+
+1. 在 TRAE 中新建会话，选择 FishXCode 模型。
+2. 发送测试提示：
+
+   ```text
+   请只回复：TRAE 已接入 FishXCode
+   ```
+
+3. 再让 TRAE 读取一个项目文件，确认工具调用正常。
+
+## 五、切回官方配置
+
+1. 进入 **Settings → Models**，删除 FishXCode 自定义模型。
+2. 在模型选择器中切回 TRAE 官方模型。
+
+## 六、常见问题
+
+| 现象 | 原因与处理 |
+| - | - |
+| 请求 401 | Key 错误，或填到了其他模型配置中 |
+| 请求 404 | Base URL 与 API Format 不匹配；检查是否重复拼接了 `/chat/completions` |
+| 403 / 模型不可用 | Key 分组不包含该模型。`gpt-6.2-sol` 需要 Codex 系分组 |
+| 模型只能 Responses 调用 | TRAE 没有该选项，改用 Chat Completions 可用的模型 |
+| 工具调用失败 | 检查模型 ID 与 Key 权限，必要时换用 `gpt-6.2-sol` 重试 |
+
+官方参考：[TRAE：Models](https://docs.trae.ai/ide/models)、[TRAE 下载](https://www.trae.ai/download)。

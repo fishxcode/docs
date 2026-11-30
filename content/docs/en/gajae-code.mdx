@@ -1,12 +1,146 @@
 ---
 title: Using FishXCode with Gajae Code
 navTitle: Gajae Code
-description: Learn how to configure FishXCode in Gajae Code and call available models through the OpenAI-compatible API.
+description: Configure a custom provider in Gajae Code CLI's models.yml to point gjc at FishXCode's OpenAI-compatible endpoint.
 ---
 
+<Callout type="info" title="Scope">
+  This page applies to **Gajae Code CLI** (terminal command `gjc`, npm package `gajae-code`, version verified: 0.22.3). Gajae Code declares custom providers through `~/.gjc/agent/models.yml`, so it can connect directly to FishXCode's OpenAI-compatible endpoint.
+</Callout>
 
-<ClientGuide name="Gajae Code" icon="/img/clients/generic.svg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> First time using FishXCode? Complete [account setup and top-up](/en/account) first, then create an API key for the matching group in the console.
 
-## Platform Notes
+## 1. Prepare a FishXCode Key
 
-Gajae Code connects using the OpenAI-compatible protocol. If the client provides custom Base URL / API Key fields, fill them in with the details above; if it only supports OpenAI-compatible endpoints, make sure the URL includes `/v1`.
+1. Open the [API Keys](https://fishxcode.com/keys) page and create a key.
+2. Choose a group based on the model this tutorial uses. A single Gajae Code session can only use a key from one group; when you switch model families, switch the key as well.
+
+| Model | Required group | Protocol |
+| - | - | - |
+| `gpt-6.2-sol` | Codex-family group, such as `codex-plus`, `codex-team` | OpenAI-compatible |
+| `claude-fable-5-2` | `claude` or `claudemax` | OpenAI-compatible or Anthropic-compatible |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | OpenAI-compatible |
+| `grok-4.7` | `grok` | OpenAI-compatible |
+
+<Callout type="warn" title="One key belongs to one group">
+  A FishXCode key cannot be shared across groups after creation. `gpt-6.2-sol` cannot use a Claude-group key, and vice versa. If you need several model families at the same time, create separate keys and configure multiple provider entries in `models.yml`.
+</Callout>
+
+## 2. Install Gajae Code
+
+```bash tab="macOS / Linux (official script, recommended)"
+curl -fsSL https://raw.githubusercontent.com/Yeachan-Heo/gajae-code/main/scripts/install.sh -o gjc-install.sh
+sh gjc-install.sh
+```
+
+```powershell tab="Windows PowerShell (official script, recommended)"
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/Yeachan-Heo/gajae-code/main/scripts/install.ps1 -OutFile gjc-install.ps1
+powershell -File gjc-install.ps1
+```
+
+```bash tab="npm (requires Bun ≥ 1.4)"
+npm install -g gajae-code
+```
+
+<Callout type="warn" title="The npm package is only a Bun launcher">
+  The npm package for `gajae-code` is version 0.22.3; its `bin` is a Bun script and `engines` requires Bun ≥ 1.4.0. If Bun is not installed, use the official script above, which bundles its own runtime.
+</Callout>
+
+After installation, reopen the terminal and verify:
+
+```bash
+gjc --version
+```
+
+## 3. Configure the FishXCode Provider
+
+First set the key in the current terminal. `models.yml` stores only the environment variable name, never the plaintext key:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell (persistent; reopen the terminal)"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+Create or edit `~/.gjc/agent/models.yml`. The example below uses `gpt-6.2-sol`, so the key must belong to a Codex-family group:
+
+```yaml
+providers:
+  fishxcode:
+    baseUrl: https://api.fishxcode.com/v1
+    api: openai-completions
+    apiKeyEnv: FISHXCODE_API_KEY
+    models:
+      - id: gpt-6.2-sol
+        name: FishXCode GPT-6.2 Sol
+        contextWindow: 128000
+        maxTokens: 32000
+```
+
+Field reference:
+
+| Field | Description |
+| - | - |
+| `baseUrl` | FishXCode's OpenAI-compatible address; must include `/v1` |
+| `api` | Use `openai-completions` (Chat Completions protocol) |
+| `apiKeyEnv` | Name of the environment variable holding the key; do not write `sk-...` directly |
+| `id` | The real model ID sent to FishXCode; must match [supported models](/en/models) |
+| `contextWindow` / `maxTokens` | Client-side budgets; adjust them to the model's actual capability. They do not mean the server promises the same limits |
+
+<Callout type="idea" title="Want the model picker to fetch the list automatically?">
+  Add `discovery` under the provider so Gajae Code calls FishXCode's `/v1/models`:
+
+  ```yaml
+  discovery:
+    type: openai-models-list
+  ```
+
+  If discovery fails or lists models the current key cannot use, remove `discovery` and keep only the explicit entries under `models`.
+</Callout>
+
+If the file already contains other providers, merge only the `providers.fishxcode` section instead of overwriting the whole file. Gajae Code validates the configuration at startup, and unknown `provider` / `model` fields cause an immediate error.
+
+## 4. Launch and Verify
+
+Start from your project directory:
+
+```bash
+cd my-project
+gjc
+```
+
+Inside the session, run:
+
+```text
+/model
+```
+
+Select `fishxcode/gpt-6.2-sol` in the model picker. With a correct configuration no extra `/login` is needed; the key comes from `FISHXCODE_API_KEY`. After selecting, send a test prompt:
+
+```text
+Reply only with: Gajae Code is connected to FishXCode
+```
+
+A normal reply means the connection works. You can also start a tmux session with `gjc --tmux`; model selection is the same.
+
+## 5. Switch Back to the Official Configuration
+
+1. Back up `~/.gjc/agent/models.yml`.
+2. Delete the `providers.fishxcode` section; if the file was created only for FishXCode, you can also move the whole file away.
+3. Unset the `FISHXCODE_API_KEY` environment variable (for a temporary setting, run `unset FISHXCODE_API_KEY`).
+4. Run `gjc` again, choose the official provider with `/login`, then switch models with `/model`.
+
+## 6. FAQ
+
+| Symptom | Cause and fix |
+| - | - |
+| 401 | `FISHXCODE_API_KEY` is not in effect in the current terminal, or the key was deleted or disabled. Confirm with `echo $FISHXCODE_API_KEY`, then restart `gjc` |
+| 403 / model unavailable | The key's group does not include the selected model. `gpt-6.2-sol` needs a Codex-family group; `claude-*` needs `claude` or `claudemax` |
+| Unknown provider / model at startup | YAML indentation or field name error. Under `providers` are provider keys, under `models` is the model list, and `id` must be the real model ID |
+| FishXCode missing from the model picker | Confirm the `models.yml` path is `~/.gjc/agent/models.yml`; remove `discovery` and retry; restart `gjc` and open `/model` again |
+| Changes to the config have no effect | macOS / Windows do not hot-reload configuration; quit and rerun `gjc`. On Linux, saved changes take effect before the next request |
+| Want a Claude model in the same session | Create a key from the `claude` or `claudemax` group, add a second provider entry in `models.yml`, then switch in `/model` |
+
+Official references: [Gajae Code: custom providers and multi-account](https://github.com/Yeachan-Heo/gajae-code/blob/main/docs/custom-providers-and-multi-account.md), [models.yml field reference](https://github.com/Yeachan-Heo/gajae-code/blob/main/docs/models.md), [GitHub repository](https://github.com/Yeachan-Heo/gajae-code).

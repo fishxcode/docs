@@ -197,7 +197,7 @@ Thêm vào `settings.json` của VSCode:
 {
   "claudeCode.preferredLocation": "panel",
   "claudeCode.environmentVariables": [
-    { "name": "ANTHROPIC_AUTH_TOKEN", "value": "替换为您的 API Key" },
+    { "name": "ANTHROPIC_AUTH_TOKEN", "value": "Thay bằng API Key của bạn" },
     { "name": "ANTHROPIC_BASE_URL", "value": "https://api.fishxcode.com/" }
   ]
 }
@@ -219,8 +219,13 @@ Sau khi lưu, **thoát và mở lại VSCode**, tiện ích sẽ kết nối Fis
 
 ### Xuất hiện lỗi 403
 
-Số dư token không đủ; hãy nạp tiền trong bảng điều khiển rồi thử lại.
+403 thường có nghĩa là upstream từ chối truy cập. Nguyên nhân phổ biến là **nhóm của khóa hiện tại không bao gồm mô hình đã chọn**, hoặc mô hình bị giới hạn quyền truy cập — không phải do thiếu số dư. Hãy kiểm tra theo thứ tự sau:
 
+1. Xác nhận nhóm của khóa trong bảng điều khiển: mô hình Claude cần nhóm `claude` hoặc `claudemax`. Xem [Quy tắc tính phí và nhóm](/vi/billing-groups).
+2. Xác nhận mô hình đã chọn bằng `/model` có khả dụng trong nhóm đó.
+3. Vào **Bảng điều khiển → Nhật ký sử dụng → Nhật ký lỗi** để xem lỗi cụ thể của yêu cầu này; nếu cần, cung cấp `request_id` khi liên hệ hỗ trợ.
+
+Để xem giải thích đầy đủ về mã lỗi, xem [Nhật ký lỗi](/vi/error-logs).
 
 ### Sự cố kết nối hoặc lỗi 400/401 trên Windows
 

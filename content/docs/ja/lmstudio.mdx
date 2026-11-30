@@ -1,15 +1,59 @@
 ---
-title: LM Studio は FishXCode に接続できますか？
+title: LM Studio は FishXCode に接続できるか
 navTitle: LM Studio
-description: LM Studio 公式 OpenAI Adapter は 4 つの固定 ID のみを提供するため、FishXCode のモデルを直接選択できません。
+description: LM Studio の公式 OpenAI Adapter は 4 つの固定モデル ID しかサポートしておらず、FishXCode のモデルを指定できないため、現時点では直接接続できません。
 ---
 
-LM Studio はローカルモデルランナーです。アダプターは URL を変更できますがモデル一覧は固定されているため、URL だけを変更しても利用できません。
+<Callout type="warn" title="結論：公式機能では現時点で接続不可">
+  LM Studio はデフォルトで**ローカルモデルランナー**です。公式の OpenAI Adapter プラグイン（`lmstudio/openai-compat-endpoint`）は Base URL を変更できますが、モデルのドロップダウンには **4 つの固定 ID がハードコード**されており、カスタムモデルのフィールドがありません：
 
-## 利用できる方法
+  - `claude-sonnet-4-20250514`
+  - `claude-opus-4-20250514`
+  - `gpt-4.1-2025-04-14`
+  - `gpt-4.1-mini-2025-04-14`
 
-コミュニティ fork にはカスタムモデル欄がある場合があります。Use Custom Model を選び、FishXCode のモデルとキー、https://api.fishxcode.com/v1 を設定してください。サードパーティーソフトです。
-
-<Callout type="warn" title="注意">
-  安定した構成には Cherry Studio、Qwen Code、Claude Code などを使います。
+  これらの 4 つの ID はいずれも FishXCode の販売モデルではないため、Base URL を `https://api.fishxcode.com/v1` に向けても、モデルが存在しないためリクエストは失敗します。
 </Callout>
+
+## 他のクライアントのように 3 項目を入力できない理由
+
+LM Studio の位置づけは「本機でモデルを読み込んで実行する」ことであり、OpenAI 互換のサーバーを外部に公開します。それ自体はリモート API を呼び出すチャットクライアントではないため、「プロバイダー + Base URL + モデル ID」という汎用的な入力口がありません。
+
+公式プラグインの設定項目は次のとおりです：
+
+| 設定項目 | 実際の役割 |
+| - | - |
+| Model | 上記 4 つの固定モデルからしか選択できず、任意の ID を入力できません |
+| OpenAI API Key | OpenAI 公式アドレス用 |
+| Anthropic API Key | Anthropic 公式アドレス用 |
+| (Optional) Override Base URL | アドレスは変更できるが、モデルは変更できません |
+
+アドレスは変えられてもモデルは変えられない、これが接続できない根本原因です。
+
+## 任意：コミュニティ Fork（非公式、自己判断で）
+
+Hub にはサードパーティの fork（例：`sonct/openai-compat-endpoint`）があり、`Use Custom Model`、`Custom API Key`、カスタムモデルフィールドが追加されています。これは **LM Studio 公式の保守ではなく**、安定性や今後のアップグレードは保証されません。それを許容できる場合は、以下に従って設定できます：
+
+| フィールド | 入力値 |
+| - | - |
+| Model | `Use Custom Model` |
+| Custom Model | `gpt-6.2-sol`（Codex 系グループの Key が必要）または `claude-fable-5-2`（`claude` / `claudemax` グループが必要） |
+| Custom API Key | あなたの FishXCode Key |
+| (Optional) Override Base URL | `https://api.fishxcode.com/v1` |
+
+その後、テスト用のプロンプトを 1 文送って検証します。プラグインの画面が上の表と一致しない場合は、その fork の README を優先してください。
+
+<Callout type="info" title="より確実な代替手段">
+  目的が FishXCode のモデルでチャットしたりコードを書いたりすることだけなら、カスタムプロバイダーに対応したクライアントを直接使うことを推奨します。例えば [Cherry Studio](/ja/cherrystudio)、[Qwen Code](/ja/qwencode)、[Claude Code](/ja/start) などで、LM Studio のコミュニティプラグインに依存する必要はありません。
+</Callout>
+
+## よくある質問
+
+| 現象 | 原因 |
+| - | - |
+| Base URL を変更してもモデルが存在しないと表示される | 公式プラグインが依然として 4 つの固定モデル ID を要求しており、FishXCode にはこれらのモデルがありません |
+| Custom Model フィールドが見つからない | インストールしたのは公式プラグインであり、カスタムモデル対応の fork ではありません |
+| fork を設定しても失敗する | Model が `Use Custom Model` に切り替わっているか、Key のグループが一致しているか確認してください |
+| プラグインの入口がない | 現在の LM Studio バージョンはプラグインに対応しておらず、接続できません |
+
+公式リファレンス：[LM Studio OpenAI Adapter プラグイン](https://lmstudio.ai/lmstudio/openai-compat-endpoint)、[プラグイン設定ソース](https://lmstudio.ai/lmstudio/openai-compat-endpoint/files/src/config.ts)。

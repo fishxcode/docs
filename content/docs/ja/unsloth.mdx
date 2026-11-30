@@ -1,12 +1,86 @@
 ---
-title: Unsloth で FishXCode を使う
+title: Unsloth のチャット画面で FishXCode を使う
 navTitle: Unsloth
-description: Unsloth で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Unsloth は学習・推論プラットフォームで、チャット UI の Custom 接続に FishXCode の OpenAI 互換エンドポイントを入力できます。コーディングクライアントではありません。
 ---
 
+<Callout type="warn" title="まず製品の位置づけを確認">
+  Unsloth は**ローカルモデルの学習・推論プラットフォーム**であり、コーディング Agent ではありません。チャット UI には Custom 接続があり、外部の OpenAI 互換サービスをチャットモデルとして利用できます。本記事はこのシナリオのみを扱います。コーディング Agent が必要な場合は、[Cline](/ja/cline)、[Claude Code](/ja/start) などのクライアントを使用してください。
+</Callout>
 
-<ClientGuide name="Unsloth" icon="/img/clients/unsloth.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 一、FishXCode Key の準備
 
-Unsloth は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. `glm-5.3-flash` または `deepseek-v4-flash` の使用を推奨します。グループは `china` を選択してください。より強力な能力が必要な場合は、Codex 系グループの `gpt-6.2-sol` を利用できます。
+
+| モデル | 必要なグループ |
+| - | - |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` |
+| `gpt-6.2-sol` | Codex 系（`codex-plus`、`codex-team` など） |
+
+## 二、Unsloth のインストール
+
+[unsloth.ai/download](https://unsloth.ai/download) からデスクトップ版をダウンロードします。インストールスクリプトも利用できます：
+
+```bash
+curl -fsSL https://unsloth.ai/install.sh | sh
+```
+
+Python 側の Core ライブラリは pip でインストールします：
+
+```bash
+pip install unsloth
+```
+
+## 三、Custom 接続の追加
+
+1. **Settings → Connections → Add Provider** を開きます。
+2. **Custom** を選択します。
+3. 次の表に従って入力します：
+
+| 設定項目 | 入力値 |
+| - | - |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | あなたの FishXCode Key |
+| Model ID | `glm-5.3-flash`（または `gpt-6.2-sol`） |
+
+4. 接続を保存し、チャット画面のモデルセレクターでそれを選択します。
+
+<Callout type="warn" title="Base URL には /v1 が必要">
+  Unsloth の Custom 接続は OpenAI 互換プロトコルで呼び出すため、Base URL には `https://api.fishxcode.com/v1` を入力します。モデル ID を手動入力する場合、FishXCode のモデル名と完全に一致させる必要があります。
+</Callout>
+
+<Callout type="idea" title="バージョンによって UI が異なる場合がある">
+  公開ドキュメントには主に llama.cpp、vLLM、Ollama などのローカル接続が記載されています。Custom 外部接続の入口は公式ソースコードに存在しますが、バージョンによって文言や位置が変わる可能性があります。Custom の入口が見つからない場合は、最新版にアップグレードしてください。
+</Callout>
+
+## 四、検証
+
+1. チャット画面で FishXCode 接続とモデルを選択します。
+2. テストプロンプトを送信します：
+
+   ```text
+   「Unsloth は FishXCode に接続済み」とだけ返信してください
+   ```
+
+3. FishXCode コンソールの **使用履歴** で、対応するリクエスト記録があることを確認します。
+
+## 五、公式設定に戻す
+
+1. **Settings → Connections** に入り、FishXCode カスタム接続を削除します。
+2. ローカルモデルまたは他の公式接続を選び直します。
+
+## 六、よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| Custom の入口が見つからない | バージョンが古い可能性があります。デスクトップ版をアップグレードするか、他のクライアントで Key を検証してください |
+| 401 | Key が誤っているか、コピーが不完全です |
+| 404 | Base URL に `/v1` が不足しています |
+| 403 / モデル利用不可 | Key のグループにそのモデルが含まれていません |
+| コーディング Agent として使えるか | Unsloth のチャット UI はコーディング Agent ではありません。プログラミングには [Cline](/ja/cline)、[Claude Code](/ja/start) などを使用してください |
+| ローカル学習に FishXCode を使えるか | できません。学習はローカルのモデル重みと計算資源を使い、FishXCode は推論 API のみを提供します |
+
+公式リファレンス：[Unsloth：Connections](https://unsloth.ai/docs/integrations/connections)、[Unsloth GitHub リポジトリ](https://github.com/unslothai/unsloth)。

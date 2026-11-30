@@ -1,12 +1,141 @@
 ---
-title: Crush で FishXCode を使う
+title: Crush で FishXCode を使用する
 navTitle: Crush
-description: Crush で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: crushrc の provider コマンドと model コマンドで、Crush の Anthropic Messages または OpenAI 互換リクエストを FishXCode に向ける方法を説明します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Charm 製の Crush CLI**（確認済みバージョン 0.104.0、日付 2026-11-30）を対象としています。Crush は `messages`（Anthropic Messages）、`completions`（OpenAI Chat Completions）、`responses`（OpenAI Responses）の 3 種類のカスタムプロバイダーをサポートしており、FishXCode を直接接続できます。
+</Callout>
 
-<ClientGuide name="Crush" icon="/img/clients/crush.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、先に [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 1. FishXCode の Key を準備する
 
-Crush は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API Key](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは Claude モデル `claude-fable-5-2` を使用するため、グループは `claude` または `claudemax` を選択します。GPT モデルを使う場合は Codex 系グループの Key を作成してください。
+
+| モデル | 必要なグループ | Crush のプロバイダー種別 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | `messages` |
+| `claude-opus-5-5` | `claudemax` | `messages` |
+| `gpt-6.2-sol` | Codex 系（`codex-plus`、`codex-team` など） | `completions` または `responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `completions` |
+
+## 2. Crush をインストールする
+
+```bash tab="Homebrew"
+brew install charmbracelet/tap/crush
+```
+
+```bash tab="npm"
+npm install -g @charmland/crush
+```
+
+```powershell tab="Windows（Winget）"
+winget install charmbracelet.crush
+```
+
+インストール後に確認します。
+
+```bash
+crush --version
+```
+
+## 3. crushrc を書く
+
+Crush の設定ファイルは `crushrc` という名前で、実体は Crush の組み込みコマンドを含む Bash スクリプトです。グローバル設定 `~/.config/crush/crushrc`（Windows では `%USERPROFILE%\.config\crush\crushrc`）を編集し、プロバイダーとモデルを追加します。
+
+```bash
+# Anthropic Messages プロトコル：base URL はルートアドレスを指定。Crush は /v1/messages をリクエストします
+provider add fishxcode \
+  --type messages \
+  --base-url "https://api.fishxcode.com" \
+  --api-key "${FISHXCODE_API_KEY:?set FISHXCODE_API_KEY}"
+
+model add fishxcode/claude-fable-5-2 \
+  --name "Claude Fable 5.2" \
+  --context-window 200000 \
+  --default-max-tokens 32000
+
+model large fishxcode/claude-fable-5-2
+```
+
+OpenAI 互換プロトコルに切り替える場合は次のとおりです。
+
+```bash
+# OpenAI Chat Completions：base URL には /v1 を付けます
+provider add fishxcode-openai \
+  --type completions \
+  --base-url "https://api.fishxcode.com/v1" \
+  --api-key "${FISHXCODE_API_KEY:?set FISHXCODE_API_KEY}"
+
+model add fishxcode-openai/gpt-6.2-sol \
+  --name "GPT-6.2 Sol" \
+  --context-window 128000 \
+  --default-max-tokens 32000
+
+model large fishxcode-openai/gpt-6.2-sol
+```
+
+キーの環境変数を設定します。
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永続化のためターミナルの再起動が必要）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="プロトコルとアドレスを揃える">
+  `--type messages` は Anthropic Messages を使うため、`--base-url` には `https://api.fishxcode.com` を指定します。`--type completions` は OpenAI Chat Completions を使うため、`--base-url` には `https://api.fishxcode.com/v1` を指定します。`/v1` が多すぎても足りなくても 404 になります。
+</Callout>
+
+<Callout type="warn" title="crushrc は実行されるスクリプトです">
+  `crushrc` は完全なシェルとして実行され、`$(...)` は読み込み時に実行されます。出所の不明な設定をプロジェクトディレクトリの `.crushrc` にそのまま置かないでください。Key は環境変数に入れ、`${FISHXCODE_API_KEY}` で参照することをおすすめします。
+</Callout>
+
+設定の優先順位は `./.crushrc` → `./crushrc` → `~/.config/crush/crushrc` です。プロジェクト単位の設定がグローバル設定を上書きします。
+
+## 4. 起動して確認する
+
+まずモデルが登録されているか確認します。
+
+```bash
+crush models
+```
+
+出力に `fishxcode/claude-fable-5-2` が表示されたら、プロジェクトに移動して起動します。
+
+```bash
+cd my-project
+crush
+```
+
+画面内で `/model` を使って FishXCode のモデルを選択し、テスト用のプロンプトを送信します。
+
+```text
+「Crush は FishXCode に接続済み」とだけ返してください
+```
+
+正常な応答が返り、プロジェクトのファイルを 1 回読み取れれば接続完了です。
+
+## 5. 公式設定に戻す
+
+1. `crushrc` から `provider add fishxcode ...`、`model add ...`、`model large ...` の 3 行を削除します。
+2. `provider remove` は `crushrc` の組み込みコマンドであり、`crush` のトップレベル CLI コマンドではありません。ターミナルで `crush provider remove` を実行しないでください。クリーンアップが必要な場合は設定ファイルを直接編集します。
+3. `FISHXCODE_API_KEY` 環境変数を解除し、Crush を再起動します。
+
+## 6. よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| 起動時に `set FISHXCODE_API_KEY` と表示される | 環境変数が現在のターミナルで有効になっていません。再度 `export` するか、`crushrc` に Key を直接書き込んでください |
+| 401 / Unauthorized | Key が無効、またはコピーが不完全です。まず `${FISHXCODE_API_KEY}` が正しい値に展開されているか確認してください |
+| 404 | プロトコルと Base URL が一致していません。`messages` はルートアドレス、`completions` は `/v1` を使います |
+| `model not found` | モデル ID の綴り間違い、または Key のグループにそのモデルが含まれていません。`claude-fable-5-2` には `claude` / `claudemax` グループが必要です |
+| `/model` の一覧にモデルが出ない | `model add` が実行されていない、または id のプレフィックスがプロバイダー ID と一致していません（`<provider>/<model>` の形式が必須です） |
+| 会話はできるがファイルを編集できない | `model large` が FishXCode のモデルに設定されているか確認してください。一部のモデルはツール呼び出しに対応しておらず、純粋な会話に退化します |
+
+公式リファレンス：[Crush README](https://github.com/charmbracelet/crush)、[Crush 設定ドキュメント](https://github.com/charmbracelet/crush/blob/main/docs/config/README.md)。

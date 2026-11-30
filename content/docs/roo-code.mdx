@@ -1,12 +1,32 @@
 ---
 title: 在 Roo Code 中接入 FishXCode
 navTitle: Roo Code
-description: 了解如何在 Roo Code 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: Roo Code 通过 OpenAI Compatible 供应商接入 FishXCode；完整图文步骤见 RooCode 接入页。
 ---
 
+<Callout type="info" title="完整教程在另一页">
+  Roo Code 的安装与供应商配置已整理在 **[在 RooCode 中使用 FishXCode](/roocode)**。本页只给出参数速查，避免两页内容分叉。
+</Callout>
 
-<ClientGuide name="Roo Code" icon="/img/clients/roo-code.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 接入参数速查
 
-## 平台说明
+| 配置项 | 填写值 |
+| - | - |
+| Provider | `OpenAI Compatible` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | 控制台创建的 Key |
+| 模型 | `gpt-6.2-sol`（Codex 系分组）或 `claude-fable-5-2`（`claude` / `claudemax` 分组） |
 
-Roo Code 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+<Callout type="idea" title="同一个 OpenAI 兼容端点也能调用 Claude 模型">
+  FishXCode 的 `/v1/chat/completions` 对 Claude 模型同样可用。只需把模型 ID 换成 `claude-fable-5-2`，并使用对应 Claude 分组的 Key；不需要切换供应商类型。
+</Callout>
+
+<Callout type="warn" title="模型与 Key 分组必须匹配">
+  `gpt-6.2-sol` 需要 Codex 系分组，`claude-fable-5-2` 需要 `claude` 或 `claudemax` 分组。模型 ID 可在 [支持的模型](/models) 中查询。
+</Callout>
+
+## 下一步
+
+- 图文安装步骤：[在 RooCode 中使用 FishXCode](/roocode)
+- 同类客户端：[Cline](/cline)、[Kilo Code](/kilo)
+- 计费与分组：[计费规则与分组](/billing-groups)

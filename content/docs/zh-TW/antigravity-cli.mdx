@@ -1,15 +1,29 @@
 ---
-title: 在 Antigravity CLI 中使用 FishXCode
+title: 在 Antigravity CLI 中接入 FishXCode
 navTitle: Antigravity CLI
-description: 使用 Gemini API 金鑰驗證與 GOOGLE_GEMINI_BASE_URL 連接 Antigravity CLI。
+description: Antigravity CLI 透過 Gemini API Key 驗證與 GOOGLE_GEMINI_BASE_URL 自訂端點接入 FishXCode。
 ---
 
-Antigravity CLI 使用 Gemini 原生協定，不使用 OpenAI 相容的 /v1 endpoint。
+Antigravity CLI（指令 `agy`）支援接入 FishXCode，但它使用的是 **Gemini 原生協定**，不是 OpenAI 相容協定。
 
-## 設定並啟動
+完整安裝、設定、驗證與切回官方帳號的步驟，請查看 [在 Antigravity 中接入 FishXCode](/zh-TW/antigravity)。
 
-在 ~/.gemini/antigravity-cli/settings.json 將 modelProvider 設為 gemini，設定 GEMINI_API_KEY 與 GOOGLE_GEMINI_BASE_URL=https://api.fishxcode.com 後執行 agy。使用 gemini 分組金鑰。
+核心設定為：
+
+在 `~/.gemini/antigravity-cli/settings.json` 中寫入：
+
+```json
+{
+  "modelProvider": "gemini"
+}
+```
+
+```bash
+export GEMINI_API_KEY="sk-你的FishXCode-Token"
+export GOOGLE_GEMINI_BASE_URL="https://api.fishxcode.com"
+agy
+```
 
 <Callout type="warn" title="注意">
-  請使用不含 /v1 的根網址，安裝與排錯請參閱 Antigravity 完整教學。
+  API Key 需要選擇 `gemini` 分組；`GOOGLE_GEMINI_BASE_URL` 填根網址，不要追加 `/v1`。
 </Callout>

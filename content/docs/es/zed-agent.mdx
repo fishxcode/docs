@@ -1,12 +1,113 @@
 ---
 title: Usar FishXCode con Zed Agent
 navTitle: Zed Agent
-description: Aprende a configurar FishXCode en Zed Agent y a llamar a los modelos disponibles mediante la API compatible con OpenAI.
+description: Añade un proveedor personalizado compatible con OpenAI o con Anthropic en el Agent Panel de Zed y apúntalo a FishXCode.
 ---
 
+<Callout type="info" title="Alcance">
+  Esta página se aplica al **Agent Panel integrado en el editor Zed** (versión verificada 1.30.2, fecha 2026-11-30). Zed admite dos tipos de proveedor personalizado, `openai_compatible` y `anthropic_compatible`, y FishXCode puede conectarse con ambos protocolos.
+</Callout>
 
-<ClientGuide name="Zed Agent" icon="/img/clients/zed.webp" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> ¿Es tu primera vez? Completa antes el [registro de cuenta y la recarga](/es/account) y crea en la consola una API Key del grupo correspondiente.
 
-## Notas de la plataforma
+## 1. Prepara una clave de FishXCode
 
-Zed Agent se conecta mediante el protocolo compatible con OpenAI. Si el cliente ofrece campos personalizados de Base URL / API Key, complétalos con los datos anteriores; si solo admite endpoints compatibles con OpenAI, comprueba que la URL incluya `/v1`.
+1. Abre la página de [API Keys](https://fishxcode.com/keys) y crea una clave.
+2. Esta página usa el modo compatible con OpenAI con `gpt-6.2-sol`; elige un grupo de la familia Codex (por ejemplo, `codex-plus` o `codex-team`).
+3. Si quieres usar modelos Claude, cambia a una clave de los grupos `claude` o `claudemax` y usa la configuración compatible con Anthropic de la sección 2 de esta página.
+
+| Modelo | Grupo necesario | Tipo de proveedor en Zed |
+| - | - | - |
+| `gpt-6.2-sol` | Familia Codex | `openai_compatible` |
+| `claude-fable-5-2` | `claude` o `claudemax` | `anthropic_compatible` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai_compatible` |
+
+## 2. Configura el proveedor personalizado
+
+Abre `settings.json` (en macOS / Linux, `~/.config/zed/settings.json`; en Windows, `%APPDATA%\Zed\settings.json`), o usa la paleta de comandos y ejecuta `agent: open settings` para abrir la interfaz de ajustes del agente.
+
+### Opción A: compatible con OpenAI (modelos GPT)
+
+```json tab="settings.json"
+{
+  "language_models": {
+    "openai_compatible": {
+      "fishxcode": {
+        "api_url": "https://api.fishxcode.com/v1",
+        "available_models": [
+          {
+            "name": "gpt-6.2-sol",
+            "display_name": "GPT-6.2 Sol",
+            "max_tokens": 128000,
+            "max_output_tokens": 32000
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+### Opción B: compatible con Anthropic (modelos Claude)
+
+```json tab="settings.json"
+{
+  "language_models": {
+    "anthropic_compatible": {
+      "fishxcode-anthropic": {
+        "api_url": "https://api.fishxcode.com",
+        "available_models": [
+          {
+            "name": "claude-fable-5-2",
+            "display_name": "Claude Fable 5.2",
+            "max_tokens": 200000,
+            "max_output_tokens": 32000
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+### Introducir la API Key
+
+**No escribas la clave en `settings.json`.** Usa una de estas formas:
+
+- En la interfaz de ajustes del agente (`agent: open settings`), dentro de **LLM Providers**, haz clic en **Add Provider**, elige el tipo correspondiente y rellena Provider Name, API URL, Model ID, Context Window y API Key.
+- O define la variable de entorno `FISHXCODE_API_KEY` (Zed genera el nombre de la variable a partir del nombre del proveedor; el nombre exacto aparece en la interfaz de ajustes).
+
+<Callout type="warn" title="Las dos compatibilidades usan direcciones distintas">
+  En `openai_compatible`, `api_url` debe ser `https://api.fishxcode.com/v1`; en `anthropic_compatible`, `api_url` debe ser la dirección raíz `https://api.fishxcode.com`, y Zed solicitará `/v1/messages` por su cuenta.
+</Callout>
+
+## 3. Inicia y verifica
+
+1. Guarda `settings.json`; Zed se recarga automáticamente.
+2. Abre el Agent Panel de la derecha, haz clic en el selector de modelos y confirma que aparece `GPT-6.2 Sol` (o `Claude Fable 5.2`).
+3. Selecciona ese modelo y envía un mensaje de prueba:
+
+   ```text
+   Responde solo: Zed Agent ya está conectado a FishXCode
+   ```
+
+4. Pide al agente que lea un archivo para confirmar que las llamadas a herramientas funcionan.
+
+## 4. Volver a la configuración oficial
+
+1. Elimina el nodo correspondiente de `settings.json`: `language_models.openai_compatible.fishxcode` o `language_models.anthropic_compatible.fishxcode-anthropic`.
+2. Elimina el proveedor correspondiente en la interfaz de ajustes del agente.
+3. Quita la variable de entorno configurada para el proveedor (el nombre exacto aparece en la interfaz de ajustes del agente) y vuelve a elegir un modelo oficial en el selector.
+
+## 5. Preguntas frecuentes
+
+| Síntoma | Causa y solución |
+| - | - |
+| El selector de modelos no muestra el modelo personalizado | Error de sintaxis JSON en `settings.json` o cambios sin guardar. Revisa los avisos de validación JSON de Zed |
+| 401 / missing api key | No se introdujo la clave en la interfaz de ajustes del agente y la variable de entorno tampoco surtió efecto |
+| 404 | El protocolo y la dirección no coinciden. OpenAI usa `/v1`; Anthropic usa la dirección raíz |
+| El modelo aparece pero las solicitudes fallan | `name` debe ser el ID exacto del modelo en FishXCode (distingue mayúsculas y puntos) |
+| El agente no puede llamar a herramientas | Los modelos personalizados no figuran por defecto en la tabla de capacidades conocidas de Zed. Confirma que usas `gpt-6.2-sol` o un modelo Claude y activa la capacidad de herramientas en los ajustes del modelo |
+| Quiero usar ambos tipos de modelo a la vez | Configura a la vez los nodos `openai_compatible` y `anthropic_compatible`, cada uno con una clave de su grupo (Zed solo lee una clave por proveedor, así que conviene separarlos en dos nombres de proveedor) |
+
+Referencia oficial: [Zed: Use API Access](https://zed.dev/docs/ai/use-api-access), [Zed: LLM Providers](https://zed.dev/docs/ai/llm-providers).

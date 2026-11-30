@@ -1,12 +1,138 @@
 ---
-title: Использование FishXCode с Grok Build
+title: Использование FishXCode в Grok Build
 navTitle: Grok Build
-description: Узнайте, как настроить FishXCode в Grok Build и вызывать доступные модели через API, совместимый с OpenAI.
+description: Добавьте пользовательскую модель в ~/.grok/config.toml и вызывайте FishXCode через Anthropic Messages или протокол OpenAI.
 ---
 
+<Callout type="info" title="Область применения">
+  Эта страница относится к **Grok Build CLI от xAI** (команда `grok`, npm-пакет `@xai-official/grok` 1.0.92, проверено 2026-11-30). Пользовательские модели Grok Build поддерживают три бэкенда: `chat_completions`, `responses` и `messages`; FishXCode подключается к любому из них.
+</Callout>
 
-<ClientGuide name="Grok Build" icon="/img/clients/grok.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Впервые здесь? Сначала пройдите [регистрацию и пополнение аккаунта](/ru/account) и создайте в консоли API Key нужной группы.
 
-## Особенности платформы
+## 1. Подготовка ключа FishXCode
 
-Grok Build подключается через протокол, совместимый с OpenAI. Если клиент поддерживает собственные поля Base URL / API Key, заполните их данными выше; если он работает только с эндпоинтами, совместимыми с OpenAI, убедитесь, что адрес содержит `/v1`.
+1. Откройте страницу [Ключи](https://fishxcode.com/keys) и создайте ключ.
+2. На этой странице в качестве примера используется Anthropic Messages + `claude-fable-5-2`, группа — `claude` или `claudemax`.
+3. Если нужны модели GPT, используйте ключ группы семейства Codex и выберите бэкенд `chat_completions` или `responses`.
+
+| Модель | Требуемая группа | `api_backend` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` или `claudemax` | `messages` |
+| `claude-opus-5-5` | `claudemax` | `messages` |
+| `gpt-6.2-sol` | Семейство Codex | `chat_completions` / `responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `chat_completions` |
+
+## 2. Установка Grok Build
+
+```bash tab="macOS / Linux / Git Bash"
+curl -fsSL https://x.ai/cli/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://x.ai/cli/install.ps1 | iex
+```
+
+Проверка после установки:
+
+```bash
+grok --version
+```
+
+При первом запуске открывается браузер для входа в аккаунт xAI. При использовании пользовательских моделей вход не обязателен, но если вы уже вошли, это не помешает конфигурации FishXCode.
+
+## 3. Настройка пользовательской модели
+
+Отредактируйте `~/.grok/config.toml` и добавьте раздел модели:
+
+```toml tab="Anthropic Messages (модели Claude)"
+[model.fishxcode-claude]
+model = "claude-fable-5-2"
+name = "FishXCode Claude Fable 5.2"
+base_url = "https://api.fishxcode.com/v1"
+api_backend = "messages"
+context_window = 200000
+max_completion_tokens = 32000
+extra_headers = { "x-api-key" = "sk-你的FishXCode-Token", "anthropic-version" = "2023-06-01" }
+
+[models]
+default = "fishxcode-claude"
+```
+
+```toml tab="OpenAI Chat Completions (модели GPT)"
+[model.fishxcode-gpt]
+model = "gpt-6.2-sol"
+name = "FishXCode GPT-6.2 Sol"
+base_url = "https://api.fishxcode.com/v1"
+api_backend = "chat_completions"
+env_key = "FISHXCODE_API_KEY"
+context_window = 128000
+max_completion_tokens = 32000
+
+[models]
+default = "fishxcode-gpt"
+```
+
+При использовании протокола OpenAI задайте переменную окружения:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell (постоянная запись, нужен перезапуск терминала)"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="У бэкенда messages другой способ аутентификации">
+  Anthropic Messages использует заголовок `x-api-key`, а не `Authorization: Bearer`. Поэтому для бэкенда `messages` ключ нужно поместить в `extra_headers` вместе с `anthropic-version = "2023-06-01"`. Только бэкенды `chat_completions` / `responses` используют `api_key` или `env_key`.
+</Callout>
+
+<Callout type="idea" title="Как записывать base_url">
+  При `api_backend = "messages"` Grok запрашивает `<base_url>/messages`, поэтому `base_url` должен включать `/v1` (`https://api.fishxcode.com/v1`), и итоговый запрос идёт на `https://api.fishxcode.com/v1/messages`. Для бэкенда OpenAI действует то же правило.
+</Callout>
+
+## 4. Запуск и проверка
+
+Выведите список загруженных моделей:
+
+```bash
+grok models
+```
+
+Когда появится `fishxcode-claude`, запустите интерактивный интерфейс:
+
+```bash
+cd my-project
+grok
+```
+
+Выберите эту модель в `/model` или сразу отправьте тестовый запрос моделью по умолчанию:
+
+```text
+Ответь только: Grok Build подключён к FishXCode
+```
+
+Можно не входить в TUI и выполнить один запрос напрямую:
+
+```bash
+grok -p "Ответь только OK" -m fishxcode-claude
+```
+
+## 5. Возврат к официальной конфигурации
+
+1. Удалите из `config.toml` разделы `[model.fishxcode-*]` и верните официальную модель в `[models] default`.
+2. Уберите переменную окружения `FISHXCODE_API_KEY` (если использовался `env_key`).
+3. Перезапустите `grok`.
+
+## 6. Частые вопросы
+
+| Симптом | Причина и решение |
+| - | - |
+| `grok models` не показывает пользовательскую модель | Синтаксическая ошибка TOML в `config.toml` или имя раздела не в формате `[model.<имя>]` |
+| 401 | Для бэкенда `messages` ключ не помещён в `extra_headers`, или переменная окружения, на которую указывает `env_key`, пуста |
+| 404 | В `base_url` не хватает `/v1`; для бэкенда `messages` Grok сам добавляет `/messages` |
+| 403 / модель недоступна | Группа ключа не содержит эту модель. Для Claude нужна группа `claude` / `claudemax` |
+| Длинный диалог слишком рано сжимается | Слишком маленькое значение `context_window`; увеличьте его в соответствии с реальным контекстом модели |
+| Модель отвечает, но вызовы инструментов работают неправильно | Попробуйте `claude-fable-5-2` или `gpt-6.2-sol`; некоторые модели не поддерживают полноценный вызов инструментов |
+
+Официальные материалы: [Grok Build: Custom Models](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/11-custom-models.md), [документация Grok Build](https://docs.x.ai/build/overview).

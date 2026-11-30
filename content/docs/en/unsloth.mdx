@@ -1,12 +1,86 @@
 ---
-title: Using FishXCode with Unsloth
+title: Connect FishXCode in the Unsloth chat UI
 navTitle: Unsloth
-description: Learn how to configure FishXCode in Unsloth and call available models through the OpenAI-compatible API.
+description: Unsloth is a training and inference platform; its chat UI's Custom connection can point at FishXCode's OpenAI-compatible endpoint, but it is not a coding client.
 ---
 
+<Callout type="warn" title="First, a product note">
+  Unsloth is a **local model training and inference platform**, not a coding agent. Its chat UI offers a Custom connection that can use an external OpenAI-compatible service as a chat model; this article covers only that scenario. If you need a coding agent, use clients such as [Cline](/en/cline) or [Claude Code](/en/start).
+</Callout>
 
-<ClientGuide name="Unsloth" icon="/img/clients/unsloth.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> First time here? Complete [account registration and top-up](/en/account) first, and create an API key for the matching group in the console.
 
-## Platform Notes
+## 1. Prepare a FishXCode key
 
-Unsloth connects using the OpenAI-compatible protocol. If the client provides custom Base URL / API Key fields, fill them in with the details above; if it only supports OpenAI-compatible endpoints, make sure the URL includes `/v1`.
+1. Open the [API keys](https://fishxcode.com/keys) page and create a key.
+2. We recommend `glm-5.3-flash` or `deepseek-v4-flash` with the `china` group; if you need stronger capability, use `gpt-6.2-sol` from a Codex-family group.
+
+| Model | Required group |
+| - | - |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` |
+| `gpt-6.2-sol` | Codex family, such as `codex-plus` or `codex-team` |
+
+## 2. Install Unsloth
+
+Download the desktop app from [unsloth.ai/download](https://unsloth.ai/download); you can also use the install script:
+
+```bash
+curl -fsSL https://unsloth.ai/install.sh | sh
+```
+
+The Python Core library is installed with pip:
+
+```bash
+pip install unsloth
+```
+
+## 3. Add a Custom connection
+
+1. Open **Settings → Connections → Add Provider**.
+2. Choose **Custom**.
+3. Fill in the fields as follows:
+
+| Setting | Value |
+| - | - |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | Your FishXCode key |
+| Model ID | `glm-5.3-flash` (or `gpt-6.2-sol`) |
+
+4. Save the connection and select it in the chat UI's model picker.
+
+<Callout type="warn" title="The Base URL must include /v1">
+  Unsloth's Custom connection calls through the OpenAI-compatible protocol, so set the Base URL to `https://api.fishxcode.com/v1`. If the model ID must be entered manually, it has to match FishXCode's model name exactly.
+</Callout>
+
+<Callout type="idea" title="The UI may differ between versions">
+  The public documentation mainly lists local connections such as llama.cpp, vLLM, and Ollama. The Custom external connection entry exists in the official source, but its wording and location may change between versions. If you cannot find the Custom entry, upgrade to the latest version.
+</Callout>
+
+## 4. Verify
+
+1. Select the FishXCode connection and model in the chat UI.
+2. Send a test prompt:
+
+   ```text
+   Please reply with: Unsloth is connected to FishXCode
+   ```
+
+3. Check the FishXCode console's **Usage logs** to confirm that the request was recorded.
+
+## 5. Reverting to the official configuration
+
+1. Go to **Settings → Connections** and delete the FishXCode custom connection.
+2. Select a local model or another official connection again.
+
+## 6. FAQ
+
+| Symptom | Cause and fix |
+| - | - |
+| The Custom entry is missing | The version is too old; upgrade the desktop app, or verify the key with another client |
+| 401 | The key is wrong or was copied incompletely |
+| 404 | The Base URL is missing `/v1` |
+| 403 / model unavailable | The key's group does not include that model |
+| Can I use it as a coding agent? | Unsloth's chat UI is not a coding agent; for programming, use [Cline](/en/cline), [Claude Code](/en/start), and similar clients |
+| Can local training use FishXCode? | No. Training uses local model weights and compute; FishXCode only provides an inference API |
+
+Official references: [Unsloth: Connections](https://unsloth.ai/docs/integrations/connections), [Unsloth GitHub repository](https://github.com/unslothai/unsloth).

@@ -1,15 +1,114 @@
 ---
-title: Usar FishXCode com o Kimi Code CLI
+title: Conectar o FishXCode no Kimi Code CLI
 navTitle: Kimi Code
-description: Configure os provedores e modelos do Kimi Code CLI para enviar solicitações Anthropic ao FishXCode.
+description: Use as configurações providers e models do Kimi Code CLI para apontar requisições do protocolo Anthropic para o FishXCode.
 ---
 
-Esta página é para o Kimi Code CLI (comando kimi), não para o site ou aplicativo móvel Kimi. O exemplo usa Anthropic Messages com Claude.
-
-## Instalar e configurar o Kimi Code CLI
-
-Instale o Kimi Code CLI e adicione um provedor fishxcode do tipo anthropic em ~/.kimi-code/config.toml. Use https://api.fishxcode.com, o modelo claude-fable-5-2 e uma chave dos grupos claude ou claudemax. Execute kimi e confirme o modelo com /model.
-
-<Callout type="warn" title="注意">
-  Para modelos OpenAI ou Gemini, crie um provedor com o protocolo e o grupo de chave correspondentes.
+<Callout type="info" title="Primeiro, diferencie os produtos">
+  Esta página se aplica ao **Kimi Code CLI** (comando de terminal `kimi`), não ao Kimi para web ou ao aplicativo móvel. O chat do Kimi não tem uma entrada genérica para configurar uma Base URL de terceiros, portanto este tutorial não se aplica a ele.
 </Callout>
+
+O Kimi Code CLI oferece suporte nativo a provedores dos tipos `anthropic`, `openai`, `openai_responses` e `google-genai`. A seguir, usamos **Anthropic Messages + modelos Claude** como exemplo para concluir a integração.
+
+## 1. Preparar a Key do FishXCode
+
+1. Conclua o [cadastro da conta e a recarga](/pt/account).
+2. Crie uma Key na página [Chaves de API](https://fishxcode.com/keys).
+3. Escolha o grupo `claude` ou `claudemax`; este tutorial usa o modelo `claude-fable-5-2`.
+
+## 2. Instalar o Kimi Code CLI
+
+```bash tab="macOS / Linux"
+curl -LsSf https://code.kimi.com/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+Invoke-RestMethod https://code.kimi.com/install.ps1 | Invoke-Expression
+```
+
+```bash tab="Já instalado via uv (opcional)"
+uv tool install --python 3.13 kimi-cli
+```
+
+Após a instalação, reabra o terminal e verifique:
+
+```bash
+kimi --version
+```
+
+## 3. Configurar o provedor e o modelo
+
+Edite `~/.kimi-code/config.toml` (criado automaticamente após a primeira execução de `kimi`) e adicione a seguinte configuração:
+
+```toml
+default_model = "fishxcode/claude-fable-5-2"
+
+[providers.fishxcode]
+type = "anthropic"
+base_url = "https://api.fishxcode.com"
+api_key = "sk-your-fishxcode-key"
+
+[models."fishxcode/claude-fable-5-2"]
+provider = "fishxcode"
+model = "claude-fable-5-2"
+max_context_size = 200000
+display_name = "FishXCode Claude Fable 5.2"
+```
+
+<Callout type="warn" title="Cuidados com a configuração">
+  - Substitua `api_key` pela Key real; ela é armazenada em texto simples na configuração local, não faça commit no Git.
+  - Preencha `base_url` com `https://api.fishxcode.com`; o SDK da Anthropic fará as requisições a `/v1/messages` por conta própria, não acrescente `/v1` novamente.
+  - A chave em `models` é um alias local; quem define o ID real enviado ao FishXCode é `model`. Não inverta os dois.
+  - `max_context_size` é o orçamento de contexto do cliente e pode ser ajustado conforme a capacidade real do modelo; ele não garante que o servidor ofereça a mesma janela.
+</Callout>
+
+Se você não quiser gravar a chave diretamente no arquivo de configuração, altere `api_key` para:
+
+```toml
+api_key_env = "FISHXCODE_API_KEY"
+```
+
+Em seguida, defina `FISHXCODE_API_KEY` no shell. Apenas um entre `api_key` e `api_key_env` pode ser mantido.
+
+## 4. Iniciar e verificar
+
+```bash
+cd my-project
+kimi
+```
+
+Na primeira entrada em um projeto, confirme a confiança no diretório e as permissões de ferramentas conforme as instruções. Como `default_model` já foi definido, normalmente o modelo do FishXCode será usado diretamente; você também pode confirmar o modelo atual em `/model` no TUI.
+
+Envie um prompt de teste:
+
+```text
+Responda apenas: Kimi Code conectado ao FishXCode
+```
+
+Também é possível verificar no modo não interativo:
+
+```bash
+kimi -p "Responda apenas: conexão bem-sucedida"
+```
+
+## 5. Usar modelos de outros protocolos
+
+Modelos diferentes do FishXCode pertencem a grupos diferentes; não basta trocar o nome do modelo e continuar usando a Key do grupo Claude:
+
+- **OpenAI Chat Completions**: o provedor usa `type = "openai"` e `base_url = "https://api.fishxcode.com/v1"`.
+- **OpenAI Responses**: o provedor usa `type = "openai_responses"`, também com `/v1` no endereço.
+- **Gemini**: o provedor usa `type = "google-genai"` e `base_url = "https://api.fishxcode.com"`, com uma Key do grupo `gemini`.
+
+A cada troca de modelo, adicione ao mesmo tempo a Key do grupo correspondente, a entrada do provedor e a entrada do modelo.
+
+## 6. Perguntas frequentes
+
+| Sintoma | Solução |
+| - | - |
+| A inicialização informa que faltam credenciais do provedor | Verifique se `[providers.fishxcode]` existe e se `api_key` / `api_key_env` está configurado; apenas `export KIMI_API_KEY` não fornece a chave automaticamente a provedores personalizados |
+| O modelo ou provedor não está definido | Verifique se `default_model` é igual ao alias em `models` e se `provider` é igual ao nome da chave do provedor |
+| Retorno 401 | Verifique se a Key está completa e válida |
+| Modelo indisponível / 403 | Verifique se a Key pertence ao grupo `claude` ou `claudemax` e consulte os logs de erro do console |
+| Após alterar a configuração, o modelo antigo continua em uso | Reinicie a CLI ou selecione novamente com `/model`; verifique se você alterou outra cópia de configuração apontada por `KIMI_CODE_HOME` |
+
+Referências oficiais: [Kimi Code: plataformas e modelos](https://www.kimi.com/code/docs/kimi-code-cli/configuration/providers.html), [arquivo de configuração](https://www.kimi.com/code/docs/kimi-code-cli/configuration/config-files.html).

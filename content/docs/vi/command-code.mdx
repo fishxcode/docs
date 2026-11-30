@@ -1,12 +1,131 @@
 ---
-title: Sử dụng FishXCode với Command Code
+title: Kết nối FishXCode trong Command Code
 navTitle: Command Code
-description: Tìm hiểu cách cấu hình FishXCode trong Command Code và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Khai báo provider FishXCode trong ~/.commandcode/providers.json, dùng giao thức Anthropic Messages hoặc OpenAI với BYOK.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Command Code CLI** (gói npm `command-code`, lệnh `cmd`, trên Windows là `cmdc`, ngày kiểm chứng 2026-11-30). BYOK (mang khóa riêng) của Command Code hỗ trợ ba giao thức `openai-completions`, `openai-responses`, `anthropic-messages`, hiện được đánh dấu là Beta.
+</Callout>
 
-<ClientGuide name="Command Code" icon="/img/clients/commandcode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị Key FishXCode
 
-Command Code kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy Anthropic Messages + `claude-fable-5-2` làm ví dụ, chọn nhóm `claude` hoặc `claudemax`.
+3. Khi dùng model GPT, đổi sang Key nhóm họ Codex và đổi `api` thành `openai-completions` hoặc `openai-responses`.
+
+| Model | Nhóm cần thiết | Giá trị `api` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Họ Codex | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. Cài đặt Command Code
+
+Cần Node.js 22 trở lên:
+
+```bash
+npm install -g command-code
+```
+
+Sau khi cài, kiểm tra:
+
+```bash
+cmd --version
+```
+
+Trên Windows dùng `cmdc` thay cho `cmd`.
+
+## 3. Cấu hình providers.json
+
+Chỉnh sửa `~/.commandcode/providers.json`. Lưu ý khóa cấp cao nhất là dạng số ít `provider`:
+
+```jsonc tab="Anthropic Messages (model Claude)"
+{
+  "provider": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseURL": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "{env:FISHXCODE_API_KEY}",
+      "models": {
+        "claude-fable-5-2": {}
+      }
+    }
+  }
+}
+```
+
+```jsonc tab="OpenAI Chat Completions (model GPT)"
+{
+  "provider": {
+    "fishxcode-openai": {
+      "name": "FishXCode OpenAI",
+      "baseURL": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "{env:FISHXCODE_API_KEY}",
+      "models": {
+        "gpt-6.2-sol": {}
+      }
+    }
+  }
+}
+```
+
+Đặt biến môi trường cho khóa:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-your-fishxcode-key"
+```
+
+```powershell tab="Windows PowerShell (ghi vĩnh viễn, cần mở lại terminal)"
+setx FISHXCODE_API_KEY "sk-your-fishxcode-key"
+```
+
+<Callout type="warn" title="apiKey chỉ được ghi tham chiếu, không ghi Key trực tiếp">
+  `apiKey` của `providers.json` hỗ trợ các dạng tham chiếu `{env:VAR}`, `$ENV`, `!command` hoặc `false`, không nhận trực tiếp giá trị `sk-...`. Key dán tương tác qua `/connect` sẽ được lưu riêng vào `~/.commandcode/auth.json`.
+</Callout>
+
+<Callout type="idea" title="Địa chỉ Anthropic tự động thêm /v1">
+  `anthropic-messages` điền địa chỉ gốc `https://api.fishxcode.com`, Command Code sẽ gọi `/v1/messages`; với giao thức OpenAI thì điền `https://api.fishxcode.com/v1`.
+</Callout>
+
+## 4. Khởi động và kiểm chứng
+
+Trước tiên liệt kê model:
+
+```bash
+cmd --list-models
+```
+
+Cũng có thể khởi động `cmd` rồi chọn bằng `/model`, hoặc xem provider trong `/connect`. Gửi prompt kiểm tra:
+
+```text
+Chỉ trả lời: Command Code đã kết nối FishXCode
+```
+
+<Callout type="idea" title="Chạy hoàn toàn cục bộ">
+  Mặc định Command Code sẽ đi qua backend của nó để quản lý phiên. Có thể thêm `--local-only` để yêu cầu hoàn toàn không đi qua backend Command Code, chỉ gọi endpoint FishXCode bạn đã cấu hình.
+</Callout>
+
+## 5. Quay lại cấu hình chính thức
+
+1. Xóa nút `provider.fishxcode` trong `providers.json`.
+2. Hủy biến môi trường `FISHXCODE_API_KEY`.
+3. Khởi động lại `cmd`, chọn model chính thức.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Provider không được tải | Khóa cấp cao nhất bị viết thành số nhiều `providers`, hoặc `models` bị viết thành mảng |
+| 401 | `{env:FISHXCODE_API_KEY}` không phân giải được giá trị, hoặc `/connect` chưa lưu thông tin xác thực |
+| 404 | `baseURL` không khớp `api`. Anthropic dùng địa chỉ gốc, OpenAI dùng `/v1` |
+| 403 / model không khả dụng | Nhóm của Key không bao gồm model đó. Claude cần `claude` / `claudemax` |
+| Danh sách model trống | Model ID dưới `models` viết sai, hoặc model đó chưa được nhóm của Key cấp quyền |
+| Tính năng BYOK báo lỗi | Tính năng này vẫn được đánh dấu Beta, hãy nâng cấp `command-code` lên bản mới nhất rồi thử lại |
+
+Tham khảo chính thức: [Command Code: BYOK](https://commandcode.ai/docs/byok).

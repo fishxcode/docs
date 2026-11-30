@@ -1,12 +1,138 @@
 ---
-title: Using FishXCode with Grok Build
+title: Connect FishXCode in Grok Build
 navTitle: Grok Build
-description: Learn how to configure FishXCode in Grok Build and call available models through the OpenAI-compatible API.
+description: Add a custom model to ~/.grok/config.toml and call FishXCode through Anthropic Messages or the OpenAI protocol.
 ---
 
+<Callout type="info" title="Scope">
+  This page applies to **Grok Build CLI from xAI** (command `grok`, npm package `@xai-official/grok` 1.0.92, verified 2026-11-30). Grok Build's custom models support three backends — `chat_completions`, `responses`, and `messages` — and FishXCode works with all of them.
+</Callout>
 
-<ClientGuide name="Grok Build" icon="/img/clients/grok.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> First time here? Complete [account registration and top-up](/en/account) first, and create an API key for the matching group in the console.
 
-## Platform Notes
+## 1. Prepare a FishXCode key
 
-Grok Build connects using the OpenAI-compatible protocol. If the client provides custom Base URL / API Key fields, fill them in with the details above; if it only supports OpenAI-compatible endpoints, make sure the URL includes `/v1`.
+1. Open the [API keys](https://fishxcode.com/keys) page and create a key.
+2. This page uses Anthropic Messages with `claude-fable-5-2` as an example; choose the `claude` or `claudemax` group.
+3. To use GPT models, switch to a key from a Codex-family group and choose the `chat_completions` or `responses` backend.
+
+| Model | Required group | `api_backend` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` or `claudemax` | `messages` |
+| `claude-opus-5-5` | `claudemax` | `messages` |
+| `gpt-6.2-sol` | Codex family | `chat_completions` / `responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `chat_completions` |
+
+## 2. Install Grok Build
+
+```bash tab="macOS / Linux / Git Bash"
+curl -fsSL https://x.ai/cli/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://x.ai/cli/install.ps1 | iex
+```
+
+Verify after installation:
+
+```bash
+grok --version
+```
+
+The first launch opens a browser for xAI account login. A login is not required when using custom models, but keeping it does not affect the FishXCode configuration.
+
+## 3. Configure a custom model
+
+Edit `~/.grok/config.toml` and add a model section:
+
+```toml tab="Anthropic Messages (Claude models)"
+[model.fishxcode-claude]
+model = "claude-fable-5-2"
+name = "FishXCode Claude Fable 5.2"
+base_url = "https://api.fishxcode.com/v1"
+api_backend = "messages"
+context_window = 200000
+max_completion_tokens = 32000
+extra_headers = { "x-api-key" = "sk-your-fishxcode-key", "anthropic-version" = "2023-06-01" }
+
+[models]
+default = "fishxcode-claude"
+```
+
+```toml tab="OpenAI Chat Completions (GPT models)"
+[model.fishxcode-gpt]
+model = "gpt-6.2-sol"
+name = "FishXCode GPT-6.2 Sol"
+base_url = "https://api.fishxcode.com/v1"
+api_backend = "chat_completions"
+env_key = "FISHXCODE_API_KEY"
+context_window = 128000
+max_completion_tokens = 32000
+
+[models]
+default = "fishxcode-gpt"
+```
+
+When using the OpenAI protocol, set the environment variable:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-your-fishxcode-key"
+```
+
+```powershell tab="Windows PowerShell (persists; reopen the terminal)"
+setx FISHXCODE_API_KEY "sk-your-fishxcode-key"
+```
+
+<Callout type="warn" title="The messages backend authenticates differently">
+  Anthropic Messages uses the `x-api-key` request header rather than `Authorization: Bearer`. The `messages` backend must therefore put the key in `extra_headers`, together with `anthropic-version = "2023-06-01"`. Only the `chat_completions` / `responses` backends use `api_key` or `env_key`.
+</Callout>
+
+<Callout type="idea" title="How base_url works">
+  With `api_backend = "messages"`, Grok requests `<base_url>/messages`, so `base_url` must include `/v1` (`https://api.fishxcode.com/v1`), producing the final request `https://api.fishxcode.com/v1/messages`. The OpenAI backends work the same way.
+</Callout>
+
+## 4. Launch and verify
+
+List the loaded models:
+
+```bash
+grok models
+```
+
+Once `fishxcode-claude` is visible, start the interactive interface:
+
+```bash
+cd my-project
+grok
+```
+
+Select the model in `/model`, or use the default model and send a test prompt:
+
+```text
+Please reply with: Grok Build is connected to FishXCode
+```
+
+You can also skip the TUI and run a one-shot request:
+
+```bash
+grok -p "Please reply with OK only" -m fishxcode-claude
+```
+
+## 5. Reverting to the official configuration
+
+1. Delete the `[model.fishxcode-*]` sections from `config.toml` and change `[models] default` back to an official model.
+2. Unset the `FISHXCODE_API_KEY` environment variable (if you used `env_key`).
+3. Restart `grok`.
+
+## 6. FAQ
+
+| Symptom | Cause and fix |
+| - | - |
+| `grok models` does not show the custom model | A TOML syntax error in `config.toml`, or the section name is not `[model.<name>]` |
+| 401 | The `messages` backend did not put the key in `extra_headers`, or the environment variable referenced by `env_key` is empty |
+| 404 | `base_url` is missing `/v1`; for the `messages` backend, Grok appends `/messages` itself |
+| 403 / model unavailable | The key's group does not include that model. Claude requires the `claude` / `claudemax` group |
+| Long conversations get compacted too early | `context_window` is set too small; increase it to match the model's actual context |
+| The model replies but tool calls misbehave | Retry with `claude-fable-5-2` or `gpt-6.2-sol`; some models do not support full tool calling |
+
+Official references: [Grok Build: Custom Models](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/11-custom-models.md), [Grok Build docs](https://docs.x.ai/build/overview).

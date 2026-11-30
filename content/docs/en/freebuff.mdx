@@ -1,12 +1,63 @@
 ---
 title: Using FishXCode with Freebuff
 navTitle: Freebuff
-description: Learn how to configure FishXCode in Freebuff and call available models through the OpenAI-compatible API.
+description: Freebuff uses its built-in model catalog and cannot take a FishXCode endpoint directly; you can run Claude Code / Codex already configured for FishXCode through Freebuff Desktop.
 ---
 
+<Callout type="warn" title="The short answer">
+  Freebuff ships its own model catalog and offers no provider entry for a custom Base URL / API Key, so **FishXCode cannot be used directly as Freebuff's model endpoint**. To use FishXCode inside Freebuff, go through **Freebuff Desktop's local Claude Code / Codex** feature: the underlying CLI calls FishXCode, while Freebuff handles the UI and task orchestration.
+</Callout>
 
-<ClientGuide name="Freebuff" icon="/img/clients/freebuff.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 1. Two ways to use Freebuff
 
-## Platform Notes
+| Mode | Model source | Can it connect to FishXCode? |
+| - | - | - |
+| Freebuff CLI / built-in models | Freebuff's built-in model catalog | No direct configuration |
+| Freebuff Desktop + local Claude Code / Codex | The CLI installed on your machine and its own provider configuration | Yes, configure the underlying CLI first |
 
-Freebuff connects using the OpenAI-compatible protocol. If the client provides custom Base URL / API Key fields, fill them in with the details above; if it only supports OpenAI-compatible endpoints, make sure the URL includes `/v1`.
+According to Freebuff's official documentation: Desktop can run locally installed Claude Code and Codex using your existing provider accounts; these connected models are separate from Freebuff's built-in catalog.
+
+## 2. Install Freebuff
+
+```bash tab="CLI (npm)"
+npm install -g freebuff
+freebuff
+```
+
+For the Desktop version, download the installer for your platform from [freebuff.com](https://freebuff.com).
+
+## 3. Connect to FishXCode through a local CLI (Desktop)
+
+1. First install and configure the underlying CLI:
+   - [Using FishXCode in Claude Code](/en/start)
+   - [Using FishXCode in Codex](/en/codex)
+2. Confirm the CLI can hold a normal conversation in a regular terminal.
+3. Open Freebuff Desktop and go to the connection entry for local Agent / local Claude Code or Codex.
+4. Select the Claude Code or Codex installed on your machine and create a task.
+
+At this point requests are sent by the underlying CLI using the FishXCode key you configured for it; Freebuff's built-in model catalog is not involved in this call.
+
+<Callout type="idea" title="Why not just enter a Base URL">
+  Freebuff's model picker comes from its built-in catalog, and the official README provides no custom provider field. Editing local configuration files directly is outside the officially supported scope and may break after version upgrades; using the local CLI is the more stable path.
+</Callout>
+
+## 4. Verify
+
+In Freebuff Desktop's local Agent, send:
+
+```text
+Please reply with: Freebuff local Agent is connected to FishXCode
+```
+
+If the underlying CLI is configured correctly, you will receive a normal reply. If you see 401/403, first verify with the CLI in a regular terminal; do not suspect Freebuff first.
+
+## 5. FAQ
+
+| Symptom | Cause and fix |
+| - | - |
+| FishXCode models are missing from Freebuff's model list | This is expected: Freebuff's built-in catalog does not include custom providers. Use the local CLI path instead |
+| The local Agent reports 401 | The underlying CLI's key is invalid, or the current terminal lacks the environment variable. Run the CLI in a regular terminal to verify first |
+| The local Agent reports 403 / model unavailable | The key used by the underlying CLI belongs to a group that does not include the selected model. Claude and Codex need separate keys from their respective groups |
+| Freebuff still uses the old configuration after you change the CLI settings | Quit and reopen Freebuff Desktop so it reloads the local CLI sessions |
+
+Official references: [Freebuff](https://freebuff.com), [Freebuff GitHub repository](https://github.com/CodebuffAI/freebuff).

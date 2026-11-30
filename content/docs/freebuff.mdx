@@ -1,12 +1,63 @@
 ---
-title: 在 Freebuff 中接入 FishXCode
+title: 在 Freebuff 中配合 FishXCode 使用
 navTitle: Freebuff
-description: 了解如何在 Freebuff 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: Freebuff 使用自带模型目录，不能直接填 FishXCode 端点；可通过 Freebuff Desktop 运行已配置 FishXCode 的 Claude Code / Codex。
 ---
 
+<Callout type="warn" title="先说结论">
+  Freebuff 自带一套模型目录，没有提供填写自定义 Base URL / API Key 的供应商入口，因此**不能直接把 FishXCode 作为 Freebuff 的模型端点**。如果要在 Freebuff 里使用 FishXCode，需要走 **Freebuff Desktop 的本地 Claude Code / Codex** 功能：底层 CLI 负责调用 FishXCode，Freebuff 负责界面和任务编排。
+</Callout>
 
-<ClientGuide name="Freebuff" icon="/img/clients/freebuff.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 一、Freebuff 的两种使用方式
 
-## 平台说明
+| 方式 | 模型来源 | 能否接 FishXCode |
+| - | - | - |
+| Freebuff CLI / 自带模型 | Freebuff 自带模型目录 | 不能直接配置 |
+| Freebuff Desktop + 本地 Claude Code / Codex | 你本机安装的 CLI 与它自己的供应商配置 | 可以，先配置底层 CLI |
 
-Freebuff 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+Freebuff 官方说明：Desktop 可以运行本地安装的 Claude Code 和 Codex，使用你现有的供应商账号；这些连接进来的模型与 Freebuff 自带目录是分开的。
+
+## 二、安装 Freebuff
+
+```bash tab="CLI（npm）"
+npm install -g freebuff
+freebuff
+```
+
+Desktop 版本请从 [freebuff.com](https://freebuff.com) 下载对应平台的安装包。
+
+## 三、通过本地 CLI 接入 FishXCode（Desktop）
+
+1. 先安装并配置底层 CLI：
+   - [在 Claude Code 中使用 FishXCode](/start)
+   - [在 Codex 中使用 FishXCode](/codex)
+2. 确认 CLI 在普通终端里可以正常对话。
+3. 打开 Freebuff Desktop，进入本地 Agent / 本地 Claude Code 或 Codex 的连接入口。
+4. 选择本机已安装的 Claude Code 或 Codex，创建任务。
+
+此时请求由底层 CLI 发出，使用的是你为 CLI 配置的 FishXCode Key；Freebuff 自带模型目录不会参与这次调用。
+
+<Callout type="idea" title="为什么不直接填 Base URL">
+  Freebuff 的模型选择器来自其自带目录，官方 README 没有提供自定义供应商字段。强行修改本地配置文件不在官方支持范围内，版本升级后也可能失效；使用本地 CLI 是更稳定的路径。
+</Callout>
+
+## 四、验证
+
+在 Freebuff Desktop 的本地 Agent 中发送：
+
+```text
+请只回复：Freebuff 本地 Agent 已接入 FishXCode
+```
+
+如果底层 CLI 配置正确，你会收到正常回复。若报 401/403，先回到 CLI 的普通终端验证，不要优先怀疑 Freebuff。
+
+## 五、常见问题
+
+| 现象 | 原因与处理 |
+| - | - |
+| Freebuff 模型列表里找不到 FishXCode 模型 | 正常现象：Freebuff 自带目录不包含自定义供应商。请走本地 CLI 方式 |
+| 本地 Agent 报 401 | 底层 CLI 的 Key 无效或当前终端没有环境变量。先在普通终端运行 CLI 验证 |
+| 本地 Agent 报 403 / 模型不可用 | 底层 CLI 使用的 Key 分组不包含所选模型。Claude 与 Codex 需要分别创建对应分组的 Key |
+| 修改 CLI 配置后 Freebuff 仍用旧配置 | 退出 Freebuff Desktop 并重新打开，让它重新加载本地 CLI 会话 |
+
+官方参考：[Freebuff](https://freebuff.com)、[Freebuff GitHub 仓库](https://github.com/CodebuffAI/freebuff)。

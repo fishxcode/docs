@@ -1,12 +1,114 @@
 ---
-title: Como usar o FishXCode com OpenCodeReview
+title: Conectar o FishXCode no OpenCodeReview
 navTitle: OpenCodeReview
-description: Saiba como configurar o FishXCode no OpenCodeReview e chamar os modelos disponíveis pela API compatível com OpenAI.
+description: Use ocr config para criar um provedor personalizado e apontar as chamadas de modelo da revisão de código para o FishXCode.
 ---
 
+<Callout type="info" title="Âmbito de aplicação">
+  Esta página se aplica ao **OpenCodeReview (`ocr`, open source da Alibaba)** (pacote npx `@alibaba-group/open-code-review`, data de verificação 2026-11-30). É uma CLI de revisão de código, não um assistente de programação interativo; aceita provedores personalizados com protocolos como `anthropic`, `openai` e `openai-responses`.
+</Callout>
 
-<ClientGuide name="OpenCodeReview" icon="/img/clients/opencodereview.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Primeira vez usando? Conclua primeiro o [cadastro da conta e a recarga](/pt/account) e crie no console uma API Key do grupo correspondente.
 
-## Notas da plataforma
+## 1. Preparar a Key do FishXCode
 
-O OpenCodeReview se conecta usando o protocolo compatível com OpenAI. Se o cliente oferecer campos personalizados de Base URL / API Key, preencha-os com as informações acima; se ele aceitar apenas endpoints compatíveis com OpenAI, verifique se a URL inclui `/v1`.
+1. Abra a página [Chaves de API](https://fishxcode.com/keys) e crie uma Key.
+2. Esta página usa o protocolo Anthropic + `claude-fable-5-2` como exemplo; escolha o grupo `claude` ou `claudemax`.
+3. Para usar modelos GPT, crie uma Key de um grupo da família Codex e altere o protocolo para `openai`.
+
+| Modelo | Grupo necessário | `protocol` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` ou `claudemax` | `anthropic` |
+| `claude-opus-5-5` | `claudemax` | `anthropic` |
+| `gpt-6.2-sol` | Família Codex | `openai` / `openai-responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai` |
+
+## 2. Instalar o OpenCodeReview
+
+Requer Node.js e Git 2.41 ou superior:
+
+```bash
+npm install -g @alibaba-group/open-code-review
+```
+
+Após a instalação, verifique:
+
+```bash
+ocr --version
+```
+
+## 3. Criar um provedor personalizado FishXCode
+
+Execute em sequência:
+
+```bash tab="Protocolo Anthropic (modelos Claude)"
+ocr config set provider fishxcode
+ocr config set custom_providers.fishxcode.url https://api.fishxcode.com
+ocr config set custom_providers.fishxcode.protocol anthropic
+ocr config set custom_providers.fishxcode.model claude-fable-5-2
+ocr config set custom_providers.fishxcode.api_key sk-your-fishxcode-key
+```
+
+```bash tab="Protocolo OpenAI (modelos GPT)"
+ocr config set provider fishxcode-openai
+ocr config set custom_providers.fishxcode-openai.url https://api.fishxcode.com/v1
+ocr config set custom_providers.fishxcode-openai.protocol openai
+ocr config set custom_providers.fishxcode-openai.model gpt-6.2-sol
+ocr config set custom_providers.fishxcode-openai.api_key sk-your-fishxcode-key
+```
+
+A configuração é salva em `~/.opencodereview/config.json`. Você também pode executar `ocr config provider` e usar a interface interativa para fazer os mesmos ajustes.
+
+<Callout type="warn" title="Provedores personalizados exigem api_key explícita">
+  Os provedores integrados recorrem a variáveis de ambiente como `ANTHROPIC_API_KEY` e `OPENAI_API_KEY`; **provedores personalizados não têm esse fallback**, portanto é obrigatório definir `api_key` ou `api_key_cmd`, caso contrário a requisição falhará por falta de credenciais.
+</Callout>
+
+<Callout type="warn" title="URL e protocolo devem corresponder">
+  O protocolo `anthropic` usa o endereço raiz `https://api.fishxcode.com`; os protocolos `openai` / `openai-responses` usam `https://api.fishxcode.com/v1`. O OCR acrescenta `/v1/messages`, `/chat/completions` ou `/responses` por conta própria.
+</Callout>
+
+<Callout type="idea" title="O modelo precisa suportar chamadas de ferramentas nativas">
+  O OCR lê código e publica comentários por meio de chamadas de ferramentas. Se o modelo não suportar native tool calls, ele reportará `No tool calls parsed`. No FishXCode, tanto `claude-fable-5-2` quanto `gpt-6.2-sol` suportam chamadas de ferramentas.
+</Callout>
+
+## 4. Verificar e executar
+
+Primeiro teste a conexão:
+
+```bash
+ocr llm test
+```
+
+Depois de ver `Connection test successful`, execute a revisão:
+
+```bash
+cd my-project
+ocr review
+```
+
+Ou escaneie um escopo específico:
+
+```bash
+ocr scan
+```
+
+## 5. Voltar à configuração oficial
+
+```bash
+ocr config set provider anthropic
+```
+
+Ou execute novamente `ocr config provider` e escolha um provedor integrado. A configuração do provedor personalizado permanece em `~/.opencodereview/config.json`; você pode excluir manualmente a entrada correspondente em `custom_providers`.
+
+## 6. Perguntas frequentes
+
+| Sintoma | Causa e solução |
+| - | - |
+| `ocr llm test` retorna 401 | `api_key` não foi definida, ou foi copiada de forma incompleta |
+| Requisição retorna 404 | `url` e `protocol` não correspondem. Anthropic usa o endereço raiz; OpenAI usa `/v1` |
+| 403 / modelo indisponível | O grupo da Key não inclui esse modelo |
+| `No tool calls parsed` | O modelo não suporta chamadas de ferramentas nativas, ou a requisição foi alterada por um proxy; use `claude-fable-5-2` / `gpt-6.2-sol` |
+| Revisão de repositórios grandes atinge o tempo limite | Ajuste `--timeout` (minutos por tarefa) ou `timeout_sec` (segundos por requisição) |
+| A configuração ficou errada e você quer recomeçar | Exclua a entrada correspondente em `~/.opencodereview/config.json` ou redefina com `ocr config provider` |
+
+Referências oficiais: [OpenCodeReview: Configuration](https://github.com/alibaba/open-code-review/blob/main/pages/src/content/docs/en/configuration.md).

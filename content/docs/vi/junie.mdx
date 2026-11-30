@@ -1,12 +1,117 @@
 ---
-title: Sử dụng FishXCode với Junie
+title: Tích hợp FishXCode trong JetBrains Junie
 navTitle: Junie
-description: Tìm hiểu cách cấu hình FishXCode trong Junie và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Thêm hồ sơ mô hình tùy chỉnh trong ~/.junie/models/ và tích hợp FishXCode bằng địa chỉ chat/completions đầy đủ.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **JetBrains Junie CLI** (gói npm đã xác minh là 3110.7.0, CLI hiện hành được ghi trong issue chính thức là 26.11.3, ngày 2026-11-30). **Custom LLM Models** của Junie cho phép trỏ mô hình tới endpoint tùy chỉnh, giao diện tương thích OpenAI của FishXCode có thể tích hợp trực tiếp.
+</Callout>
 
-<ClientGuide name="Junie" icon="/img/clients/junie.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key của nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị Key FishXCode
 
-Junie kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Trang này dùng `gpt-6.2-sol`, chọn nhóm hệ Codex (như `codex-plus`, `codex-team`).
+
+| Mô hình | Nhóm yêu cầu |
+| - | - |
+| `gpt-6.2-sol` | Hệ Codex, như `codex-plus`, `codex-team` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` |
+
+<Callout type="warn" title="Mô hình tùy chỉnh của Junie chỉ đi OpenAI Chat Completions">
+  Junie đã xác minh loại `OpenAICompletion`; trang này không cam kết giá trị `apiType` của Anthropic Messages. Với mô hình Claude, hãy dùng endpoint tương thích OpenAI của FishXCode và điền ID mô hình Claude, hoặc chuyển sang [Claude Code](/vi/start).
+</Callout>
+
+## 2. Cài đặt Junie CLI
+
+```bash tab="macOS / Linux"
+curl -fsSL https://junie.jetbrains.com/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://junie.jetbrains.com/install.ps1 | iex
+```
+
+```bash tab="Homebrew"
+brew tap jetbrains-junie/junie
+brew install junie
+```
+
+```bash tab="npm"
+npm install -g @jetbrains/junie
+```
+
+Sau khi cài đặt, xác minh:
+
+```bash
+junie --version
+```
+
+## 3. Thêm hồ sơ mô hình tùy chỉnh
+
+Tạo thư mục `models` ở cấp người dùng hoặc cấp dự án, rồi tạo một tệp hồ sơ mới, ví dụ `~/.junie/models/fishxcode.json` (cấp dự án là `.junie/models/fishxcode.json`):
+
+```json
+{
+  "id": "gpt-6.2-sol",
+  "baseUrl": "https://api.fishxcode.com/v1/chat/completions",
+  "apiType": "OpenAICompletion",
+  "apiKey": "sk-你的FishXCode-Token"
+}
+```
+
+Trường tùy chọn `fasterModel` dùng để chỉ định một mô hình nhỏ nhanh hơn; có thể bỏ qua nếu không cần.
+
+<Callout type="warn" title="baseUrl phải là endpoint đầy đủ">
+  `baseUrl` của Junie không tự động thêm đường dẫn, bắt buộc phải ghi tới `/v1/chat/completions`, tức `https://api.fishxcode.com/v1/chat/completions`. Điểm này khác với các ứng dụng khách khác chỉ điền `/v1`.
+</Callout>
+
+<Callout type="warn" title="Không commit Key lên kho mã nguồn">
+  `apiKey` trong hồ sơ là văn bản thuần. Hãy đặt dưới `~/.junie/models/` và giới hạn quyền; khi đặt trong `.junie/models/` của dự án thì nhất định phải thêm vào `.gitignore`.
+</Callout>
+
+## 4. Khởi động và xác minh
+
+Khởi động với mô hình chỉ định bằng `custom:<profile>`:
+
+```bash
+cd my-project
+junie --model custom:fishxcode
+```
+
+Cũng có thể cố định mô hình qua biến môi trường:
+
+```bash
+export JUNIE_MODEL=custom:fishxcode
+junie
+```
+
+Gửi lời nhắc thử nghiệm:
+
+```text
+Chỉ trả lời: Junie đã tích hợp FishXCode
+```
+
+<Callout type="idea" title="Vì sao đặt mô hình trong ./junie/config.json không có hiệu lực">
+  Vấn đề đã biết: `model` trong `~/.junie/config.json` không có hiệu lực với hồ sơ tùy chỉnh, bắt buộc phải chỉ định qua tham số `--model` hoặc biến môi trường `JUNIE_MODEL`.
+</Callout>
+
+## 5. Chuyển về cấu hình chính thức
+
+1. Xóa `~/.junie/models/fishxcode.json` (hoặc hồ sơ cấp dự án).
+2. Khởi động lại Junie, chọn mô hình chính thức trong bộ chọn mô hình, hoặc dùng quy trình đăng nhập chính thức.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| 401 | `apiKey` sai hoặc tên tệp hồ sơ không khớp `--model custom:<tên>` |
+| 404 | `baseUrl` chưa ghi tới `/chat/completions`, hoặc ghi thừa `/v1` |
+| 422 / yêu cầu bị từ chối | Vấn đề đã biết: Junie gửi thêm các trường như `user`/`seed`, một số endpoint không tương thích; hãy đổi sang `gpt-6.2-sol` hoặc liên hệ hỗ trợ FishXCode để xác nhận |
+| 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình đó |
+| Đặt mô hình trong `config.json` nhưng không thay đổi | Chuyển sang `--model custom:fishxcode` hoặc `JUNIE_MODEL` |
+| Muốn dùng giao thức Anthropic | Junie chưa xác minh công khai `apiType` đó; không nên dựa vào các giá trị chưa được ghi trong tài liệu |
+
+Tham khảo chính thức: [Kho GitHub Junie](https://github.com/JetBrains/junie), [Tài liệu LLM tùy chỉnh của Junie](https://junie.jetbrains.com/docs/custom-llm-litellm.html) (trang tài liệu này trả về 403 với một số mạng, có thể thử lại sau).

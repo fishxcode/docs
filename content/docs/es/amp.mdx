@@ -1,12 +1,114 @@
 ---
 title: Usar FishXCode con Amp
 navTitle: Amp
-description: Aprende a configurar FishXCode en Amp y a llamar a los modelos disponibles mediante la API compatible con OpenAI.
+description: Enruta los modelos de Amp a FishXCode mediante una conexión Custom URL; admite Anthropic Messages, Chat Completions y otros protocolos.
 ---
 
+<Callout type="info" title="Ámbito de aplicación">
+  Esta página se aplica a **Amp CLI y la extensión de Amp para editores** (documentación actualizada el 2026-11-25; sin número de versión propio). La conexión **Custom URL** de Amp admite cuatro formatos: `chat-completions`, `responses`, `anthropic-messages` y `google-genai`; FishXCode puede usar al menos los tres primeros.
+</Callout>
 
-<ClientGuide name="Amp" icon="/img/clients/amp.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> ¿Es tu primera vez? Completa primero el [registro de cuenta y recarga](/es/account) y crea en la consola la API Key del grupo correspondiente.
 
-## Notas de la plataforma
+## 1. Preparar la clave de FishXCode
 
-Amp se conecta mediante el protocolo compatible con OpenAI. Si el cliente ofrece campos personalizados de Base URL / API Key, complétalos con los datos anteriores; si solo admite endpoints compatibles con OpenAI, comprueba que la URL incluya `/v1`.
+1. Abre la página [Claves API](https://fishxcode.com/keys) y crea una clave.
+2. Esta página usa Anthropic Messages + `claude-fable-5-2`, así que elige el grupo `claude` o `claudemax`.
+3. Si usas modelos GPT, cambia a una clave de la familia Codex y ajusta el formato de conexión a `chat-completions` o `responses`.
+
+| Modelo | Grupo necesario | Formato de Custom URL |
+| - | - | - |
+| `claude-fable-5-2` | `claude` o `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Familia Codex | `chat-completions` o `responses` |
+| `gemini-3.6-flash` | `gemini` | `google-genai` |
+
+## 2. Instalar Amp
+
+```bash tab="macOS / Linux"
+curl -fsSL https://ampcode.com/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://ampcode.com/install.ps1 | iex
+```
+
+También puedes descargar la extensión para el editor desde [ampcode.com](https://ampcode.com) o usar `brew install ampcode/tap/ampcode`.
+
+## 3. Añadir una conexión Custom URL
+
+1. Abre **Settings → Model Routing** de Amp.
+2. Haz clic en **Add Provider** y elige **Custom URL**.
+3. Rellena según la tabla:
+
+| Elemento | Valor |
+| - | - |
+| Base URL | `https://api.fishxcode.com` |
+| Format | `anthropic-messages` |
+| API Key | Tu clave de FishXCode |
+| Model Mapping | `anthropic/claude-fable-5-2 -> claude-fable-5-2` |
+
+4. Haz clic en **Check Access**; Amp lanzará una solicitud real con las credenciales actuales para validarlas.
+
+<Callout type="warn" title="Correspondencia entre Base URL y formato">
+  - `anthropic-messages`: Amp envía la solicitud a `<Base URL>/v1/messages`, así que la Base URL es la dirección raíz `https://api.fishxcode.com`. También se acepta terminar en `/v1`; la ruta no se duplicará.
+  - `chat-completions`: Amp envía a `<Base URL>/chat/completions`; la Base URL debe ser `https://api.fishxcode.com/v1`.
+  - `responses`: Amp envía a `<Base URL>/responses`; la Base URL también es `https://api.fishxcode.com/v1`.
+  El formulario de conexión muestra en tiempo real la dirección final de la solicitud; compruébala antes de guardar.
+</Callout>
+
+### Cómo escribir el mapeo de modelos
+
+Cada línea de Model Mapping es «identificador del modelo en Amp → ID del modelo que se envía al proveedor»:
+
+```text
+anthropic/claude-fable-5-2 -> claude-fable-5-2
+```
+
+Al usar modelos GPT:
+
+```text
+openai/gpt-6.2-sol -> gpt-6.2-sol
+```
+
+<Callout type="idea" title="¿Qué hago si el modelo no aparece en el selector?">
+  Amp solo muestra un modelo cuando conoce su límite de tokens. La conexión Custom URL intenta leer el límite desde `/v1/models` o models.dev; si no lo consigue, abre **Model Metadata Overrides** de esa conexión y rellena manualmente Input Tokens y Output Tokens con el mismo ID de modelo, y pon Tools en Yes. Overrides solo se puede configurar en la interfaz web; el CLI no permite hacerlo.
+</Callout>
+
+## 4. Iniciar y verificar
+
+1. Abre Amp y busca el modelo mapeado en el selector (puede estar en **Other Models**).
+2. Si quieres que aparezca en Top Models, añádelo manualmente en **Settings → Model Selector**.
+3. Envía un mensaje de prueba:
+
+   ```text
+   Responde solo: Amp ya está conectado a FishXCode
+   ```
+
+También puedes verificar con el CLI qué conexión atiende una solicitud:
+
+```bash
+amp config model-providers check-access --provider-model anthropic/claude-fable-5-2
+```
+
+<Callout type="warn" title="Las solicitudes salen del servidor de Amp">
+  Amp lanza las solicitudes de modelo desde sus servidores. FishXCode es un servicio público y se puede acceder directamente; si la prueba de conexión falla, comprueba primero que la Base URL coincide con el formato y luego si la clave es válida.
+</Callout>
+
+## 5. Volver a la configuración oficial
+
+1. Ve a **Settings → Model Routing** y desactiva o elimina la conexión FishXCode.
+2. Vuelve a elegir un modelo propio de Amp en el selector de modelos.
+
+## 6. Preguntas frecuentes
+
+| Síntoma | Causa y solución |
+| - | - |
+| Check Access falla | La Base URL no coincide con el Format, o la clave no es válida. Revisa la correspondencia de la sección 3 |
+| Solicitud 404 | En `anthropic-messages` se escribió una ruta distinta de `/v1`, o en `chat-completions` falta `/v1` |
+| El modelo no aparece en el selector | Falta información del límite de tokens. Completa Input/Output Tokens en Model Metadata Overrides de la configuración web y activa Tools |
+| 403 / modelo no disponible | El grupo de la clave no coincide con el modelo. Claude requiere `claude` / `claudemax`; GPT requiere un grupo de la familia Codex |
+| El modelo responde pero no llama herramientas | Confirma que Tools está en Yes en Overrides y que el modelo admite tool calling |
+| El mapeo es correcto pero la solicitud va a un modelo antiguo | Cuando varias conexiones coinciden con el mismo modelo, se elige por prioridad de conexión; ajusta el orden o excluye ese modelo del mapeo de la conexión de mayor prioridad |
+
+Referencia oficial: [Amp: Model Routing](https://ampcode.com/docs/customize/model-routing).

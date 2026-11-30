@@ -1,12 +1,90 @@
 ---
-title: Como usar o FishXCode com Kilo
+title: Integrar o FishXCode ao Kilo Code
 navTitle: Kilo
-description: Saiba como configurar o FishXCode no Kilo e chamar os modelos disponíveis pela API compatível com OpenAI.
+description: Preencha Base URL, API Key e modelo do FishXCode no Custom provider da extensão Kilo Code, com suporte aos protocolos OpenAI e Anthropic.
 ---
 
+<Callout type="info" title="Escopo">
+  Esta página se aplica à **extensão Kilo Code para VS Code / JetBrains** (versão verificada 7.8.40, em 2026-11-30). O **Custom provider** do Kilo aceita os protocolos `OpenAI Compatible`, `OpenAI Responses` e `Anthropic Messages`, e o FishXCode funciona com todos. Para a versão CLI, veja [Kilo CLI](/pt/kilo-cli).
+</Callout>
 
-<ClientGuide name="Kilo" icon="/img/clients/kilocode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Primeira vez? Conclua primeiro o [registro e a recarga da conta](/pt/account) e crie no console uma API Key do grupo correspondente.
 
-## Notas da plataforma
+## 1. Preparar a API Key do FishXCode
 
-O Kilo se conecta usando o protocolo compatível com OpenAI. Se o cliente oferecer campos personalizados de Base URL / API Key, preencha-os com as informações acima; se ele aceitar apenas endpoints compatíveis com OpenAI, verifique se a URL inclui `/v1`.
+1. Abra a página de [API Keys](https://fishxcode.com/keys) e crie uma Key.
+2. Esta página usa Anthropic Messages + `claude-fable-5-2` como exemplo, com o grupo `claude` ou `claudemax`.
+3. Para usar modelos GPT, troque para uma Key da família Codex e mude o Provider API para `OpenAI Compatible` ou `OpenAI Responses`.
+
+| Modelo | Grupo necessário | Provider API |
+| - | - | - |
+| `claude-fable-5-2` | `claude` ou `claudemax` | `Anthropic Messages` |
+| `claude-opus-5-5` | `claudemax` | `Anthropic Messages` |
+| `gpt-6.2-sol` | Família Codex | `OpenAI Compatible` / `OpenAI Responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `OpenAI Compatible` |
+
+## 2. Instalar o Kilo Code
+
+1. Abra o marketplace de extensões do VS Code (ou da IDE JetBrains).
+2. Procure **Kilo Code**, selecione a extensão cujo publisher é Kilo Code e instale.
+3. Após a instalação, abra o Kilo Code pela barra lateral.
+
+## 3. Adicionar um provedor personalizado
+
+1. Clique em **Settings (ícone de engrenagem)** → aba **Providers**.
+2. Role até o final e clique em **Custom provider**.
+3. Preencha conforme a tabela:
+
+| Item de configuração | Valor |
+| - | - |
+| Provider ID | `fishxcode` |
+| Display name | `FishXCode` |
+| Provider API | `Anthropic Messages` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API key | Sua Key do FishXCode |
+| Models | `claude-fable-5-2` |
+
+4. Clique em **Submit** para salvar; os modelos do provedor aparecem no seletor de modelos.
+
+<Callout type="warn" title="No Anthropic Messages, a Base URL precisa incluir /v1">
+  O Kilo usa o AI SDK para chamar o protocolo Anthropic e acrescenta `/messages` após a Base URL. Por isso, aqui é obrigatório preencher `https://api.fishxcode.com/v1`, e a requisição final vai para `https://api.fishxcode.com/v1/messages`. Se usar o protocolo OpenAI, preencha também `https://api.fishxcode.com/v1`.
+</Callout>
+
+### Buscar modelos automaticamente
+
+Com uma Base URL e uma API Key válidas, o Kilo tenta buscar a lista de modelos em `/v1/models`:
+
+- Se a busca funcionar, marque os modelos desejados diretamente nos resultados.
+- Se falhar ou a lista vier muito misturada, digite o ID do modelo manualmente (por exemplo, `claude-fable-5-2`, `gpt-6.2-sol`).
+- Após alterar a Base URL ou a Key, clique em **Fetch models** para buscar novamente.
+
+## 4. Iniciar e validar
+
+1. Abra um projeto na IDE e crie uma nova tarefa no Kilo.
+2. No seletor de modelos, escolha `claude-fable-5-2` em `FishXCode`.
+3. Envie um prompt de teste:
+
+   ```text
+   Responda apenas: Kilo Code integrado ao FishXCode
+   ```
+
+4. Em seguida, peça ao Kilo para ler um arquivo e confirme que as chamadas de ferramentas funcionam.
+
+## 5. Voltar à configuração oficial
+
+1. Acesse **Settings → Providers**, localize o provedor personalizado `FishXCode` e exclua-o.
+2. No seletor de modelos, escolha novamente um modelo de um provedor oficial.
+
+## 6. Perguntas frequentes
+
+| Sintoma | Causa e solução |
+| - | - |
+| Invalid API Key | Key copiada de forma incompleta, ou preenchida no campo de outro provedor |
+| Model Not Found | ID do modelo escrito errado, ou a Key do grupo não inclui esse modelo |
+| 404 | Base URL e protocolo não combinam. Anthropic Messages e OpenAI usam endereços terminados em `/v1` |
+| Falha ao buscar modelos automaticamente | Alguns endpoints não expõem `/v1/models` ou retornam outro formato; digite o ID do modelo manualmente |
+| 403 / modelo indisponível | Verifique o grupo da Key. `claude-fable-5-2` exige `claude` ou `claudemax` |
+| Conversa funciona, mas não altera arquivos | Confirme nas configurações do modelo que o Tool Calling está ativado; se necessário, complemente o `kilo.jsonc` com limites de token e capacidades |
+| Preciso de parâmetros de modelo mais detalhados | Edite diretamente a configuração do provider no `kilo.jsonc` e complemente campos como `limit.context` e `limit.output` |
+
+Referências oficiais: [Kilo: OpenAI Compatible Providers](https://kilocode.ai/docs/ai-providers/openai-compatible), [Kilo: configuração do CLI](https://kilocode.ai/docs/code-with-ai/platforms/cli).

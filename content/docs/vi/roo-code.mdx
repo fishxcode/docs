@@ -1,12 +1,32 @@
 ---
-title: Sử dụng FishXCode với Roo Code
+title: Tích hợp FishXCode trong Roo Code
 navTitle: Roo Code
-description: Tìm hiểu cách cấu hình FishXCode trong Roo Code và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Roo Code tích hợp FishXCode qua nhà cung cấp OpenAI Compatible; các bước có hình minh họa đầy đủ xem tại trang tích hợp RooCode.
 ---
 
+<Callout type="info" title="Hướng dẫn đầy đủ ở trang khác">
+  Việc cài đặt và cấu hình nhà cung cấp của Roo Code đã được tổng hợp tại **[Dùng FishXCode trong RooCode](/vi/roocode)**. Trang này chỉ đưa ra bảng tra cứu tham số nhanh, tránh nội dung hai trang bị phân kỳ.
+</Callout>
 
-<ClientGuide name="Roo Code" icon="/img/clients/roo-code.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Tra cứu nhanh tham số tích hợp
 
-## Ghi chú về nền tảng
+| Mục cấu hình | Giá trị điền |
+| - | - |
+| Provider | `OpenAI Compatible` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | Key được tạo trong bảng điều khiển |
+| Mô hình | `gpt-6.2-sol` (nhóm hệ Codex) hoặc `claude-fable-5-2` (nhóm `claude` / `claudemax`) |
 
-Roo Code kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+<Callout type="idea" title="Cùng một endpoint tương thích OpenAI cũng gọi được mô hình Claude">
+  `/v1/chat/completions` của FishXCode cũng dùng được cho mô hình Claude. Chỉ cần đổi ID mô hình thành `claude-fable-5-2` và dùng Key của nhóm Claude tương ứng; không cần chuyển loại nhà cung cấp.
+</Callout>
+
+<Callout type="warn" title="Mô hình và nhóm của Key phải khớp nhau">
+  `gpt-6.2-sol` cần nhóm hệ Codex, `claude-fable-5-2` cần nhóm `claude` hoặc `claudemax`. Có thể tra cứu ID mô hình tại [các mô hình được hỗ trợ](/vi/models).
+</Callout>
+
+## Bước tiếp theo
+
+- Các bước cài đặt có hình minh họa: [Dùng FishXCode trong RooCode](/vi/roocode)
+- Ứng dụng khách cùng loại: [Cline](/vi/cline), [Kilo Code](/vi/kilo)
+- Tính phí và nhóm: [Quy tắc tính phí và nhóm](/vi/billing-groups)

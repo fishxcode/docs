@@ -1,12 +1,51 @@
 ---
-title: Como usar o FishXCode com Hermes Agent
+title: Integrar o FishXCode ao Hermes Agent
 navTitle: Hermes Agent
-description: Saiba como configurar o FishXCode no Hermes Agent e chamar os modelos disponíveis pela API compatível com OpenAI.
+description: O Hermes Agent se conecta ao FishXCode por um Custom endpoint; os passos completos de instalação e configuração estão na página de integração do Hermes.
 ---
 
+<Callout type="info" title="O tutorial completo está em outra página">
+  A instalação do Hermes Agent (incluindo o Web3Hermes), a configuração interativa com `hermes model` e a solução de problemas estão reunidas em **[Usar o FishXCode no Hermes](/pt/hermes)**. Esta página traz apenas uma referência rápida de parâmetros.
+</Callout>
 
-<ClientGuide name="Hermes Agent" icon="/img/clients/hermes.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Referência rápida de parâmetros
 
-## Notas da plataforma
+| Item de configuração | Valor |
+| - | - |
+| Provider | `Custom endpoint` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | Key criada no console |
+| Modelo de exemplo | `gpt-6.2-sol` (grupo da família Codex) |
+| Contexto mínimo | Recomendado 64K ou mais |
 
-O Hermes Agent se conecta usando o protocolo compatível com OpenAI. Se o cliente oferecer campos personalizados de Base URL / API Key, preencha-os com as informações acima; se ele aceitar apenas endpoints compatíveis com OpenAI, verifique se a URL inclui `/v1`.
+Campos principais do `~/.hermes/config.yaml`:
+
+```yaml
+model:
+  default: gpt-6.2-sol
+  provider: custom
+  base_url: https://api.fishxcode.com/v1
+```
+
+A Key fica em `~/.hermes/.env`:
+
+```bash
+OPENAI_API_KEY=sk-你的FishXCode-Token
+```
+
+Em seguida, execute:
+
+```bash
+hermes config check
+hermes
+```
+
+<Callout type="warn" title="O config.yaml é a referência">
+  Quando `model.provider` é `custom`, o Hermes ainda lê o `OPENAI_BASE_URL` do `.env`; este tutorial define o endpoint apenas em `model.base_url` do `~/.hermes/config.yaml` para evitar conflito entre dois lugares. O `LLM_MODEL` é uma variável usada por scripts de instalação antigos; nas versões novas, o modelo vem do `config.yaml` e não depende mais dela. O `OPENAI_API_KEY` continua em `~/.hermes/.env`.
+</Callout>
+
+## Próximos passos
+
+- Instalação e configuração completas: [Usar o FishXCode no Hermes](/pt/hermes)
+- Modelos e grupos: [modelos suportados](/pt/models), [Regras de cobrança e grupos](/pt/billing-groups)
+- Outros Agents genéricos: [Paseo](/pt/paseo), [Orca](/pt/orca)

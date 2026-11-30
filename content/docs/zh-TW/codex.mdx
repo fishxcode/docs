@@ -21,9 +21,9 @@ yarn global add @openai/codex
 bunx --global @openai/codex
 ```
 
-## 配置環境變數
+## 設定 Codex
 
-1. 訪問 [https://fishxcode.com/keys](https://fishxcode.com/keys) 獲取 API Key
+1. 訪問 [https://fishxcode.com/keys](https://fishxcode.com/keys) 取得 API Key。`gpt-6.2-sol` 需要 **Codex 系分組**（如 `codex-plus`、`codex-team`）的 Key，其他分組的 Key 呼叫會回報模型無法使用。
 
 2. 建立 `~/.codex/config.toml` 檔案，新增配置：
 
@@ -48,6 +48,10 @@ bunx --global @openai/codex
    image_generation = false
 
    ```
+   <Callout type="idea" title="驗證欄位說明">
+     `requires_openai_auth = true` 會讓這個自訂 provider 使用 Codex 的 API Key / 登入憑證流程，金鑰保存在 Codex 的本機憑證中，因此下一步透過 `auth.json` 設定 `OPENAI_API_KEY`。如果改用 `env_key` 環境變數方式，則應刪除該欄位，兩種方式不要混用。
+   </Callout>
+
 
 3. 建立 `~/.codex/auth.json` 檔案，將 `OPENAI_API_KEY` 的值設定為你的 FishXCode API Key：
 

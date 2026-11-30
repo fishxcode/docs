@@ -1,12 +1,51 @@
 ---
-title: Использование FishXCode с Hermes Agent
+title: Подключение FishXCode в Hermes Agent
 navTitle: Hermes Agent
-description: Узнайте, как настроить FishXCode в Hermes Agent и вызывать доступные модели через API, совместимый с OpenAI.
+description: Hermes Agent подключается к FishXCode через Custom endpoint; полные шаги установки и настройки — на странице Hermes.
 ---
 
+<Callout type="info" title="Полное руководство на другой странице">
+  Установка Hermes Agent (включая Web3Hermes), интерактивная настройка `hermes model` и устранение неполадок собраны в разделе **[Использование FishXCode в Hermes](/ru/hermes)**. На этой странице приведена только краткая справка по параметрам.
+</Callout>
 
-<ClientGuide name="Hermes Agent" icon="/img/clients/hermes.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Краткая справка по параметрам
 
-## Особенности платформы
+| Параметр | Значение |
+| - | - |
+| Provider | `Custom endpoint` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | ключ, созданный в консоли |
+| Пример модели | `gpt-6.2-sol` (группа семейства Codex) |
+| Минимальный контекст | рекомендуется от 64K |
 
-Hermes Agent подключается через протокол, совместимый с OpenAI. Если клиент поддерживает собственные поля Base URL / API Key, заполните их данными выше; если он работает только с эндпоинтами, совместимыми с OpenAI, убедитесь, что адрес содержит `/v1`.
+Ключевые поля `~/.hermes/config.yaml`:
+
+```yaml
+model:
+  default: gpt-6.2-sol
+  provider: custom
+  base_url: https://api.fishxcode.com/v1
+```
+
+Ключ хранится в `~/.hermes/.env`:
+
+```bash
+OPENAI_API_KEY=sk-your-fishxcode-key
+```
+
+Затем выполните:
+
+```bash
+hermes config check
+hermes
+```
+
+<Callout type="warn" title="Ориентируйтесь на config.yaml">
+  Когда `model.provider` равен `custom`, Hermes всё равно читает `OPENAI_BASE_URL` из `.env`; в этом руководстве эндпоинт единообразно задаётся в `model.base_url` файла `~/.hermes/config.yaml`, чтобы избежать конфликта двух конфигураций. `LLM_MODEL` — переменная, которую использовал старый установочный скрипт; новые версии берут модель из `config.yaml` и больше от неё не зависят. `OPENAI_API_KEY` по-прежнему хранится в `~/.hermes/.env`.
+</Callout>
+
+## Дальнейшие шаги
+
+- Полная установка и настройка: [Использование FishXCode в Hermes](/ru/hermes)
+- Модели и группы: [Поддерживаемые модели](/ru/models), [Правила тарификации и группы](/ru/billing-groups)
+- Другие универсальные Agent: [Paseo](/ru/paseo), [Orca](/ru/orca)

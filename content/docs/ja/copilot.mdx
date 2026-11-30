@@ -1,12 +1,135 @@
 ---
-title: Copilot で FishXCode を使う
+title: GitHub Copilot CLI で FishXCode を使う
 navTitle: Copilot
-description: Copilot で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: ~/.copilot/providers.json に FishXCode プロバイダーを追加し、BYOK で Copilot CLI から Claude または GPT モデルを呼び出します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **GitHub Copilot CLI**（検証バージョン 1.0.117、日付 2026-11-30）を対象とし、VS Code の Copilot チャットパネルではありません。Copilot CLI は `providers.json` で OpenAI、Azure、Anthropic の 3 種類のカスタムプロバイダーに接続でき、OpenAI と Anthropic が FishXCode に利用できます。
+</Callout>
 
-<ClientGuide name="Copilot" icon="/img/clients/copilot.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで対応するグループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 1. FishXCode Key の準備
 
-Copilot は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページは Anthropic + `claude-fable-5-2` を例とし、グループは `claude` または `claudemax` を選択します。
+3. GPT モデルを使う場合は、Codex 系グループの Key に切り替え、プロバイダーの `type` を `openai` に変更します。
+
+| モデル | 必要なグループ | プロバイダー `type` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | `anthropic` |
+| `claude-opus-5-5` | `claudemax` | `anthropic` |
+| `gpt-6.2-sol` | Codex 系 | `openai` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai` |
+
+## 2. Copilot CLI のインストール
+
+```bash tab="macOS / Linux"
+curl -fsSL https://gh.io/copilot-install | bash
+```
+
+```bash tab="Homebrew"
+brew install copilot-cli
+```
+
+```powershell tab="Windows（Winget）"
+winget install GitHub.Copilot
+```
+
+```bash tab="npm"
+npm install -g @github/copilot
+```
+
+インストール後に確認します：
+
+```bash
+copilot --version
+```
+
+## 3. providers.json の設定
+
+`~/.copilot/providers.json` を編集します（`COPILOT_PROVIDERS_CONFIG` で別のパスを指定できます）：
+
+```jsonc tab="Anthropic（Claude モデル）"
+{
+  "providers": [
+    {
+      "name": "fishxcode",
+      "type": "anthropic",
+      "baseUrl": "https://api.fishxcode.com",
+      "apiKey": "sk-你的FishXCode-Token"
+    }
+  ],
+  "models": [
+    {
+      "id": "claude-fable-5-2",
+      "provider": "fishxcode"
+    }
+  ]
+}
+```
+
+```jsonc tab="OpenAI（GPT モデル）"
+{
+  "providers": [
+    {
+      "name": "fishxcode-openai",
+      "type": "openai",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "apiKey": "sk-你的FishXCode-Token"
+    }
+  ],
+  "models": [
+    {
+      "id": "gpt-6.2-sol",
+      "provider": "fishxcode-openai"
+    }
+  ]
+}
+```
+
+<Callout type="warn" title="認証情報は平文で、環境変数も展開されない">
+  `providers.json` の `apiKey` は平文で保存され、`$MY_API_KEY` のような書き方は文字列としてそのまま扱われ、環境変数は読み取られません。ファイルの権限を本人のみ読み取り可能（例：`chmod 600 ~/.copilot/providers.json`）にし、リポジトリにコミットしないでください。
+</Callout>
+
+<Callout type="warn" title="各モデルの provider はプロバイダー name と一致させる">
+  `models[].provider` は `providers[].name` と正確に一致させる必要があります。同じプロバイダーに複数のモデルを追加する場合は、`models` のエントリを繰り返し追加します。
+</Callout>
+
+## 4. 起動と確認
+
+`プロバイダー名/モデルID` でモデルを指定して起動します：
+
+```bash
+cd my-project
+copilot --model fishxcode/claude-fable-5-2
+```
+
+セッション内で `/model` による切り替えも可能です。テストプロンプトを送信します：
+
+```text
+「Copilot CLI は FishXCode に接続済み」とだけ返してください
+```
+
+<Callout type="idea" title="BYOK とサブスクリプション">
+  BYOK は Copilot サブスクリプションを必要とせず、GitHub AI Credits も消費しません。モデルは**ツール呼び出しとストリーミング出力**に対応している必要があります。初回利用時に CLI を有効化するため GitHub ログインが引き続き必要かどうかは、現在のクライアントの表示に従ってください。
+</Callout>
+
+## 5. 公式設定に戻す
+
+1. `providers.json` から FishXCode のプロバイダーエントリと対応するモデルエントリを削除します。
+2. `copilot` を再起動し、`/model --global` で GitHub 標準モデルを選択します。
+
+## 6. よくある質問
+
+| 症状 | 原因と対処 |
+| - | - |
+| モデルセレクターに FishXCode モデルがない | `models[].provider` とプロバイダーの `name` が一致していない、または JSON 構文エラー |
+| 401 | `apiKey` が誤っている。`$VAR` で環境変数を参照できない点に注意 |
+| 404 | `baseUrl` と `type` が一致していない。`anthropic` はルートアドレス、`openai` は `/v1` を使う |
+| 403 / モデル利用不可 | Key のグループにそのモデルが含まれていない。Claude には `claude` / `claudemax` が必要 |
+| 応答が途切れる、またはコンテキストエラーになる | モデルエントリに `maxPromptTokens` と `maxOutputTokens` を設定し、モデルの実際の能力に合わせる |
+| GPT モデルのリクエストが失敗する | エンドポイントが Responses API のみに対応している場合は、プロバイダーに `"wireApi": "responses"` を追加する |
+
+公式リファレンス：[GitHub Docs：Add LLM models to Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-llm-models)。

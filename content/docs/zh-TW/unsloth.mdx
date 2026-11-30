@@ -1,12 +1,86 @@
 ---
-title: 在 Unsloth 中接入 FishXCode
+title: 在 Unsloth 聊天介面中接入 FishXCode
 navTitle: Unsloth
-description: 瞭解如何在 Unsloth 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: Unsloth 是訓練/推理平台，其聊天 UI 的 Custom 連線可以填 FishXCode 的 OpenAI 相容端點；它不是編碼客戶端。
 ---
 
+<Callout type="warn" title="先區分產品定位">
+  Unsloth 是**本機模型訓練與推理平台**，不是編程 Agent。它的聊天 UI 提供 Custom 連線，可以把外部 OpenAI 相容服務當作聊天模型使用；本文只涵蓋這個場景。如果你需要編碼 Agent，請使用 [Cline](/zh-TW/cline)、[Claude Code](/zh-TW/start) 等客戶端。
+</Callout>
 
-<ClientGuide name="Unsloth" icon="/img/clients/unsloth.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？請先完成 [帳戶註冊與儲值](/zh-TW/account)，並在控制台建立對應分組的 API Key。
 
-## 平台說明
+## 一、準備 FishXCode Key
 
-Unsloth 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立 Key。
+2. 建議使用 `glm-5.3-flash` 或 `deepseek-v4-flash`，分組選擇 `china`；需要更強能力時可用 Codex 系分組的 `gpt-6.2-sol`。
+
+| 模型 | 所需分組 |
+| - | - |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` |
+| `gpt-6.2-sol` | Codex 系，如 `codex-plus`、`codex-team` |
+
+## 二、安裝 Unsloth
+
+從 [unsloth.ai/download](https://unsloth.ai/download) 下載桌面端；也可以使用安裝指令碼：
+
+```bash
+curl -fsSL https://unsloth.ai/install.sh | sh
+```
+
+Python 端的 Core 函式庫透過 pip 安裝：
+
+```bash
+pip install unsloth
+```
+
+## 三、新增 Custom 連線
+
+1. 開啟 **Settings → Connections → Add Provider**。
+2. 選擇 **Custom**。
+3. 按下表填寫：
+
+| 設定項 | 填寫值 |
+| - | - |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | 你的 FishXCode Key |
+| Model ID | `glm-5.3-flash`（或 `gpt-6.2-sol`） |
+
+4. 儲存連線，並在聊天介面的模型選擇器中選擇它。
+
+<Callout type="warn" title="Base URL 要帶 /v1">
+  Unsloth 的 Custom 連線按 OpenAI 相容協定呼叫，Base URL 填 `https://api.fishxcode.com/v1`。模型 ID 需要手動輸入時，必須與 FishXCode 的模型名稱完全一致。
+</Callout>
+
+<Callout type="idea" title="不同版本 UI 可能不同">
+  公開文件主要列出 llama.cpp、vLLM、Ollama 等本機連線；Custom 外部連線入口在官方原始碼中存在，但不同版本的文字與位置可能變動。如果找不到 Custom 入口，請升級到最新版。
+</Callout>
+
+## 四、驗證
+
+1. 在聊天介面選擇 FishXCode 連線與模型。
+2. 傳送測試提示：
+
+   ```text
+   請只回覆：Unsloth 已接入 FishXCode
+   ```
+
+3. 到 FishXCode 控制台 **使用日誌** 中確認有對應請求紀錄。
+
+## 五、切回官方設定
+
+1. 進入 **Settings → Connections**，刪除 FishXCode 自訂連線。
+2. 重新選擇本機模型或其他官方連線。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| 找不到 Custom 入口 | 版本過舊；升級桌面端，或改用其他客戶端驗證 Key |
+| 401 | Key 錯誤或複製不完整 |
+| 404 | Base URL 少了 `/v1` |
+| 403 / 模型無法使用 | Key 分組不包含該模型 |
+| 能否用它做編碼 Agent | Unsloth 的聊天 UI 不是編碼 Agent；編程請用 [Cline](/zh-TW/cline)、[Claude Code](/zh-TW/start) 等 |
+| 本機訓練能否用 FishXCode | 不能。訓練使用本機模型權重與算力，FishXCode 只提供推理 API |
+
+官方參考：[Unsloth：Connections](https://unsloth.ai/docs/integrations/connections)、[Unsloth GitHub 儲存庫](https://github.com/unslothai/unsloth)。

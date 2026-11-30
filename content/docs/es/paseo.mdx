@@ -1,12 +1,112 @@
 ---
 title: Usar FishXCode con Paseo
 navTitle: Paseo
-description: Aprende a configurar FishXCode en Paseo y a llamar a los modelos disponibles mediante la API compatible con OpenAI.
+description: Extiende el proveedor Claude en ~/.paseo/config.json y apunta los Agent de Paseo a FishXCode mediante variables de entorno compatibles con Anthropic.
 ---
 
+<Callout type="info" title="Ámbito de aplicación">
+  Esta página se aplica a **Paseo Desktop y CLI** (versiones verificadas 0.18.1 / CLI 0.18.2, 2026-11-30). Paseo es un orquestador multi-Agent que se apoya en CLIs como Claude Code; un proveedor personalizado consiste, en esencia, en inyectar `ANTHROPIC_BASE_URL` y otras variables de entorno en el CLI subyacente.
+</Callout>
 
-<ClientGuide name="Paseo" icon="/img/clients/paseo.svg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> ¿Es tu primera vez? Completa primero el [registro de cuenta y recarga](/es/account) y crea en la consola la API Key del grupo correspondiente.
 
-## Notas de la plataforma
+## 1. Preparar la clave de FishXCode
 
-Paseo se conecta mediante el protocolo compatible con OpenAI. Si el cliente ofrece campos personalizados de Base URL / API Key, complétalos con los datos anteriores; si solo admite endpoints compatibles con OpenAI, comprueba que la URL incluya `/v1`.
+1. Abre la página [Claves API](https://fishxcode.com/keys) y crea una clave.
+2. Esta página usa `claude-fable-5-2`, así que elige el grupo `claude` o `claudemax`.
+
+| Modelo | Grupo necesario |
+| - | - |
+| `claude-fable-5-2` | `claude` o `claudemax` |
+| `claude-opus-5-5` | `claudemax` |
+| `claude-sonnet-4-6` | `claude` / `claudemax` / `kiro-svip` |
+
+## 2. Instalar Paseo
+
+La versión de escritorio se descarga desde [paseo.sh](https://paseo.sh). El CLI se puede instalar con npm:
+
+```bash
+npm install -g @getpaseo/cli
+```
+
+Verifica tras la instalación:
+
+```bash
+paseo --version
+```
+
+## 3. Configurar un proveedor personalizado
+
+Edita `~/.paseo/config.json` y añade un proveedor basado en Claude bajo `agents.providers`:
+
+```json tab="Modelos Claude"
+{
+  "agents": {
+    "providers": {
+      "fishxcode": {
+        "extends": "claude",
+        "label": "FishXCode",
+        "env": {
+          "ANTHROPIC_AUTH_TOKEN": "sk-你的FishXCode-Token",
+          "ANTHROPIC_BASE_URL": "https://api.fishxcode.com",
+          "API_TIMEOUT_MS": "3000000"
+        },
+        "disallowedTools": ["WebSearch"],
+        "models": [
+          {
+            "id": "claude-fable-5-2",
+            "label": "Claude Fable 5.2",
+            "isDefault": true
+          },
+          {
+            "id": "claude-sonnet-4-6",
+            "label": "Claude Sonnet 4.6"
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+Después de guardar, recarga la configuración:
+
+```bash
+paseo reload
+```
+
+<Callout type="warn" title="La Base URL es la dirección raíz">
+  `ANTHROPIC_BASE_URL` debe ser `https://api.fishxcode.com`; Claude Code solicitará `/v1/messages` por su cuenta. Si escribes `/v1`, la ruta se duplicará.
+</Callout>
+
+<Callout type="idea" title="Por qué se desactiva WebSearch">
+  Los endpoints de terceros compatibles con Anthropic no suelen admitir la herramienta WebSearch del servidor de Anthropic. Los ejemplos oficiales de Paseo aplican `disallowedTools: ["WebSearch"]` a todos los endpoints de terceros para evitar errores en las llamadas.
+</Callout>
+
+## 4. Iniciar y verificar
+
+Ejecuta una vez con ese proveedor:
+
+```bash
+paseo run --provider fishxcode "Responde solo: Paseo ya está conectado a FishXCode"
+```
+
+También puedes abrir la aplicación de escritorio y elegir **FishXCode** en el selector de Agent. Tras enviar el mensaje de prueba, pide al Agent que lea un archivo para confirmar que las llamadas a herramientas funcionan.
+
+## 5. Volver a la configuración oficial
+
+1. Elimina el proveedor `fishxcode` de `~/.paseo/config.json`.
+2. Ejecuta `paseo reload` y elige el proveedor oficial de Claude en la aplicación.
+
+## 6. Preguntas frecuentes
+
+| Síntoma | Causa y solución |
+| - | - |
+| El nuevo proveedor no aparece | Error de sintaxis en `config.json`, o no se ejecutó `paseo reload` |
+| 401 | `ANTHROPIC_AUTH_TOKEN` incorrecto; también puedes probar con `ANTHROPIC_API_KEY` (la semántica de ambos es distinta) |
+| 404 | `ANTHROPIC_BASE_URL` incluye por error `/v1` o la ruta completa `/v1/messages` |
+| 403 / modelo no disponible | El grupo de la clave no incluye ese modelo |
+| WebSearch da error | Mantén `disallowedTools: ["WebSearch"]` |
+| Usar solo Paseo, sin instalar Claude Code | `extends: "claude"` de Paseo depende del Claude Code local; instálalo primero siguiendo el [tutorial de Claude Code](/es/start) |
+
+Referencias oficiales: [Paseo: Custom providers](https://paseo.sh/docs/custom-providers), [Repositorio de GitHub de Paseo](https://github.com/getpaseo/paseo).

@@ -1,12 +1,76 @@
 ---
-title: Sử dụng FishXCode với Warp
+title: Kết nối FishXCode trong Warp
 navTitle: Warp
-description: Tìm hiểu cách cấu hình FishXCode trong Warp và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Điền địa chỉ tương thích OpenAI và ID mô hình của FishXCode vào Custom Inference Endpoint của Warp để Agent suy luận qua FishXCode.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Agent trong terminal Warp** (tài liệu cập nhật ngày 2026-11-27, không có số phiên bản client riêng). **Custom inference endpoint** của Warp chỉ hỗ trợ **OpenAI Chat Completions API**, endpoint `/v1` của FishXCode kết nối trực tiếp được. Tính đến ngày xác minh, Warp chưa cung cấp endpoint Anthropic tùy chỉnh.
+</Callout>
 
-<ClientGuide name="Warp" icon="/img/clients/warp.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [Đăng ký tài khoản và nạp tiền](/vi/account) trước, và tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị FishXCode Key
 
-Warp kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [API Key](https://fishxcode.com/keys) để tạo Key.
+2. Trang này dùng `gpt-6.2-sol`, chọn nhóm Codex (như `codex-plus`, `codex-team`).
+
+| Mô hình | Nhóm yêu cầu |
+| - | - |
+| `gpt-6.2-sol` | Nhóm Codex, như `codex-plus`, `codex-team` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` |
+| `grok-4.7` | `grok` |
+
+<Callout type="warn" title="Warp hiện chỉ hỗ trợ OpenAI Chat Completions">
+  Endpoint tùy chỉnh của Warp yêu cầu hiện thực `POST /v1/chat/completions`. Với mô hình Claude, hãy dùng endpoint tương thích OpenAI của FishXCode và điền ID mô hình Claude, không cấu hình theo Anthropic Messages; Warp chưa mở endpoint Anthropic tùy chỉnh.
+</Callout>
+
+## 2. Thêm endpoint suy luận tùy chỉnh
+
+1. Mở **Settings** của Warp.
+2. Tìm **inference endpoint**, vào cấu hình **Custom inference endpoint**.
+3. Nhấn thêm, điền theo bảng sau:
+
+| Mục cấu hình | Giá trị điền |
+| - | - |
+| Endpoint URL | `https://api.fishxcode.com/v1` |
+| Credentials | API Key, điền Key FishXCode của bạn |
+| Model ID | `gpt-6.2-sol` |
+
+4. Sau khi lưu, mô hình tùy chỉnh sẽ xuất hiện trong bộ chọn mô hình.
+
+<Callout type="idea" title="Yêu cầu được gửi từ máy chủ Warp">
+  Warp truy cập endpoint bạn cấu hình từ máy chủ của chính nó, nên Endpoint URL phải là địa chỉ HTTPS truy cập được từ Internet công cộng. FishXCode là dịch vụ công cộng, không cần mở thêm; ngược lại, `localhost`, IP mạng nội bộ hoặc địa chỉ chỉ truy cập được trong VPN đều bị từ chối.
+</Callout>
+
+## 3. Khởi chạy và xác minh
+
+1. Tạo một phiên Agent mới trong Warp.
+2. Chọn `gpt-6.2-sol` trong bộ chọn mô hình.
+3. Gửi câu lệnh thử nghiệm:
+
+   ```text
+   Chỉ trả lời: Warp đã kết nối FishXCode
+   ```
+
+4. Sau đó yêu cầu Agent đọc tệp trong thư mục hiện tại, xác nhận gọi công cụ hoạt động bình thường.
+
+Sau khi chọn mô hình endpoint tùy chỉnh, Warp không còn tiêu hao hạn mức suy luận đi kèm mà tính phí trực tiếp qua FishXCode theo hệ số nhóm.
+
+## 4. Quay lại cấu hình chính thức
+
+1. Vào **Settings → inference endpoint**, xóa endpoint FishXCode.
+2. Chọn lại mô hình đi kèm của Warp trong bộ chọn mô hình.
+
+## 5. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Khi lưu endpoint báo URL không khả dụng | Endpoint phải là HTTPS công cộng. Xác nhận đã điền `https://api.fishxcode.com/v1` |
+| 401 / Unauthorized | Key sai hoặc đã bị xóa; sao chép lại rồi lưu |
+| 404 | Endpoint URL thiếu hoặc thừa đường dẫn. Warp tự nối thêm `/chat/completions`, ở đây chỉ điền tới `/v1` |
+| Mô hình không xuất hiện trong bộ chọn | Một số phiên bản cần nhập ID mô hình thủ công; xác nhận `gpt-6.2-sol` viết đúng và nhóm của Key có mô hình đó |
+| 403 / mô hình không khả dụng | Nhóm của Key không khớp mô hình. `gpt-6.2-sol` cần nhóm Codex |
+| Trong tổ chức không thêm được endpoint cá nhân | Endpoint cá nhân dành cho cá nhân và tổ chức dưới 10 người; tổ chức lớn hơn cần gói Business hoặc Enterprise, hoặc quản trị viên cấu hình endpoint nhóm |
+
+Tham khảo chính thức: [Warp: Custom inference endpoint](https://docs.warp.dev/agents/inference/custom-inference-endpoint).

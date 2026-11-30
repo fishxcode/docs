@@ -1,12 +1,87 @@
 ---
-title: Como usar o FishXCode com Cline
+title: Usar o FishXCode no Cline
 navTitle: Cline
-description: Saiba como configurar o FishXCode no Cline e chamar os modelos disponíveis pela API compatível com OpenAI.
+description: Preencha Base URL, API Key e ID do modelo do FishXCode no provedor OpenAI Compatible do Cline e valide a conexão.
 ---
 
+<Callout type="info" title="Escopo">
+  Esta página se aplica à **extensão Cline para VS Code / Cursor / Windsurf / VSCodium** (verificado em 2026-11-30; vale a versão mais recente do marketplace). O provedor `OpenAI Compatible` do Cline conecta diretamente à interface compatível com OpenAI do FishXCode.
+</Callout>
 
-<ClientGuide name="Cline" icon="/img/clients/cline.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Primeira vez aqui? Conclua primeiro o [cadastro da conta e recarga](/pt/account) e crie no Console a API Key do grupo correspondente.
 
-## Notas da plataforma
+## 1. Preparar a Key do FishXCode
 
-O Cline se conecta usando o protocolo compatível com OpenAI. Se o cliente oferecer campos personalizados de Base URL / API Key, preencha-os com as informações acima; se ele aceitar apenas endpoints compatíveis com OpenAI, verifique se a URL inclui `/v1`.
+1. Abra a página [Chaves de API](https://fishxcode.com/keys) e crie uma Key.
+2. Este tutorial usa `gpt-6.2-sol`; selecione um grupo da **família Codex** (como `codex-plus` e `codex-team`).
+
+| Modelo | Grupo necessário |
+| - | - |
+| `gpt-6.2-sol` | Grupos da família Codex, como `codex-plus` e `codex-team` |
+| `claude-fable-5-2` | `claude` ou `claudemax` |
+| `gemini-3.6-flash` | `gemini` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` |
+| `grok-4.7` | `grok` |
+
+<Callout type="warn" title="O grupo da Key define os modelos disponíveis">
+  Ao trocar de modelo no Cline, o grupo da Key também precisa corresponder. `gpt-6.2-sol` não pode usar uma Key do grupo Claude; para usar vários tipos de modelo ao mesmo tempo, crie Keys separadas e configure vários provedores no Cline.
+</Callout>
+
+## 2. Instalar o Cline
+
+1. Abra o marketplace de extensões do VS Code (ou Cursor, Windsurf, VSCodium).
+2. Pesquise **Cline**, escolha a extensão da Cline e instale.
+3. Após instalar, abra o Cline pela barra lateral.
+
+## 3. Configurar o provedor OpenAI Compatible
+
+1. No painel do Cline, clique no **ícone de configurações (engrenagem)** no canto superior direito.
+2. No seletor **API Provider**, escolha **OpenAI Compatible**.
+3. Preencha conforme a tabela:
+
+| Item de configuração | Valor |
+| - | - |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | A sua Key do FishXCode |
+| Model ID | `gpt-6.2-sol` |
+
+4. Expanda **Model Configuration** e preencha conforme necessário:
+
+| Item de configuração | Valor sugerido | Descrição |
+| - | - | - |
+| Max Output Tokens | `32000` | Limite de saída por vez; ajuste conforme a capacidade do modelo |
+| Context Window | `128000` | Orçamento de contexto do cliente |
+| Image Support | Ative conforme o modelo | Ative se precisar ler imagens; desative se não precisar |
+| Computer Use | Ativado | Necessário para tarefas de agente com chamada de ferramentas |
+| Input / Output Price | Deixe em branco | O FishXCode cobra por multiplicador de grupo; a estimativa local do Cline é apenas informativa |
+
+5. Clique em **Verify**. O Cline fará uma requisição de teste com a configuração atual; se mostrar conexão bem-sucedida, está pronto.
+
+<Callout type="idea" title="A Base URL deve incluir /v1">
+  O endereço compatível com OpenAI do FishXCode é `https://api.fishxcode.com/v1`. No Cline, preencha a Base URL até esse prefixo `/v1`, sem o caminho completo `/v1/chat/completions`.
+</Callout>
+
+## 4. Iniciar e validar
+
+1. Abra um projeto no VS Code.
+2. Crie uma nova tarefa no painel do Cline.
+3. Envie um prompt de teste:
+
+   ```text
+   Responda apenas: Cline conectado ao FishXCode
+   ```
+
+4. Após uma resposta normal, peça ao Cline para ler um arquivo ou executar uma tarefa pequena e confirme que a chamada de ferramentas funciona.
+
+## 5. Perguntas frequentes
+
+| Sintoma | Causa e solução |
+| - | - |
+| Verify informa Invalid API Key | Key copiada incompleta, excluída, ou colada no campo de outro provedor. Copie a Key novamente e repita o Verify |
+| Model Not Found | ID do modelo com erro de grafia, ou grupo da Key sem esse modelo. `gpt-6.2-sol` requer um grupo da família Codex |
+| Retorna 403 | Verifique primeiro as permissões de grupo e modelo, não o saldo; consulte os logs de erro do Console para o motivo exato |
+| Connection Errors | Confira se a Base URL é `https://api.fishxcode.com/v1` e se a rede local alcança esse domínio |
+| Conversa funciona, mas não altera arquivos | Desativar Computer Use ou a chamada de ferramentas impede o agente de agir; ative Computer Use em Model Configuration |
+| Quero usar um modelo Claude | Crie uma Key dos grupos `claude` ou `claudemax`, adicione outro provedor OpenAI Compatible no Cline e use o Model ID `claude-fable-5-2` |
+
+Referências oficiais: [Cline: provedor OpenAI Compatible](https://docs.cline.bot/provider-config/openai-compatible).

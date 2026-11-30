@@ -1,12 +1,46 @@
 ---
 title: 在 Claude Code 中接入 FishXCode
 navTitle: Claude Code
-description: 瞭解如何在 Claude Code 中設定 FishXCode，使用 Anthropic 相容介面呼叫可用模型。
+description: Claude Code 透過 Anthropic 相容協定接入 FishXCode；完整安裝與設定步驟見 Claude Code 上手教學。
 ---
 
+<Callout type="info" title="完整教學在另一頁">
+  Claude Code 的安裝、ZCF 設定、Windows 環境與常見問題，已整理在 **[在 Claude Code 中使用 FishXCode](/zh-TW/start)**。本頁只提供接入參數速查，避免重複維護。
+</Callout>
 
-<ClientGuide name="Claude Code" icon="/img/clients/claude-code.png" protocol="anthropic" baseUrl="https://api.fishxcode.com" />
+## 接入參數速查
 
-## 平台說明
+| 設定項 | 填寫值 |
+| - | - |
+| 協定 | Anthropic Messages（`/v1/messages`） |
+| Base URL | `https://api.fishxcode.com` |
+| API Key | 控制台建立的 Key。`claude-fable-5-2` 用 `claude` 或 `claudemax`；`claude-opus-5-5` 僅 `claudemax`；`claude-sonnet-4-6` 用 `claude`、`claudemax` 或 `kiro-svip` |
+| 範例模型 | `claude-fable-5-2`、`claude-opus-5-5`（僅 `claudemax`）、`claude-sonnet-4-6` |
 
-Claude Code 使用 Anthropic 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；基礎網址為 `https://api.fishxcode.com`，若用戶端要求完整位址，再按 `/v1/messages` 等路徑補全。
+核心環境變數：
+
+```bash
+export ANTHROPIC_BASE_URL="https://api.fishxcode.com"
+export ANTHROPIC_AUTH_TOKEN="sk-你的FishXCode-Token"
+```
+
+也可以寫入 `~/.claude/settings.json` 的 `env`：
+
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://api.fishxcode.com",
+    "ANTHROPIC_AUTH_TOKEN": "sk-你的FishXCode-Token"
+  }
+}
+```
+
+<Callout type="warn" title="Base URL 不要帶 /v1">
+  Claude Code 會自行請求 `/v1/messages`，`ANTHROPIC_BASE_URL` 填根網址 `https://api.fishxcode.com`。多寫 `/v1` 會導致 404。
+</Callout>
+
+## 下一步
+
+- 首次安裝與完整設定：[在 Claude Code 中使用 FishXCode](/zh-TW/start)
+- 模型與分組對照：[支援的模型](/zh-TW/models)、[計費規則與分組](/zh-TW/billing-groups)
+- 使用其他客戶端：[Cline](/zh-TW/cline)、[Kilo Code](/zh-TW/kilo)、[Zed Agent](/zh-TW/zed-agent)

@@ -1,12 +1,114 @@
 ---
-title: Sử dụng FishXCode với OpenCodeReview
+title: Tích hợp FishXCode trong OpenCodeReview
 navTitle: OpenCodeReview
-description: Tìm hiểu cách cấu hình FishXCode trong OpenCodeReview và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Tạo nhà cung cấp tùy chỉnh bằng ocr config và trỏ các lệnh gọi mô hình của công cụ đánh giá mã nguồn tới FishXCode.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **OpenCodeReview (`ocr`, mã nguồn mở của Alibaba)** (gói npx `@alibaba-group/open-code-review`, ngày xác minh 2026-11-30). Đây là CLI đánh giá mã nguồn, không phải trợ lý lập trình tương tác; hỗ trợ nhà cung cấp tùy chỉnh với các giao thức `anthropic`, `openai`, `openai-responses`...
+</Callout>
 
-<ClientGuide name="OpenCodeReview" icon="/img/clients/opencodereview.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key của nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị Key FishXCode
 
-OpenCodeReview kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy giao thức Anthropic + `claude-fable-5-2` làm ví dụ, chọn nhóm `claude` hoặc `claudemax`.
+3. Khi dùng mô hình GPT, hãy đổi sang Key của nhóm hệ Codex và đổi giao thức thành `openai`.
+
+| Mô hình | Nhóm yêu cầu | `protocol` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | `anthropic` |
+| `claude-opus-5-5` | `claudemax` | `anthropic` |
+| `gpt-6.2-sol` | Hệ Codex | `openai` / `openai-responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai` |
+
+## 2. Cài đặt OpenCodeReview
+
+Cần Node.js và Git 2.41 trở lên:
+
+```bash
+npm install -g @alibaba-group/open-code-review
+```
+
+Sau khi cài đặt, xác minh:
+
+```bash
+ocr --version
+```
+
+## 3. Tạo nhà cung cấp tùy chỉnh FishXCode
+
+Thực hiện lần lượt:
+
+```bash tab="Giao thức Anthropic (mô hình Claude)"
+ocr config set provider fishxcode
+ocr config set custom_providers.fishxcode.url https://api.fishxcode.com
+ocr config set custom_providers.fishxcode.protocol anthropic
+ocr config set custom_providers.fishxcode.model claude-fable-5-2
+ocr config set custom_providers.fishxcode.api_key sk-你的FishXCode-Token
+```
+
+```bash tab="Giao thức OpenAI (mô hình GPT)"
+ocr config set provider fishxcode-openai
+ocr config set custom_providers.fishxcode-openai.url https://api.fishxcode.com/v1
+ocr config set custom_providers.fishxcode-openai.protocol openai
+ocr config set custom_providers.fishxcode-openai.model gpt-6.2-sol
+ocr config set custom_providers.fishxcode-openai.api_key sk-你的FishXCode-Token
+```
+
+Cấu hình được lưu trong `~/.opencodereview/config.json`. Cũng có thể chạy `ocr config provider` để hoàn tất các thiết lập tương tự qua giao diện tương tác.
+
+<Callout type="warn" title="Nhà cung cấp tùy chỉnh phải ghi rõ api_key">
+  Nhà cung cấp tích hợp sẽ dự phòng sang các biến môi trường như `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`; **nhà cung cấp tùy chỉnh không có dự phòng này**, bắt buộc phải đặt `api_key` hoặc `api_key_cmd`, nếu không yêu cầu sẽ thất bại do thiếu thông tin xác thực.
+</Callout>
+
+<Callout type="warn" title="URL và giao thức phải khớp nhau">
+  Giao thức `anthropic` điền địa chỉ gốc `https://api.fishxcode.com`; giao thức `openai` / `openai-responses` điền `https://api.fishxcode.com/v1`. OCR sẽ tự nối thêm `/v1/messages`, `/chat/completions` hoặc `/responses`.
+</Callout>
+
+<Callout type="idea" title="Mô hình phải hỗ trợ gọi công cụ gốc">
+  OCR đọc mã nguồn và gửi nhận xét thông qua gọi công cụ. Khi mô hình không hỗ trợ native tool calls, sẽ báo `No tool calls parsed`. `claude-fable-5-2` và `gpt-6.2-sol` của FishXCode đều hỗ trợ gọi công cụ.
+</Callout>
+
+## 4. Xác minh và chạy
+
+Trước tiên kiểm tra kết nối:
+
+```bash
+ocr llm test
+```
+
+Sau khi thấy `Connection test successful`, thực hiện đánh giá:
+
+```bash
+cd my-project
+ocr review
+```
+
+Hoặc quét phạm vi chỉ định:
+
+```bash
+ocr scan
+```
+
+## 5. Chuyển về cấu hình chính thức
+
+```bash
+ocr config set provider anthropic
+```
+
+Hoặc chạy lại `ocr config provider` để chọn nhà cung cấp tích hợp. Cấu hình nhà cung cấp tùy chỉnh sẽ được giữ lại trong `~/.opencodereview/config.json`, có thể xóa thủ công mục `custom_providers` tương ứng.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| `ocr llm test` báo 401 | `api_key` chưa được đặt, hoặc sao chép không đầy đủ |
+| Yêu cầu 404 | `url` không khớp `protocol`. Anthropic dùng địa chỉ gốc, OpenAI dùng `/v1` |
+| 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình đó |
+| `No tool calls parsed` | Mô hình không hỗ trợ gọi công cụ gốc, hoặc yêu cầu bị proxy sửa đổi; hãy đổi sang `claude-fable-5-2` / `gpt-6.2-sol` |
+| Đánh giá kho lớn bị quá thời gian | Điều chỉnh `--timeout` (số phút cho tác vụ) hoặc `timeout_sec` (số giây cho mỗi yêu cầu) |
+| Cấu hình sai muốn làm lại | Xóa mục tương ứng trong `~/.opencodereview/config.json`, hoặc dùng `ocr config provider` để đặt lại |
+
+Tham khảo chính thức: [OpenCodeReview: Configuration](https://github.com/alibaba/open-code-review/blob/main/pages/src/content/docs/en/configuration.md).

@@ -1,12 +1,87 @@
 ---
-title: Sử dụng FishXCode với ZCode
+title: Kết nối FishXCode trong ZCode
 navTitle: ZCode
-description: Tìm hiểu cách cấu hình FishXCode trong ZCode và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Tạo nhà cung cấp tùy chỉnh trong cài đặt mô hình của ZCode desktop, kết nối FishXCode bằng Anthropic Messages hoặc giao thức OpenAI.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **ZCode desktop của Z.ai (Zhipu)** (phiên bản xác minh 4.0.0, ngày 2026-11-30). ZCode hỗ trợ tạo nhà cung cấp tùy chỉnh trong giao diện đồ họa, có thể chọn các định dạng API như Anthropic Messages, Chat Completions, Responses. CLI chính thức hiện cần build từ mã nguồn, chưa có gói npm chính thức.
+</Callout>
 
-<ClientGuide name="ZCode" icon="/img/clients/zcode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [Đăng ký tài khoản và nạp tiền](/vi/account) trước, và tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị FishXCode Key
 
-ZCode kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [API Key](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy Anthropic Messages + `claude-fable-5-2` làm ví dụ, chọn nhóm `claude` hoặc `claudemax`.
+3. Khi dùng mô hình GPT, hãy đổi sang Key nhóm Codex và chuyển định dạng API sang Chat Completions hoặc Responses.
+
+| Mô hình | Nhóm yêu cầu | Định dạng API |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | Anthropic Messages |
+| `claude-opus-5-5` | `claudemax` | Anthropic Messages |
+| `gpt-6.2-sol` | Nhóm Codex | Chat Completions / Responses |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | Chat Completions |
+
+## 2. Cài đặt ZCode
+
+Tải gói cài đặt cho nền tảng của bạn từ [zcode.z.ai](https://zcode.z.ai):
+
+- macOS: DMG
+- Windows: gói cài x64 / ARM64
+- Linux: AppImage / deb / rpm
+
+Cài đặt và khởi chạy theo hướng dẫn của hệ điều hành. Các gói `zcode-*` trên npm không phải CLI chính thức, đừng dùng chúng thay cho client chính thức.
+
+## 3. Tạo nhà cung cấp tùy chỉnh
+
+1. Mở **Cài đặt → Cài đặt mô hình**.
+2. Nhấn **Thêm nhà cung cấp → Tạo nhà cung cấp tùy chỉnh**.
+3. Điền theo bảng sau:
+
+| Mục cấu hình | Giá trị điền |
+| - | - |
+| Tên nhà cung cấp | `FishXCode` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| Định dạng API | `Anthropic Messages` |
+| API Key | Key FishXCode của bạn |
+| Model ID | `claude-fable-5-2` |
+
+4. Sau khi lưu, nhấn **Kiểm tra mô hình** trên dòng mô hình đó trong danh sách mô hình. ZCode sẽ gửi một yêu cầu thật, thành công nghĩa là cấu hình dùng được.
+
+<Callout type="warn" title="Base URL lấy kết quả “Kiểm tra mô hình” làm chuẩn">
+  ZCode sẽ nối thêm đường dẫn giao thức sau Base URL tùy chỉnh. Anthropic Messages và Chat Completions / Responses đều điền `https://api.fishxcode.com/v1`: loại trước cuối cùng gửi `/v1/messages`, loại sau gửi `/v1/chat/completions` hoặc `/v1/responses`.
+</Callout>
+
+<Callout type="idea" title="Cấu hình được lưu ở đâu">
+  ZCode ghi nhà cung cấp vào `~/.zcode/v2/provider_config.json`, gồm các trường như `providerRules[].config.api.type`, `baseUrl`, `access.apiKey`, `personalModelIds`. Cấu trúc tệp có thể thay đổi theo phiên bản, nên sửa qua giao diện, đừng chỉnh tay; nếu thực sự cần chỉnh, hãy sao lưu tệp gốc trước.
+</Callout>
+
+## 4. Khởi chạy và xác minh
+
+1. Chọn `claude-fable-5-2` thuộc `FishXCode` trong bộ chọn mô hình.
+2. Tạo phiên mới, gửi câu lệnh thử nghiệm:
+
+   ```text
+   Chỉ trả lời: ZCode đã kết nối FishXCode
+   ```
+
+3. Sau đó yêu cầu ZCode đọc một tệp dự án để xác nhận gọi công cụ hoạt động bình thường.
+
+## 5. Quay lại cấu hình chính thức
+
+1. Vào **Cài đặt → Cài đặt mô hình**, xóa nhà cung cấp tùy chỉnh `FishXCode`.
+2. Chọn lại mô hình chính thức của Z.ai.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Kiểm tra mô hình thất bại (401) | Key không hợp lệ hoặc sao chép không đầy đủ |
+| Kiểm tra mô hình thất bại (404) | Base URL không khớp định dạng API. Anthropic Messages và định dạng OpenAI đều phải điền `https://api.fishxcode.com/v1` |
+| 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình đó. `claude-fable-5-2` cần `claude` hoặc `claudemax` |
+| Mô hình không xuất hiện trong danh sách | Sau khi lưu nhà cung cấp cần làm mới hoặc mở lại cài đặt mô hình |
+| Sửa tay tệp cấu hình không có hiệu lực | Cấu trúc tệp thay đổi theo phiên bản và được đọc lại khoảng mỗi giây; khôi phục bản sao lưu rồi cấu hình qua giao diện |
+| Nhầm `ZCODE_BASE_URL` thành địa chỉ mô hình | Biến này là địa chỉ gốc tải script cài đặt dòng lệnh, không phải địa chỉ API mô hình |
+
+Tham khảo chính thức: [Trang chủ ZCode](https://zcode.z.ai), [Kho GitHub ZCode](https://github.com/zai-org/ZCode).

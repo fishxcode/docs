@@ -1,12 +1,141 @@
 ---
 title: 在 Crush 中接入 FishXCode
 navTitle: Crush
-description: 了解如何在 Crush 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: 通过 crushrc 的 provider 与 model 命令，把 Crush 的 Anthropic Messages 或 OpenAI 兼容请求指向 FishXCode。
 ---
 
+<Callout type="info" title="适用范围">
+  本页适用于 **Charm 出品的 Crush CLI**（核实版本 0.104.0，日期 2026-11-30）。Crush 支持 `messages`（Anthropic Messages）、`completions`（OpenAI Chat Completions）和 `responses`（OpenAI Responses）三种自定义供应商类型，可以直接接入 FishXCode。
+</Callout>
 
-<ClientGuide name="Crush" icon="/img/clients/crush.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？请先完成 [账户注册与充值](/account)，并在控制台创建对应分组的 API Key。
 
-## 平台说明
+## 一、准备 FishXCode Key
 
-Crush 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+1. 打开 [API 密钥](https://fishxcode.com/keys) 页面创建 Key。
+2. 本页使用 Claude 模型 `claude-fable-5-2`，分组选择 `claude` 或 `claudemax`；如果要用 GPT 模型，则创建 Codex 系分组的 Key。
+
+| 模型 | 所需分组 | Crush 供应商类型 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `messages` |
+| `claude-opus-5-5` | `claudemax` | `messages` |
+| `gpt-6.2-sol` | Codex 系，如 `codex-plus`、`codex-team` | `completions` 或 `responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `completions` |
+
+## 二、安装 Crush
+
+```bash tab="Homebrew"
+brew install charmbracelet/tap/crush
+```
+
+```bash tab="npm"
+npm install -g @charmland/crush
+```
+
+```powershell tab="Windows（Winget）"
+winget install charmbracelet.crush
+```
+
+安装后验证：
+
+```bash
+crush --version
+```
+
+## 三、编写 crushrc
+
+Crush 的配置文件叫 `crushrc`，本质是带 Crush 内建命令的 Bash 脚本。编辑全局配置 `~/.config/crush/crushrc`（Windows 为 `%USERPROFILE%\.config\crush\crushrc`），加入供应商和模型：
+
+```bash
+# Anthropic Messages 协议：base URL 填根地址，Crush 会请求 /v1/messages
+provider add fishxcode \
+  --type messages \
+  --base-url "https://api.fishxcode.com" \
+  --api-key "${FISHXCODE_API_KEY:?set FISHXCODE_API_KEY}"
+
+model add fishxcode/claude-fable-5-2 \
+  --name "Claude Fable 5.2" \
+  --context-window 200000 \
+  --default-max-tokens 32000
+
+model large fishxcode/claude-fable-5-2
+```
+
+如果要改用 OpenAI 兼容协议：
+
+```bash
+# OpenAI Chat Completions：base URL 要带 /v1
+provider add fishxcode-openai \
+  --type completions \
+  --base-url "https://api.fishxcode.com/v1" \
+  --api-key "${FISHXCODE_API_KEY:?set FISHXCODE_API_KEY}"
+
+model add fishxcode-openai/gpt-6.2-sol \
+  --name "GPT-6.2 Sol" \
+  --context-window 128000 \
+  --default-max-tokens 32000
+
+model large fishxcode-openai/gpt-6.2-sol
+```
+
+设置密钥环境变量：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永久写入，需重开终端）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="协议与地址要对齐">
+  `--type messages` 走 Anthropic Messages，`--base-url` 填 `https://api.fishxcode.com`；`--type completions` 走 OpenAI Chat Completions，`--base-url` 填 `https://api.fishxcode.com/v1`。多写或少写 `/v1` 都会导致 404。
+</Callout>
+
+<Callout type="warn" title="crushrc 是会执行的脚本">
+  `crushrc` 以完整 Shell 执行，`$(...)` 在加载时就会运行。不要把来源不明的配置直接放进项目目录的 `.crushrc`；建议把 Key 放在环境变量里，用 `${FISHXCODE_API_KEY}` 引用。
+</Callout>
+
+配置优先级为：`./.crushrc` → `./crushrc` → `~/.config/crush/crushrc`。项目级配置会覆盖全局配置。
+
+## 四、启动并验证
+
+先确认模型已注册：
+
+```bash
+crush models
+```
+
+能在输出中看到 `fishxcode/claude-fable-5-2` 后，进入项目启动：
+
+```bash
+cd my-project
+crush
+```
+
+在界面中用 `/model` 选择 FishXCode 的模型，然后发送测试提示：
+
+```text
+请只回复：Crush 已接入 FishXCode
+```
+
+收到正常回复，并成功读取一次项目文件，即接入完成。
+
+## 五、切回官方配置
+
+1. 从 `crushrc` 中删除 `provider add fishxcode ...`、`model add ...`、`model large ...` 三行。
+2. `provider remove` 是 `crushrc` 内置命令，不是 `crush` 的顶层 CLI 命令；不要在终端执行 `crush provider remove`。需要清理时直接编辑配置文件。
+3. 取消 `FISHXCODE_API_KEY` 环境变量，重新启动 Crush。
+
+## 六、常见问题
+
+| 现象 | 原因与处理 |
+| - | - |
+| 启动时报 `set FISHXCODE_API_KEY` | 环境变量没有在当前终端生效。重新 `export`，或改用字面 Key 写入 `crushrc` |
+| 401 / Unauthorized | Key 无效或复制不完整；先确认 `${FISHXCODE_API_KEY}` 展开的是正确值 |
+| 404 | 协议与 Base URL 不匹配。`messages` 用根地址，`completions` 用 `/v1` |
+| `model not found` | 模型 ID 拼写错误，或 Key 分组不包含该模型。`claude-fable-5-2` 需要 `claude` / `claudemax` 分组 |
+| 模型不在 `/model` 列表里 | `model add` 没有执行，或 id 前缀与供应商 ID 不一致（必须是 `<provider>/<model>`） |
+| 能对话但不能编辑文件 | 检查 `model large` 是否设置到了 FishXCode 模型；部分模型不支持工具调用时会退化为纯对话 |
+
+官方参考：[Crush README](https://github.com/charmbracelet/crush)、[Crush 配置文档](https://github.com/charmbracelet/crush/blob/main/docs/config/README.md)。

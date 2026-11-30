@@ -1,12 +1,78 @@
 ---
-title: Sử dụng FishXCode với Orca
+title: Dùng Orca cùng FishXCode
 navTitle: Orca
-description: Tìm hiểu cách cấu hình FishXCode trong Orca và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Orca là Agent IDE, bản thân không điền endpoint mô hình; hãy cấu hình FishXCode cho Claude Code / Codex bên dưới trước, Orca sẽ tự động tái sử dụng.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Orca Agent IDE** (phiên bản đã xác minh 1.4.283, ngày 2026-11-30). Bản thân Orca không có cài đặt API Key hay Base URL cho mô hình; nó chạy các CLI Agent trên máy (như Claude Code, Codex), cấu hình mô hình đến từ tệp cấu hình của chính các CLI đó.
+</Callout>
 
-<ClientGuide name="Orca" icon="/img/clients/orca.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key của nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Mô hình của Orca đến từ đâu
 
-Orca kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+Orca là **Agent IDE / lớp vỏ terminal**: nó phụ trách không gian làm việc, phiên và điều phối nhiều Agent, các yêu cầu suy luận do CLI bên dưới phát ra. Tài liệu chính thức nêu rõ Orca không bao gồm và không bán lại quyền truy cập mô hình, vì vậy:
+
+| Mô hình bạn muốn dùng trong Orca | Nơi thực sự cần cấu hình |
+| - | - |
+| Mô hình Claude | Cấu hình của Claude Code trên máy (Orca sẽ tự động đọc `~/.claude`) |
+| Mô hình GPT | `~/.codex/config.toml` của Codex trên máy |
+| CLI Agent khác | Cấu hình nhà cung cấp của chính CLI đó |
+
+## 2. Cài đặt Orca
+
+Tải gói cài đặt cho nền tảng tương ứng từ [orca.dev/download](https://orca.dev/download), hoặc:
+
+```bash
+brew install --cask stablyai/orca/orca
+```
+
+## 3. Cấu hình CLI bên dưới
+
+### Claude Code (Orca sẽ tự động tái sử dụng)
+
+Hoàn tất cấu hình theo [hướng dẫn tích hợp Claude Code](/vi/start). Phần cốt lõi là `env` trong `~/.claude/settings.json`:
+
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://api.fishxcode.com",
+    "ANTHROPIC_AUTH_TOKEN": "sk-你的FishXCode-Token"
+  }
+}
+```
+
+Sau khi lưu, trước tiên xác minh Claude Code trò chuyện bình thường trong terminal thường, rồi quay lại Orca.
+
+### Codex
+
+Theo [hướng dẫn tích hợp Codex](/vi/codex), mở `~/.codex/config.toml`, trỏ `model_provider` tới FishXCode, điền mô hình là `gpt-6.2-sol`.
+
+## 4. Khởi động Agent trong Orca
+
+1. Mở Orca, chọn không gian làm việc chứa CLI bên dưới.
+2. Khi tạo phiên mới, chọn Claude Code hoặc Codex Agent.
+3. Gửi lời nhắc thử nghiệm:
+
+   ```text
+   Chỉ trả lời: Orca đã tích hợp FishXCode
+   ```
+
+Yêu cầu do CLI bên dưới phát ra, mức sử dụng của FishXCode có thể đối chiếu theo Key trong **Nhật ký sử dụng** của bảng điều khiển.
+
+## 5. Chuyển về cấu hình chính thức
+
+Xóa hoặc khôi phục `ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN` trong `~/.claude/settings.json`, đồng thời khôi phục cấu hình Codex; Orca không cần chuyển đổi riêng.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Không tìm thấy API Key trong cài đặt Orca | Orca không kết nối trực tiếp mô hình, cấu hình nên đặt ở CLI bên dưới |
+| Báo 401 trong Orca | Cấu hình của CLI bên dưới chưa có hiệu lực; trước tiên chạy CLI đó trong terminal thường để xác minh |
+| Sửa cấu hình nhưng Orca vẫn dùng giá trị cũ | Thoát Orca và phiên CLI bên dưới rồi mở lại, để nó đọc lại cấu hình |
+| 403 / mô hình không khả dụng | Nhóm của Key mà CLI bên dưới dùng không bao gồm mô hình đó |
+| Nhiều Agent dùng chung một Key | Có thể dùng cấu hình CLI khác nhau cho các không gian làm việc khác nhau trong Orca, nhưng quyền của Key vẫn do nhóm FishXCode quyết định |
+
+Tham khảo chính thức: [Các Agent được Orca hỗ trợ](https://orca.dev/docs/agents/supported), [Tài liệu Orca](https://orca.dev/docs/).

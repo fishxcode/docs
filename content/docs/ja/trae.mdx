@@ -1,12 +1,81 @@
 ---
-title: Trae で FishXCode を使う
-navTitle: Trae
-description: Trae で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+title: TRAE で FishXCode を使用する
+navTitle: TRAE
+description: TRAE IDE にカスタムモデルを追加し、FishXCode の Base URL または完全なリクエストアドレスを入力して、Chat Completions と Anthropic Messages を利用する方法を説明します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **TRAE IDE**（確認済みバージョン 3.6.13、日付 2026-11-30）を対象としています。TRAE のカスタムモデルは **OpenAI Chat Completions** と **Anthropic Messages** の 2 種類の API 形式をサポートしますが、OpenAI Responses のオプションはありません。
+</Callout>
 
-<ClientGuide name="Trae" icon="/img/clients/trae.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、先に [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 1. FishXCode の Key を準備する
 
-Trae は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API Key](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは OpenAI Chat Completions + `gpt-6.2-sol` を例にし、グループは Codex 系（`codex-plus`、`codex-team` など）を選択します。
+3. Claude モデルを使う場合は `claude` または `claudemax` グループの Key に切り替え、Anthropic Messages を選択します。
+
+| モデル | 必要なグループ | API 形式 |
+| - | - | - |
+| `gpt-6.2-sol` | Codex 系 | OpenAI Chat Completions |
+| `claude-fable-5-2` | `claude` または `claudemax` | Anthropic Messages |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | OpenAI Chat Completions |
+
+## 2. TRAE IDE をインストールする
+
+[trae.ai/download](https://www.trae.ai/download) からお使いのプラットフォーム向けのインストーラーをダウンロードしてインストールします。
+
+## 3. カスタムモデルを追加する
+
+1. **Settings → Models** を開きます。
+2. **Add Model → Custom Model** をクリックします。
+3. 以下の表のとおり入力します。
+
+| 設定項目 | 入力値 |
+| - | - |
+| API Format | `OpenAI Chat Completions`（Claude モデルは `Anthropic Messages` を選択） |
+| Custom Request URL | `https://api.fishxcode.com/v1`（Anthropic は `https://api.fishxcode.com`） |
+| Model ID | `gpt-6.2-sol`（または実際の Claude モデル ID） |
+| API Key | あなたの FishXCode Key |
+
+4. 保存後、モデルセレクターでこのモデルを選択します。
+
+<Callout type="idea" title="Full URL スイッチの使い方">
+  TRAE には **Full URL** スイッチがあります。
+  - オフ（推奨）：Base URL を入力すると、TRAE が `/chat/completions` または `/v1/messages` を自動で結合します。
+  - オン：完全なリクエストアドレスを入力します。たとえば OpenAI は `https://api.fishxcode.com/v1/chat/completions`、Anthropic は `https://api.fishxcode.com/v1/messages` です。
+  どちらか一方の書き方だけを使い、混在させないでください。
+</Callout>
+
+<Callout type="warn" title="TRAE には Responses API のオプションがありません">
+  あるモデルが OpenAI Responses でしか呼び出せない場合、TRAE では使用できません。FishXCode の `gpt-6.2-sol` は Chat Completions にも対応しているため、本ページでは Chat Completions 形式を使用します。
+</Callout>
+
+## 4. 起動して確認する
+
+1. TRAE で新しいセッションを作成し、FishXCode のモデルを選択します。
+2. テスト用のプロンプトを送信します。
+
+   ```text
+   「TRAE は FishXCode に接続済み」とだけ返してください
+   ```
+
+3. 続いて TRAE にプロジェクトのファイルを読み取らせ、ツール呼び出しが正常か確認します。
+
+## 5. 公式設定に戻す
+
+1. **Settings → Models** を開き、FishXCode のカスタムモデルを削除します。
+2. モデルセレクターで TRAE 公式モデルに戻します。
+
+## 6. よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| リクエストが 401 になる | Key が誤っている、または別のモデル設定に入力しています |
+| リクエストが 404 になる | Base URL と API Format が一致していません。`/chat/completions` が重複して結合されていないか確認してください |
+| 403 / モデルが利用不可 | Key のグループにそのモデルが含まれていません。`gpt-6.2-sol` には Codex 系グループが必要です |
+| モデルが Responses でしか呼び出せない | TRAE にはそのオプションがありません。Chat Completions が使えるモデルに切り替えてください |
+| ツール呼び出しが失敗する | モデル ID と Key の権限を確認し、必要に応じて `gpt-6.2-sol` に切り替えて再試行してください |
+
+公式リファレンス：[TRAE：Models](https://docs.trae.ai/ide/models)、[TRAE ダウンロード](https://www.trae.ai/download)。

@@ -1,12 +1,81 @@
 ---
-title: Sử dụng FishXCode với Trae
-navTitle: Trae
-description: Tìm hiểu cách cấu hình FishXCode trong Trae và gọi các mô hình có sẵn qua API tương thích OpenAI.
+title: Tích hợp FishXCode trong TRAE
+navTitle: TRAE
+description: Thêm mô hình tùy chỉnh trong TRAE IDE, điền Base URL hoặc địa chỉ yêu cầu đầy đủ của FishXCode, hỗ trợ Chat Completions và Anthropic Messages.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **TRAE IDE** (phiên bản đã xác minh 3.6.13, ngày 2026-11-30). Mô hình tùy chỉnh của TRAE hỗ trợ hai định dạng API **OpenAI Chat Completions** và **Anthropic Messages**, nhưng không cung cấp tùy chọn OpenAI Responses.
+</Callout>
 
-<ClientGuide name="Trae" icon="/img/clients/trae.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key của nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị Key FishXCode
 
-Trae kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy OpenAI Chat Completions + `gpt-6.2-sol` làm ví dụ, chọn nhóm hệ Codex (như `codex-plus`, `codex-team`).
+3. Khi dùng mô hình Claude, hãy đổi sang Key của nhóm `claude` hoặc `claudemax` và chọn Anthropic Messages.
+
+| Mô hình | Nhóm yêu cầu | Định dạng API |
+| - | - | - |
+| `gpt-6.2-sol` | Hệ Codex | OpenAI Chat Completions |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | Anthropic Messages |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | OpenAI Chat Completions |
+
+## 2. Cài đặt TRAE IDE
+
+Tải gói cài đặt cho nền tảng tương ứng từ [trae.ai/download](https://www.trae.ai/download) và cài đặt.
+
+## 3. Thêm mô hình tùy chỉnh
+
+1. Mở **Settings → Models**.
+2. Nhấp **Add Model → Custom Model**.
+3. Điền theo bảng dưới đây:
+
+| Mục cấu hình | Giá trị điền |
+| - | - |
+| API Format | `OpenAI Chat Completions` (mô hình Claude chọn `Anthropic Messages`) |
+| Custom Request URL | `https://api.fishxcode.com/v1` (Anthropic điền `https://api.fishxcode.com`) |
+| Model ID | `gpt-6.2-sol` (hoặc ID mô hình Claude thực tế) |
+| API Key | Key FishXCode của bạn |
+
+4. Sau khi lưu, chọn mô hình đó trong bộ chọn mô hình.
+
+<Callout type="idea" title="Cách dùng công tắc Full URL">
+  TRAE cung cấp công tắc **Full URL**:
+  - Tắt (khuyên dùng): điền Base URL, TRAE tự động nối `/chat/completions` hoặc `/v1/messages`.
+  - Bật: điền địa chỉ yêu cầu đầy đủ, ví dụ OpenAI điền `https://api.fishxcode.com/v1/chat/completions`, Anthropic điền `https://api.fishxcode.com/v1/messages`.
+  Chỉ chọn một trong hai cách, không trộn lẫn.
+</Callout>
+
+<Callout type="warn" title="TRAE không có tùy chọn Responses API">
+  Nếu một mô hình chỉ có thể gọi qua OpenAI Responses, TRAE không thể sử dụng. `gpt-6.2-sol` của FishXCode đồng thời hỗ trợ Chat Completions, vì vậy trang này dùng định dạng Chat Completions.
+</Callout>
+
+## 4. Khởi động và xác minh
+
+1. Tạo phiên mới trong TRAE, chọn mô hình FishXCode.
+2. Gửi lời nhắc thử nghiệm:
+
+   ```text
+   Chỉ trả lời: TRAE đã tích hợp FishXCode
+   ```
+
+3. Sau đó để TRAE đọc một tệp dự án, xác nhận gọi công cụ hoạt động bình thường.
+
+## 5. Chuyển về cấu hình chính thức
+
+1. Vào **Settings → Models**, xóa mô hình tùy chỉnh FishXCode.
+2. Chuyển về mô hình chính thức của TRAE trong bộ chọn mô hình.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Yêu cầu 401 | Key sai, hoặc điền nhầm vào cấu hình mô hình khác |
+| Yêu cầu 404 | Base URL không khớp API Format; kiểm tra xem có bị nối lặp `/chat/completions` không |
+| 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình đó. `gpt-6.2-sol` cần nhóm hệ Codex |
+| Mô hình chỉ gọi được qua Responses | TRAE không có tùy chọn đó, hãy đổi sang mô hình dùng được Chat Completions |
+| Gọi công cụ thất bại | Kiểm tra ID mô hình và quyền của Key, nếu cần hãy đổi sang `gpt-6.2-sol` và thử lại |
+
+Tham khảo chính thức: [TRAE: Models](https://docs.trae.ai/ide/models), [Tải TRAE](https://www.trae.ai/download).

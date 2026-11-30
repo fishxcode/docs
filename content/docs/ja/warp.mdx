@@ -1,12 +1,76 @@
 ---
 title: Warp で FishXCode を使う
 navTitle: Warp
-description: Warp で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Warp の Custom Inference Endpoint に FishXCode の OpenAI 互換アドレスとモデル ID を入力し、Agent が FishXCode 経由で推論できるようにします。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Warp ターミナル内の Agent** を対象としています（ドキュメント更新日 2026-11-27、個別のクライアントバージョン番号はありません）。Warp の **Custom inference endpoint** は **OpenAI Chat Completions API** のみに対応しており、FishXCode の `/v1` エンドポイントをそのまま接続できます。確認日時点で、Warp は Anthropic のカスタムエンドポイントをまだ提供していません。
+</Callout>
 
-<ClientGuide name="Warp" icon="/img/clients/warp.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 一、FishXCode Key の準備
 
-Warp は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは `gpt-6.2-sol` を使用し、グループは Codex 系（`codex-plus`、`codex-team` など）を選択します。
+
+| モデル | 必要なグループ |
+| - | - |
+| `gpt-6.2-sol` | Codex 系（`codex-plus`、`codex-team` など） |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` |
+| `grok-4.7` | `grok` |
+
+<Callout type="warn" title="Warp は現在 OpenAI Chat Completions のみ対応">
+  Warp のカスタムエンドポイントは `POST /v1/chat/completions` の実装を要求します。Claude モデルを使う場合は、FishXCode の OpenAI 互換エンドポイントに Claude のモデル ID を入力してください。Anthropic Messages として設定しないでください。Warp は Anthropic のカスタムエンドポイントをまだ公開していません。
+</Callout>
+
+## 二、カスタム推論エンドポイントの追加
+
+1. Warp の **Settings** を開きます。
+2. **inference endpoint** を検索し、**Custom inference endpoint** の設定に入ります。
+3. 追加をクリックし、次の表に従って入力します：
+
+| 設定項目 | 入力値 |
+| - | - |
+| Endpoint URL | `https://api.fishxcode.com/v1` |
+| Credentials | API Key を選び、あなたの FishXCode Key を入力 |
+| Model ID | `gpt-6.2-sol` |
+
+4. 保存すると、カスタムモデルがモデルセレクターに表示されます。
+
+<Callout type="idea" title="リクエストは Warp のサーバーから送信される">
+  Warp は自身のサーバーから設定されたエンドポイントにアクセスするため、Endpoint URL はインターネットから到達可能な HTTPS アドレスである必要があります。FishXCode はインターネット経由でアクセスできるサービスなので、追加で公開する必要はありません。逆に、`localhost`、社内 IP、VPN 内でのみ到達可能なアドレスは拒否されます。
+</Callout>
+
+## 三、起動と検証
+
+1. Warp で新しい Agent セッションを作成します。
+2. モデルセレクターで `gpt-6.2-sol` を選択します。
+3. テストプロンプトを送信します：
+
+   ```text
+   「Warp は FishXCode に接続済み」とだけ返信してください
+   ```
+
+4. 続けて Agent にカレントディレクトリのファイルを読み取らせ、ツール呼び出しが正常に機能することを確認します。
+
+カスタムエンドポイントのモデルを選択すると、Warp は標準の推論枠を消費せず、FishXCode のグループ倍率に従って直接課金されます。
+
+## 四、公式設定に戻す
+
+1. **Settings → inference endpoint** に入り、FishXCode エンドポイントを削除します。
+2. モデルセレクターで Warp 標準のモデルを選び直します。
+
+## 五、よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| エンドポイント保存時に URL が利用不可と表示される | エンドポイントはインターネットから到達可能な HTTPS である必要があります。`https://api.fishxcode.com/v1` を入力しているか確認してください |
+| 401 / Unauthorized | Key が誤っているか、削除されています。コピーし直してから保存してください |
+| 404 | Endpoint URL のパスが不足または過剰です。Warp が自動的に `/chat/completions` を追加するため、ここでは `/v1` まで入力します |
+| モデルがセレクターに表示されない | 一部のバージョンではモデル ID の手動入力が必要です。`gpt-6.2-sol` の綴りが正しく、Key のグループにそのモデルが含まれているか確認してください |
+| 403 / モデル利用不可 | Key のグループとモデルが一致していません。`gpt-6.2-sol` には Codex 系グループが必要です |
+| 組織内で個人エンドポイントを追加できない | 個人エンドポイントは個人および 10 人以下の組織向けです。それより大きな組織では Business または Enterprise プランが必要か、管理者がチームエンドポイントを設定する必要があります |
+
+公式リファレンス：[Warp：Custom inference endpoint](https://docs.warp.dev/agents/inference/custom-inference-endpoint)。

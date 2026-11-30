@@ -1,15 +1,47 @@
 ---
-title: Qwen et Qwen Code
+title: Différence entre Qwen et Qwen Code
 navTitle: Qwen
-description: Le site et les applications de chat Qwen n’acceptent pas les endpoints personnalisés. Utilisez Qwen Code pour connecter FishXCode.
+description: Le chat Qwen ne prend pas en charge les adresses d'API personnalisées ; pour connecter FishXCode, utilisez Qwen Code.
 ---
 
-Qwen Code prend en charge les endpoints compatibles OpenAI, Anthropic et Gemini. Le site et les applications Qwen utilisent le compte Alibaba Cloud et ne proposent pas de champs Base URL ou API key génériques.
-
-## Utiliser Qwen Code
-
-Créez ~/.qwen/settings.json avec modelProviders, choisissez le protocole via security.auth.selectedType et définissez l’identifiant du modèle. Pour gpt-6.2-sol, utilisez une clé de la famille Codex et https://api.fishxcode.com/v1. Consultez le guide Qwen Code complet.
-
-<Callout type="warn" title="注意">
-  Le groupe de la clé doit correspondre au modèle. Claude utilise claude ou claudemax, Gemini utilise gemini et GLM/DeepSeek utilise china.
+<Callout type="warn" title="Le chat Qwen ne peut pas se connecter à FishXCode">
+  La version web, l'application de bureau de chat et l'application mobile de Qwen reposent sur le système de comptes Alibaba Cloud et **n'offrent aucun** point d'entrée générique Base URL / API Key personnalisé : il est impossible de diriger les requêtes vers `https://api.fishxcode.com`.
 </Callout>
+
+## Quelle page consulter
+
+| Produit que vous utilisez | Connexion possible ? | Tutoriel correspondant |
+| - | - | - |
+| Qwen Code (commande terminal `qwen`) | Oui, endpoints compatibles OpenAI / Anthropic / Gemini pris en charge | [Utiliser FishXCode avec Qwen Code](/fr/qwencode) |
+| Qwen Code Companion (extension VS Code) | Oui, réutilise `~/.qwen/settings.json` de Qwen Code | [Utiliser FishXCode avec Qwen Code](/fr/qwencode) |
+| Qwen web / application | Endpoint personnalisé non pris en charge | Aucun |
+
+## Configuration minimale de Qwen Code
+
+```json
+{
+  "modelProviders": {
+    "openai": [
+      {
+        "id": "gpt-6.2-sol",
+        "name": "FishXCode GPT-6.2 Sol",
+        "baseUrl": "https://api.fishxcode.com/v1",
+        "envKey": "FISHXCODE_API_KEY"
+      }
+    ]
+  },
+  "env": {
+    "FISHXCODE_API_KEY": "sk-你的FishXCode-Token"
+  },
+  "security": {
+    "auth": {
+      "selectedType": "openai"
+    }
+  },
+  "model": {
+    "name": "gpt-6.2-sol"
+  }
+}
+```
+
+Après avoir écrit ce contenu dans `~/.qwen/settings.json`, lancez `qwen`, confirmez le modèle avec `/model`, puis envoyez une invite de test. Les étapes complètes, les exigences de groupe et le dépannage figurent dans le [tutoriel Qwen Code](/fr/qwencode).

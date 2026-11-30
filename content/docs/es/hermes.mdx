@@ -1,6 +1,7 @@
 ---
 title: Usar FishXCode con Hermes
 navTitle: Hermes
+description: Conecta FishXCode a Hermes Agent mediante un Custom endpoint compatible con OpenAI, con configuración interactiva o manual.
 ---
 
 <Callout type="info" title="Introducción del proyecto">
@@ -23,7 +24,7 @@ navTitle: Hermes
 <Callout type="info" title="Requisitos del entorno">
   - macOS / Linux / WSL2
   - Es posible instalarlo en Windows con PowerShell, pero WSL2 sigue siendo la opción recomendada
-  - El instalador gestiona automáticamente Python, Node.js, ripgrep y ffmpeg
+  - El instalador gestiona automáticamente dependencias como Python, Node.js, ripgrep y ffmpeg, sin necesidad de instalarlas previamente
 </Callout>
 
 ### Recomendado: instalar Web3Hermes
@@ -46,6 +47,10 @@ El servicio se inicia por defecto en `http://127.0.0.1:8787`.
 
 ### Instalar Hermes Agent CLI
 
+```bash tab="Espejo para China continental (recomendado)"
+curl -fsSL https://res1.hermesagent.org.cn/install.sh | bash
+```
+
 ```bash tab="Instalador oficial"
 curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash
 ```
@@ -67,6 +72,10 @@ source ~/.bashrc
 ```
 
 Si usas Windows PowerShell, solo tienes que cerrar y volver a abrir la terminal.
+
+<Callout type="idea" title="Consejo">
+  Si instalas desde una red de China continental, usa preferentemente el espejo que ofrece `https://hermesagent.org.cn`; la tasa de éxito suele ser mayor.
+</Callout>
 
 ## Configurar FishXCode
 
@@ -103,7 +112,7 @@ Completa los campos así:
 Después de completar la configuración, Hermes guardará el modelo, el proveedor y el endpoint en `~/.hermes/config.yaml`.
 
 <Callout type="warn" title="Importante">
-  Hermes requiere un modelo con al menos `64K` de contexto para flujos reales de agente con múltiples pasos. En endpoints personalizados, elige un modelo y una ventana de contexto que cumplan ese requisito.
+  Hermes exige un contexto mínimo para que el modelo funcione. Con endpoints personalizados, elige preferentemente un modelo con una ventana de contexto no inferior a `64K`; de lo contrario, las llamadas a herramientas de varios pasos y las tareas de contexto largo pueden rechazarse directamente o comportarse de forma anómala.
 </Callout>
 
 ### Opción 2: Editar el archivo de configuración manualmente
@@ -119,7 +128,7 @@ touch ~/.hermes/.env
 Luego guarda tu token en `~/.hermes/.env`:
 
 ```bash
-OPENAI_API_KEY=sk-your-fishxcode-token
+OPENAI_API_KEY=sk-your-fishxcode-key
 ```
 
 Después escribe esto en `~/.hermes/config.yaml`:

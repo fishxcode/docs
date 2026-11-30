@@ -1,50 +1,163 @@
 ---
-title: Использование FishXCode в Qwen Code
+title: Подключение FishXCode в Qwen Code
 navTitle: Qwen Code
+description: Настройте modelProviders в ~/.qwen/settings.json и направьте Qwen Code на OpenAI-совместимый интерфейс FishXCode.
 ---
 
-## Установка Qwen Code
+Qwen Code объявляет модели через `modelProviders` в `~/.qwen/settings.json` и задаёт протокол, используемый при запуске, через `security.auth.selectedType`. В некоторых версиях одни только переменные окружения не переключают способ аутентификации, поэтому рекомендуется сразу использовать конфигурацию в одном файле, приведённую ниже.
 
-```bash tab="pnpm"
-pnpm install -g @qwen-code/qwen-code
+## 1. Подготовка ключа FishXCode
+
+1. Завершите [регистрацию аккаунта и пополнение](/ru/account).
+2. Создайте ключ на странице [API-ключи](https://fishxcode.com/keys).
+3. В этом руководстве используется `gpt-6.2-sol`, поэтому выберите группу **семейства Codex** (например, `codex-plus`, `codex-team`).
+
+<Callout type="warn" title="Модель и группа должны совпадать">
+  `gpt-6.2-sol` доступна только в группах семейства Codex; моделям Claude нужны `claude` / `claudemax`, Gemini — `gemini`, GLM / DeepSeek — `china`. Подробнее в разделе [Правила тарификации и группы](/ru/billing-groups).
+</Callout>
+
+## 2. Установка Qwen Code
+
+```bash tab="macOS / Linux (рекомендуется)"
+curl -fsSL https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.sh | bash
 ```
 
-```bash tab="npm"
+```powershell tab="Windows PowerShell (рекомендуется)"
+irm https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.ps1 | iex
+```
+
+```bash tab="npm (запасной вариант, требуется Node.js 22+)"
 npm install -g @qwen-code/qwen-code
 ```
 
-```bash tab="yarn"
-yarn global add @qwen-code/qwen-code
+После установки перезапустите терминал и проверьте:
+
+```bash
+qwen --version
 ```
 
-```bash tab="bunx"
-bunx --global @qwen-code/qwen-code
-```
+## 3. Настройка поставщика моделей
 
-## Настройка Qwen Code
-
-Создайте или измените `~/.qwen/settings.json`, указав `modelProviders.openai`, `security.auth.selectedType: "openai"` и `model.name: "gpt-6.2-sol"`. Используйте `https://api.fishxcode.com/v1` и ключ семейства Codex.
+Создайте или отредактируйте `~/.qwen/settings.json` (если в файле уже есть другие настройки, добавьте только перечисленные поля):
 
 ```json
 {
   "modelProviders": {
-    "openai": [{
-      "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-6.2 Sol",
-      "baseUrl": "https://api.fishxcode.com/v1",
-      "envKey": "FISHXCODE_API_KEY"
-    }]
+    "openai": [
+      {
+        "id": "gpt-6.2-sol",
+        "name": "FishXCode GPT-6.2 Sol",
+        "baseUrl": "https://api.fishxcode.com/v1",
+        "description": "FishXCode, группа Codex",
+        "envKey": "FISHXCODE_API_KEY"
+      }
+    ]
   },
   "env": {
-    "FISHXCODE_API_KEY": "sk-xxx"
+    "FISHXCODE_API_KEY": "sk-your-fishxcode-key"
   },
-  "security": { "auth": { "selectedType": "openai" } },
-  "model": { "name": "gpt-6.2-sol" }
+  "security": {
+    "auth": {
+      "selectedType": "openai"
+    }
+  },
+  "model": {
+    "name": "gpt-6.2-sol"
+  }
 }
 ```
 
-## Быстрый запуск
+Назначение полей:
+
+| Поле | Описание |
+| - | - |
+| `modelProviders.openai` | Объявляет OpenAI-совместимую модель; имя ключа `openai` обозначает тип протокола |
+| `id` | Реальный ID модели, отправляемый в FishXCode; должен совпадать с [поддерживаемыми моделями](/ru/models) |
+| `baseUrl` | OpenAI-совместимый адрес FishXCode, должен содержать `/v1` |
+| `envKey` | Имя переменной окружения с ключом; соответствует полю `env` ниже |
+| `security.auth.selectedType` | Протокол, используемый при запуске; без этого пункта откроется интерактивный `/auth` |
+| `model.name` | Модель по умолчанию при запуске; должна совпадать с одним из `id` |
+
+<Callout type="idea" title="Где безопаснее хранить ключ">
+  Поле `env` в `settings.json` хранится в открытом виде и подходит для быстрой локальной проверки. Для постоянного использования лучше положить ключ в `~/.qwen/.env` (этот источник имеет приоритет над `settings.json`) или выполнить в shell `export FISHXCODE_API_KEY` (наивысший приоритет), а из `env` в конфигурации удалить соответствующую пару ключ-значение.
+</Callout>
+
+## 4. Запуск и проверка
 
 ```bash
+cd my-project
 qwen
 ```
+
+После входа сначала проверьте способ аутентификации и модель:
+
+```text
+/auth
+/model
+```
+
+Вы должны увидеть `gpt-6.2-sol` в протоколе `openai`. Можно также сразу проверить текущее состояние:
+
+```text
+/doctor
+```
+
+Затем отправьте:
+
+```text
+Ответь только: Qwen Code подключён к FishXCode
+```
+
+## 5. Необязательно: подключение Claude или Gemini
+
+Qwen Code поддерживает несколько протоколов, но разные модели относятся к разным группам FishXCode, поэтому для каждой нужен отдельный ключ:
+
+```json
+{
+  "modelProviders": {
+    "anthropic": [
+      {
+        "id": "claude-fable-5-2",
+        "name": "FishXCode Claude Fable 5.2",
+        "baseUrl": "https://api.fishxcode.com",
+        "envKey": "FISHXCODE_CLAUDE_KEY"
+      }
+    ],
+    "gemini": [
+      {
+        "id": "gemini-3.6-flash",
+        "name": "FishXCode Gemini 3.6 Flash",
+        "baseUrl": "https://api.fishxcode.com",
+        "envKey": "FISHXCODE_GEMINI_KEY"
+      }
+    ]
+  },
+  "env": {
+    "FISHXCODE_CLAUDE_KEY": "sk-your-claude-group-key",
+    "FISHXCODE_GEMINI_KEY": "sk-your-gemini-group-key"
+  },
+  "security": {
+    "auth": {
+      "selectedType": "openai"
+    }
+  },
+  "model": {
+    "name": "gpt-6.2-sol"
+  }
+}
+```
+
+После настройки нескольких протоколов переключайтесь между их группами через `/model`; если после переключения появляется ошибка «модель недоступна», в первую очередь проверьте группу соответствующего ключа.
+
+## 6. Частые вопросы
+
+| Симптом | Причина и решение |
+| - | - |
+| При запуске по-прежнему предлагается выбрать способ входа | `security.auth.selectedType` не задан или его значение не `openai` |
+| В `/model` не видно настроенной модели | Ошибка в структуре `modelProviders` или `id` не совпадает с `model.name` |
+| Сообщение «модель не существует» / 403 | Группа ключа не содержит эту модель; для `gpt-6.2-sol` нужна группа семейства Codex |
+| Ответ 401 | Переменная, на которую указывает `envKey`, не задана, или ключ недействителен |
+| Изменения конфигурации не применяются | Убедитесь, что изменён именно `~/.qwen/settings.json`; конфигурация проекта и пользовательская конфигурация при слиянии могут конфликтовать |
+| Одновременно заданы переменная shell и `env` | Приоритет у shell, фактически используется значение из shell |
+
+Официальные материалы: [Qwen Code: аутентификация](https://qwenlm.github.io/qwen-code-docs/zh/users/configuration/auth/), [Обзор Qwen Code](https://qwenlm.github.io/qwen-code-docs/zh/users/overview/).

@@ -1,12 +1,157 @@
 ---
 title: Utiliser FishXCode avec Kilo CLI
 navTitle: Kilo CLI
-description: Découvrez comment configurer FishXCode dans Kilo CLI et appeler les modèles disponibles via l'API compatible OpenAI.
+description: Déclarez un fournisseur personnalisé dans ~/.config/kilo/kilo.jsonc et appelez FishXCode avec les adaptateurs AI SDK.
 ---
 
+<Callout type="info" title="Périmètre">
+  Cette page s'applique à **Kilo Code CLI 1.0 et versions ultérieures** (`npm install -g @kilocode/cli`, version vérifiée 7.8.40, date 2026-11-30). La configuration de Kilo CLI est issue de la même base qu'OpenCode : elle se connecte à des endpoints personnalisés via le nœud `provider` et prend en charge les adaptateurs `@ai-sdk/anthropic`, `@ai-sdk/openai-compatible`, etc. Pour l'extension IDE, voir [Kilo Code](/fr/kilo).
+</Callout>
 
-<ClientGuide name="Kilo CLI" icon="/img/clients/kilocode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Première utilisation ? Commencez par [l'inscription du compte et la recharge](/fr/account), puis créez dans la console une clé API du groupe correspondant.
 
-## Notes sur la plateforme
+## 1. Préparer une clé FishXCode
 
-Kilo CLI se connecte via le protocole compatible OpenAI. Si le client propose des champs personnalisés Base URL / API Key, renseignez-les avec les informations ci-dessus ; s'il ne prend en charge que les points de terminaison compatibles OpenAI, vérifiez que l'URL contient `/v1`.
+1. Ouvrez la page [Clés API](https://fishxcode.com/keys) pour créer une clé.
+2. Cette page utilise comme exemple le protocole Anthropic avec `claude-fable-5-2`, et le groupe `claude` ou `claudemax`.
+3. Pour un modèle GPT, utilisez une clé d'un groupe de la famille Codex et remplacez `npm` par l'adaptateur OpenAI.
+
+| Modèle | Groupe requis | Adaptateur `npm` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` ou `claudemax` | `@ai-sdk/anthropic` |
+| `claude-opus-5-5` | `claudemax` | `@ai-sdk/anthropic` |
+| `gpt-6.2-sol` | Famille Codex | `@ai-sdk/openai-compatible` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `@ai-sdk/openai-compatible` |
+
+## 2. Installer Kilo CLI
+
+```bash
+npm install -g @kilocode/cli
+```
+
+Vérifiez après l'installation :
+
+```bash
+kilo --version
+```
+
+## 3. Configurer le provider
+
+Kilo CLI lit les fichiers de configuration suivants (le projet est prioritaire) :
+
+1. Global : `~/.config/kilo/kilo.jsonc` (le répertoire de configuration peut différer sous Windows)
+2. Projet : `./kilo.jsonc` ou `./.kilo/kilo.jsonc`
+
+Modifiez le fichier de configuration global pour ajouter le fournisseur FishXCode et le modèle par défaut :
+
+```jsonc tab="Protocole Anthropic"
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "model": "fishxcode/claude-fable-5-2",
+  "provider": {
+    "fishxcode": {
+      "npm": "@ai-sdk/anthropic",
+      "name": "FishXCode",
+      "options": {
+        "baseURL": "https://api.fishxcode.com/v1",
+        "apiKey": "{env:FISHXCODE_API_KEY}"
+      },
+      "models": {
+        "claude-fable-5-2": {
+          "name": "Claude Fable 5.2",
+          "limit": {
+            "context": 200000,
+            "output": 32000
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+```jsonc tab="Protocole OpenAI"
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "model": "fishxcode-openai/gpt-6.2-sol",
+  "provider": {
+    "fishxcode-openai": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "FishXCode OpenAI",
+      "options": {
+        "baseURL": "https://api.fishxcode.com/v1",
+        "apiKey": "{env:FISHXCODE_API_KEY}"
+      },
+      "models": {
+        "gpt-6.2-sol": {
+          "name": "GPT-6.2 Sol",
+          "limit": {
+            "context": 128000,
+            "output": 32000
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Définissez la variable d'environnement de la clé :
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-your-fishxcode-key"
+```
+
+```powershell tab="Windows PowerShell (écriture permanente, rouvrez le terminal)"
+setx FISHXCODE_API_KEY "sk-your-fishxcode-key"
+```
+
+<Callout type="warn" title="La baseURL doit inclure /v1">
+  Que vous utilisiez l'adaptateur Anthropic ou OpenAI, renseignez `https://api.fishxcode.com/v1` dans `baseURL`. L'AI SDK ajoutera ensuite `/messages` ou `/chat/completions`.
+</Callout>
+
+<Callout type="warn" title="Configuration de projet et expansion des variables">
+  Dans un `kilo.jsonc` de projet, la prise en charge de `{env:...}` diffère de la configuration globale. Si la variable n'est pas prise en compte depuis le répertoire du projet, utilisez la configuration globale ou écrivez temporairement la clé en clair (sans la committer dans Git).
+</Callout>
+
+## 4. Lancer et vérifier
+
+Listez d'abord les modèles :
+
+```bash
+kilo models fishxcode
+```
+
+Une fois `claude-fable-5-2` visible, lancez Kilo :
+
+```bash
+cd my-project
+kilo
+```
+
+Dans la TUI, sélectionnez le modèle avec `/models`, ou utilisez directement le `model` par défaut de la configuration. Envoyez une invite de test :
+
+```text
+Réponds uniquement : Kilo CLI est connecté à FishXCode
+```
+
+Vous pouvez aussi passer par `/connect` pour une configuration interactive du fournisseur, mais un adaptateur `npm` personnalisé doit toujours être déclaré dans `kilo.jsonc`.
+
+## 5. Revenir à la configuration officielle
+
+1. Supprimez le nœud `provider.fishxcode` de `kilo.jsonc` et rétablissez un modèle officiel dans `model`.
+2. Supprimez la variable d'environnement `FISHXCODE_API_KEY`.
+3. Redémarrez `kilo`.
+
+## 6. Questions fréquentes
+
+| Symptôme | Cause et traitement |
+| - | - |
+| `kilo models fishxcode` ne renvoie rien | Erreur de syntaxe dans `kilo.jsonc` (JSONC autorise les commentaires, mais les accolades doivent être équilibrées), ou nom d'adaptateur `npm` mal orthographié |
+| 401 | `FISHXCODE_API_KEY` n'est pas active ; vérifiez d'abord avec `echo $FISHXCODE_API_KEY` dans le terminal courant |
+| 404 | `/v1` manquant dans `baseURL`, ou `npm` incompatible avec le protocole |
+| Modèle indisponible / 403 | Le groupe de la clé ne contient pas ce modèle. Créez des clés distinctes pour les groupes Claude et GPT |
+| Erreur d'appel d'outils | Ajoutez la capacité `tool_call` dans `models.<id>` ou ajustez `limit` ; certains modèles ne déclarent pas d'outils par défaut |
+| Fichier de configuration introuvable sous Windows | Utilisez `kilo config` ou `kilo --version` pour afficher le chemin réel de la configuration |
+
+Références officielles : [Kilo CLI](https://kilocode.ai/docs/code-with-ai/platforms/cli), [Kilo : OpenAI Compatible Providers](https://kilocode.ai/docs/ai-providers/openai-compatible).

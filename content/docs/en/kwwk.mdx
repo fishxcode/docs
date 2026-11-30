@@ -1,12 +1,91 @@
 ---
 title: Using FishXCode with kwwk
 navTitle: kwwk
-description: Learn how to configure FishXCode in kwwk and call available models through the OpenAI-compatible API.
+description: Choose an OpenAI-compatible endpoint in kwwk's /login and enter FishXCode's root address, key, and default model.
 ---
 
+<Callout type="info" title="Scope">
+  This page applies to the **kwwk CLI** (version verified: 0.1.141, dated 2026-11-30; macOS 14 or later only). kwwk's `/login` offers both an OpenAI-compatible endpoint and an Anthropic API key method, and FishXCode works with either.
+</Callout>
 
-<ClientGuide name="kwwk" icon="/img/clients/kwwk.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> First time using FishXCode? Complete [account setup and top-up](/en/account) first, then create an API key for the matching group in the console.
 
-## Platform Notes
+## 1. Prepare a FishXCode Key
 
-kwwk connects using the OpenAI-compatible protocol. If the client provides custom Base URL / API Key fields, fill them in with the details above; if it only supports OpenAI-compatible endpoints, make sure the URL includes `/v1`.
+1. Open the [API Keys](https://fishxcode.com/keys) page and create a key.
+2. This page recommends the OpenAI-compatible method with `gpt-6.2-sol`, so choose a Codex-family group (such as `codex-plus`, `codex-team`).
+3. For Claude models, use the Anthropic API key method with a key from the `claude` or `claudemax` group.
+
+| Model | Required group | Login method |
+| - | - | - |
+| `gpt-6.2-sol` | Codex-family | OpenAI-compatible endpoint |
+| `claude-fable-5-2` | `claude` or `claudemax` | Anthropic API key |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | OpenAI-compatible endpoint |
+
+## 2. Install kwwk
+
+```bash
+brew install EYHN/tap/kwwk
+```
+
+Verify after installation:
+
+```bash
+kwwk --version
+```
+
+## 3. Configure FishXCode Through /login
+
+1. Run `kwwk` and open `/login`.
+2. Choose **OpenAI-compatible endpoint (vLLM, custom proxies, etc.)**.
+3. Fill in the table below:
+
+| Setting | Value |
+| - | - |
+| Base URL | `https://api.fishxcode.com` |
+| API Key | Your FishXCode key |
+| Default Model | `gpt-6.2-sol` |
+
+4. Save and return to the main interface.
+
+<Callout type="warn" title="Base URL is the root address; do not include /v1">
+  kwwk appends `/v1/chat/completions` or `/v1/messages` automatically based on the protocol. Enter `https://api.fishxcode.com` here; writing `.../v1` causes a duplicated path.
+</Callout>
+
+### Using the Anthropic method (Claude models)
+
+In `/login`, choose **Anthropic API key (api.anthropic.com)**, set `baseUrl` to `https://api.fishxcode.com`, and enter a key from the `claude` or `claudemax` group as the API Key.
+
+<Callout type="idea" title="The Anthropic login entry has no default model field">
+  The Anthropic login entry only has the key and an optional `baseUrl`; there is no `defaultModel`. After logging in, select the actual model ID (such as `claude-fable-5-2`) in the model picker; whether arbitrary custom model IDs can be selected depends on the current version and has not been tested.
+</Callout>
+
+Credentials are stored in `~/.kwwk/oauth.json`.
+
+## 4. Launch and Verify
+
+Start `kwwk`, choose the FishXCode model, and send a test prompt:
+
+```text
+Reply only with: kwwk is connected to FishXCode
+```
+
+Then ask kwwk to read a file to confirm tool calling works.
+
+## 5. Switch Back to the Official Configuration
+
+1. Run `/logout` to delete the FishXCode credentials, or run `/login` again and choose the official provider.
+2. To clean up completely, delete the corresponding entry in `~/.kwwk/oauth.json` (back it up first).
+
+## 6. FAQ
+
+| Symptom | Cause and fix |
+| - | - |
+| 401 | Wrong key, or the login was not saved successfully |
+| 404 | Base URL was written as `https://api.fishxcode.com/v1`, causing a duplicated path |
+| 403 / model unavailable | The key's group does not include the model. `gpt-6.2-sol` needs a Codex-family group |
+| The target model is missing from the model list | The Anthropic login entry does not fetch the full model catalog; use the OpenAI-compatible login method, or enter the model ID manually |
+| Cannot install | kwwk supports macOS 14+ only; use another client on other platforms |
+| Still requests the old address after changing Base URL | Quit kwwk and log in again, or clear the old credentials and reconfigure |
+
+Official reference: [kwwk GitHub repository](https://github.com/yellowplushq/kwwk).

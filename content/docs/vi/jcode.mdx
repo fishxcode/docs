@@ -1,12 +1,104 @@
 ---
-title: Sử dụng FishXCode với Jcode
+title: Kết nối FishXCode trong Jcode
 navTitle: Jcode
-description: Tìm hiểu cách cấu hình FishXCode trong Jcode và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Dùng jcode provider add để thêm provider tương thích OpenAI của FishXCode, và chạy qua provider-profile.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Jcode CLI** (bản binary cho các nền tảng 1.2.0, ngày kiểm chứng 2026-11-30). Jcode hỗ trợ thêm provider tương thích OpenAI tùy chỉnh qua `jcode provider add`, cấu hình được ghi vào `~/.jcode/config.toml`.
+</Callout>
 
-<ClientGuide name="Jcode" icon="/img/clients/jcode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+<Callout type="warn" title="Giao thức Anthropic chưa được hỗ trợ công khai">
+  Trong mã nguồn Jcode có loại provider tương thích Anthropic, nhưng CLI và tài liệu chính thức đều không công bố tùy chọn này. Trang này chỉ dùng **giao thức tương thích OpenAI** đã có mục nhập chính thức; nếu Key của bạn chỉ gọi được model Claude, hãy dùng [Claude Code](/vi/start) hoặc [Cline](/vi/cline).
+</Callout>
 
-## Ghi chú về nền tảng
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-Jcode kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+## 1. Chuẩn bị Key FishXCode
+
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Trang này dùng `gpt-6.2-sol`, chọn nhóm họ Codex (như `codex-plus`, `codex-team`).
+
+| Model | Nhóm cần thiết |
+| - | - |
+| `gpt-6.2-sol` | Họ Codex, như `codex-plus`, `codex-team` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` |
+| `grok-4.7` | `grok` |
+
+## 2. Cài đặt Jcode
+
+```bash tab="macOS / Linux"
+curl -fsSL https://jcode.sh/install | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://jcode.sh/install.ps1 | iex
+```
+
+```bash tab="Homebrew"
+brew tap 1jehuang/jcode
+brew install jcode
+```
+
+Sau khi cài, kiểm tra:
+
+```bash
+jcode --version
+```
+
+## 3. Thêm provider FishXCode
+
+Chạy lệnh tương tác, dán Key từ stdin theo gợi ý:
+
+```bash
+jcode provider add fishxcode \
+  --base-url https://api.fishxcode.com/v1 \
+  --model gpt-6.2-sol \
+  --api-key-stdin \
+  --set-default
+```
+
+Sau khi chạy sẽ nhắc nhập API Key, dán Key FishXCode của bạn và xác nhận. Lệnh này sẽ ghi đoạn `[providers.fishxcode]` vào `~/.jcode/config.toml`.
+
+<Callout type="warn" title="base-url phải có /v1">
+  Jcode dùng giao thức OpenAI Chat Completions, `--base-url` điền `https://api.fishxcode.com/v1`. Không viết đường dẫn đầy đủ `/chat/completions`.
+</Callout>
+
+## 4. Khởi động và kiểm chứng
+
+Trước tiên kiểm tra xác thực provider:
+
+```bash
+jcode --provider-profile fishxcode auth-test
+```
+
+Sau khi đạt, gửi một yêu cầu thử:
+
+```bash
+jcode --provider-profile fishxcode run "Chỉ trả lời: Jcode đã kết nối FishXCode"
+```
+
+Sau đó có thể khởi động phiên tương tác trực tiếp bằng provider mặc định:
+
+```bash
+cd my-project
+jcode
+```
+
+## 5. Quay lại cấu hình chính thức
+
+1. Chạy `jcode provider remove fishxcode` (nếu phiên bản hiện tại có lệnh con này), hoặc xóa thủ công đoạn `[providers.fishxcode]` trong `~/.jcode/config.toml`.
+2. Đặt lại provider mặc định, hoặc đăng nhập lại tài khoản chính thức.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| `provider add` không nhận tham số | Phiên bản quá cũ, hãy nâng cấp Jcode rồi thử lại; tham số có thể hơi khác giữa các phiên bản |
+| auth-test thất bại (401) | Key dán không đầy đủ, hoặc bước `--api-key-stdin` bị bỏ qua |
+| Yêu cầu 404 | `--base-url` thiếu `/v1` |
+| 403 / model không khả dụng | Nhóm của Key không bao gồm model đó. `gpt-6.2-sol` cần nhóm họ Codex |
+| Muốn dùng model Claude | CLI chính thức chưa công bố tùy chọn tương thích Anthropic; không nên dựa vào loại chưa công bố trong mã nguồn |
+| Provider mặc định không được chuyển | Khi thêm đã thiếu `--set-default`, hãy chạy lại hoặc đặt thủ công trong cấu hình |
+
+Tham khảo chính thức: [Tài liệu Jcode](https://jcode.sh/docs), [Kho GitHub Jcode](https://github.com/1jehuang/jcode).

@@ -1,12 +1,114 @@
 ---
 title: Amp で FishXCode を使う
 navTitle: Amp
-description: Amp で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Amp の Custom URL 接続でモデルを FishXCode にルーティングします。Anthropic Messages、Chat Completions などのプロトコルに対応しています。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Amp CLI と Amp エディター拡張** を対象としています（ドキュメント更新日 2026-11-25、個別のバージョン番号はありません）。Amp の **Custom URL** 接続は `chat-completions`、`responses`、`anthropic-messages`、`google-genai` の 4 形式に対応しており、FishXCode では少なくとも最初の 3 つが利用できます。
+</Callout>
 
-<ClientGuide name="Amp" icon="/img/clients/amp.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 一、FishXCode Key の準備
 
-Amp は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは Anthropic Messages + `claude-fable-5-2` を例にします。グループは `claude` または `claudemax` を選択してください。
+3. GPT モデルを使う場合は、Codex 系グループの Key に切り替え、接続形式を `chat-completions` または `responses` に変更します。
+
+| モデル | 必要なグループ | Custom URL 形式 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `chat-completions` または `responses` |
+| `gemini-3.6-flash` | `gemini` | `google-genai` |
+
+## 二、Amp のインストール
+
+```bash tab="macOS / Linux"
+curl -fsSL https://ampcode.com/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://ampcode.com/install.ps1 | iex
+```
+
+[ampcode.com](https://ampcode.com) からエディター拡張をダウンロードするか、`brew install ampcode/tap/ampcode` を使うこともできます。
+
+## 三、Custom URL 接続の追加
+
+1. Amp の **Settings → Model Routing** を開きます。
+2. **Add Provider** をクリックし、**Custom URL** を選択します。
+3. 次の表に従って入力します：
+
+| 設定項目 | 入力値 |
+| - | - |
+| Base URL | `https://api.fishxcode.com` |
+| Format | `anthropic-messages` |
+| API Key | あなたの FishXCode Key |
+| Model Mapping | `anthropic/claude-fable-5-2 -> claude-fable-5-2` |
+
+4. **Check Access** をクリックすると、Amp が現在の認証情報で実際にリクエストを送信して検証します。
+
+<Callout type="warn" title="Base URL と形式の対応関係">
+  - `anthropic-messages`：Amp はリクエストを `<Base URL>/v1/messages` に送るため、Base URL にはルートアドレス `https://api.fishxcode.com` を入力します。`/v1` で終わっていても受理され、重複して連結されることはありません。
+  - `chat-completions`：Amp は `<Base URL>/chat/completions` に送るため、Base URL には `https://api.fishxcode.com/v1` を入力します。
+  - `responses`：Amp は `<Base URL>/responses` に送るため、Base URL は同じく `https://api.fishxcode.com/v1` を入力します。
+  接続フォームには最終的なリクエスト先がリアルタイムで表示されるので、保存前に確認してください。
+</Callout>
+
+### モデルマッピングの書き方
+
+Model Mapping の各行は「Amp 側のモデル識別子 → プロバイダーに送るモデル ID」を表します：
+
+```text
+anthropic/claude-fable-5-2 -> claude-fable-5-2
+```
+
+GPT モデルを使う場合：
+
+```text
+openai/gpt-6.2-sol -> gpt-6.2-sol
+```
+
+<Callout type="idea" title="モデルがセレクターに表示されない場合">
+  Amp はモデルのトークン上限を把握している場合にのみ、そのモデルを表示します。Custom URL 接続は `/v1/models` または models.dev から上限を読み取ろうとします。読み取れない場合は、その接続の **Model Metadata Overrides** を開き、同じモデル ID で Input Tokens と Output Tokens を手動入力し、Tools を Yes に設定してください。Overrides は Web 設定でのみ構成でき、CLI では設定できません。
+</Callout>
+
+## 四、起動と検証
+
+1. Amp を開き、モデルセレクターでマッピング後のモデルを見つけます（**Other Models** の下にある場合があります）。
+2. Top Models に表示させたい場合は、**Settings → Model Selector** で手動追加します。
+3. テストプロンプトを送信します：
+
+   ```text
+   「Amp は FishXCode に接続済み」とだけ返信してください
+   ```
+
+CLI で特定のリクエストがどの接続で処理されたかを確認することもできます：
+
+```bash
+amp config model-providers check-access --provider-model anthropic/claude-fable-5-2
+```
+
+<Callout type="warn" title="リクエストは Amp のサーバーから送信される">
+  Amp のモデルリクエストは Amp のサーバーから送信されます。FishXCode はインターネット経由でアクセスできるサービスなので、そのまま利用できます。接続テストが失敗した場合は、まず Base URL と形式が一致しているか確認し、次に Key が有効か確認してください。
+</Callout>
+
+## 五、公式設定に戻す
+
+1. **Settings → Model Routing** に入り、FishXCode 接続を無効化または削除します。
+2. モデルセレクターで Amp 標準のモデルを選び直します。
+
+## 六、よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| Check Access が失敗する | Base URL と Format が一致していないか、Key が無効です。上の「Base URL と形式の対応関係」に従って確認してください |
+| リクエストが 404 になる | `anthropic-messages` に `/v1` 以外のパスを誤って入力したか、`chat-completions` で `/v1` が不足しています |
+| モデルがセレクターに表示されない | トークン上限の情報が不足しています。Web 設定の Model Metadata Overrides で Input/Output Tokens を補完し、Tools を有効にしてください |
+| 403 / モデル利用不可 | Key のグループとモデルが一致していません。Claude には `claude` / `claudemax`、GPT には Codex 系グループが必要です |
+| モデルは応答するがツールを呼び出さない | Overrides で Tools が Yes になっていること、およびモデル自体がツール呼び出しに対応していることを確認してください |
+| マッピングは正しいのに古いモデルへリクエストが送られる | 同じモデルが複数の接続にマッチする場合、接続の優先順位で選択されます。順序を調整するか、優先度の高い接続のマッピングからそのモデルを除外してください |
+
+公式リファレンス：[Amp：Model Routing](https://ampcode.com/docs/customize/model-routing)。

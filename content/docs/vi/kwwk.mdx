@@ -1,12 +1,91 @@
 ---
-title: Sử dụng FishXCode với kwwk
+title: Tích hợp FishXCode trong kwwk
 navTitle: kwwk
-description: Tìm hiểu cách cấu hình FishXCode trong kwwk và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Chọn endpoint tương thích OpenAI trong /login của kwwk, điền địa chỉ gốc, Key và mô hình mặc định của FishXCode.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **kwwk CLI** (phiên bản đã xác minh 0.1.141, ngày 2026-11-30; chỉ hỗ trợ macOS 14 trở lên). `/login` của kwwk cung cấp đồng thời hai cách tích hợp: endpoint tương thích OpenAI và Anthropic API Key, FishXCode đều dùng được cả hai.
+</Callout>
 
-<ClientGuide name="kwwk" icon="/img/clients/kwwk.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key của nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị Key FishXCode
 
-kwwk kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Trang này khuyến nghị dùng cách tương thích OpenAI + `gpt-6.2-sol`, chọn nhóm hệ Codex (như `codex-plus`, `codex-team`).
+3. Khi dùng mô hình Claude, hãy chọn cách Anthropic API Key và dùng Key của nhóm `claude` hoặc `claudemax`.
+
+| Mô hình | Nhóm yêu cầu | Cách đăng nhập |
+| - | - | - |
+| `gpt-6.2-sol` | Hệ Codex | OpenAI-compatible endpoint |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | Anthropic API key |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | OpenAI-compatible endpoint |
+
+## 2. Cài đặt kwwk
+
+```bash
+brew install EYHN/tap/kwwk
+```
+
+Sau khi cài đặt, xác minh:
+
+```bash
+kwwk --version
+```
+
+## 3. Cấu hình FishXCode qua /login
+
+1. Chạy `kwwk`, vào `/login`.
+2. Chọn **OpenAI-compatible endpoint (vLLM, custom proxies, etc.)**.
+3. Điền theo bảng dưới đây:
+
+| Mục cấu hình | Giá trị điền |
+| - | - |
+| Base URL | `https://api.fishxcode.com` |
+| API Key | Key FishXCode của bạn |
+| Default Model | `gpt-6.2-sol` |
+
+4. Sau khi lưu, quay lại giao diện chính.
+
+<Callout type="warn" title="Base URL điền địa chỉ gốc, không kèm /v1">
+  kwwk sẽ tự động bổ sung `/v1/chat/completions` hoặc `/v1/messages` theo giao thức. Ở đây điền `https://api.fishxcode.com`, nếu viết thành `.../v1` sẽ khiến đường dẫn bị lặp.
+</Callout>
+
+### Dùng cách Anthropic (mô hình Claude)
+
+Trong `/login`, chọn **Anthropic API key (api.anthropic.com)**, đặt `baseUrl` là `https://api.fishxcode.com`, API Key điền Key của nhóm `claude` hoặc `claudemax`.
+
+<Callout type="idea" title="Mục đăng nhập Anthropic không có trường mô hình mặc định">
+  Mục đăng nhập Anthropic chỉ có Key và `baseUrl` tùy chọn, không có `defaultModel`. Sau khi đăng nhập, cần chọn ID mô hình thực tế trong bộ chọn mô hình (như `claude-fable-5-2`); việc có thể chọn trực tiếp ID mô hình tùy chỉnh bất kỳ hay không tùy thuộc phiên bản hiện tại, chưa được kiểm chứng thực tế.
+</Callout>
+
+Thông tin xác thực được lưu trong `~/.kwwk/oauth.json`.
+
+## 4. Khởi động và xác minh
+
+Khởi động `kwwk`, chọn mô hình FishXCode, gửi lời nhắc thử nghiệm:
+
+```text
+Chỉ trả lời: kwwk đã tích hợp FishXCode
+```
+
+Sau đó để kwwk đọc một tệp, xác nhận gọi công cụ hoạt động bình thường.
+
+## 5. Chuyển về cấu hình chính thức
+
+1. Chạy `/logout` để xóa thông tin xác thực FishXCode, hoặc chạy lại `/login` và chọn nhà cung cấp chính thức.
+2. Nếu cần xóa hoàn toàn, có thể xóa mục tương ứng trong `~/.kwwk/oauth.json` (sao lưu trước).
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| 401 | Key sai, hoặc thông tin đăng nhập không được lưu thành công |
+| 404 | Base URL viết thành `https://api.fishxcode.com/v1`, khiến đường dẫn bị lặp |
+| 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình đó. `gpt-6.2-sol` cần nhóm hệ Codex |
+| Không tìm thấy mô hình đích trong danh sách | Mục đăng nhập Anthropic không tải toàn bộ danh mục mô hình; hãy chuyển sang cách đăng nhập tương thích OpenAI, hoặc nhập ID mô hình thủ công |
+| Không cài đặt được | kwwk chỉ hỗ trợ macOS 14+; trên nền tảng khác hãy dùng ứng dụng khách khác |
+| Sửa Base URL nhưng vẫn yêu cầu địa chỉ cũ | Thoát kwwk rồi đăng nhập lại, hoặc dọn thông tin xác thực cũ rồi cấu hình lại |
+
+Tham khảo chính thức: [Kho GitHub kwwk](https://github.com/yellowplushq/kwwk).

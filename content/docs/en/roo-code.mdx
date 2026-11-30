@@ -1,12 +1,32 @@
 ---
-title: Using FishXCode with Roo Code
+title: Connect FishXCode in Roo Code
 navTitle: Roo Code
-description: Learn how to configure FishXCode in Roo Code and call available models through the OpenAI-compatible API.
+description: Roo Code connects to FishXCode through the OpenAI Compatible provider; see the RooCode guide for full step-by-step instructions.
 ---
 
+<Callout type="info" title="The full guide is on another page">
+  Roo Code installation and provider configuration are covered in **[Using FishXCode in RooCode](/en/roocode)**. This page only provides a quick reference for the parameters, so the two pages do not drift apart.
+</Callout>
 
-<ClientGuide name="Roo Code" icon="/img/clients/roo-code.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Connection parameters at a glance
 
-## Platform Notes
+| Setting | Value |
+| - | - |
+| Provider | `OpenAI Compatible` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | A key created in the console |
+| Model | `gpt-6.2-sol` (Codex-family group) or `claude-fable-5-2` (`claude` / `claudemax` group) |
 
-Roo Code connects using the OpenAI-compatible protocol. If the client provides custom Base URL / API Key fields, fill them in with the details above; if it only supports OpenAI-compatible endpoints, make sure the URL includes `/v1`.
+<Callout type="idea" title="The same OpenAI-compatible endpoint can also call Claude models">
+  FishXCode's `/v1/chat/completions` also works for Claude models. Just change the model ID to `claude-fable-5-2` and use a key from the matching Claude group; no provider type switch is needed.
+</Callout>
+
+<Callout type="warn" title="The model and key group must match">
+  `gpt-6.2-sol` requires a Codex-family group, and `claude-fable-5-2` requires the `claude` or `claudemax` group. Model IDs can be looked up on the [supported models](/en/models) page.
+</Callout>
+
+## Next steps
+
+- Step-by-step installation: [Using FishXCode in RooCode](/en/roocode)
+- Similar clients: [Cline](/en/cline), [Kilo Code](/en/kilo)
+- Billing and groups: [Billing rules and groups](/en/billing-groups)

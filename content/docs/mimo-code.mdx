@@ -1,12 +1,127 @@
 ---
 title: 在 MiMo Code 中接入 FishXCode
 navTitle: MiMo Code
-description: 了解如何在 MiMo Code 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: 在 MiMo Code 的 mimocode.jsonc 中声明 OpenAI 兼容供应商，把请求指向 FishXCode。
 ---
 
+<Callout type="info" title="适用范围">
+  本页适用于 **小米 MiMo Code CLI**（npm 包 `@mimo-ai/cli`，命令 `mimo`，核实版本 0.1.18，日期 2026-11-30）。MiMo Code 支持通过 `@ai-sdk/openai-compatible` 适配器接入自定义 OpenAI 兼容端点；官方目前只文档化了 OpenAI 兼容协议。
+</Callout>
 
-<ClientGuide name="MiMo Code" icon="/img/clients/mcode.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？请先完成 [账户注册与充值](/account)，并在控制台创建对应分组的 API Key。
 
-## 平台说明
+## 一、准备 FishXCode Key
 
-MiMo Code 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+1. 打开 [API 密钥](https://fishxcode.com/keys) 页面创建 Key。
+2. 本页使用 `gpt-6.2-sol`，分组选择 Codex 系（如 `codex-plus`、`codex-team`）。
+
+| 模型 | 所需分组 |
+| - | - |
+| `gpt-6.2-sol` | Codex 系，如 `codex-plus`、`codex-team` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` |
+| `grok-4.7` | `grok` |
+
+## 二、安装 MiMo Code
+
+```bash tab="macOS / Linux"
+curl -fsSL https://mimo.xiaomi.com/install | bash
+```
+
+```powershell tab="Windows PowerShell"
+powershell -ep Bypass -c "irm https://mimo.xiaomi.com/install.ps1 | iex"
+```
+
+安装后验证：
+
+```bash
+mimo --version
+```
+
+## 三、配置 FishXCode 供应商
+
+编辑 `~/.config/mimocode/mimocode.jsonc`（Windows 为 `%LOCALAPPDATA%\mimocode\mimocode.jsonc`，可用 `MIMOCODE_HOME` 覆盖配置目录），加入：
+
+```jsonc tab="~/.config/mimocode/mimocode.jsonc"
+{
+  "model": "fishxcode/gpt-6.2-sol",
+  "provider": {
+    "fishxcode": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "FishXCode",
+      "options": {
+        "baseURL": "https://api.fishxcode.com/v1",
+        "apiKey": "{env:FISHXCODE_API_KEY}"
+      },
+      "models": {
+        "gpt-6.2-sol": {
+          "name": "GPT-6.2 Sol",
+          "limit": {
+            "context": 128000,
+            "output": 32000
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+设置密钥环境变量：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永久写入，需重开终端）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="baseURL 不要增删 /v1">
+  FishXCode 的 OpenAI 兼容根地址是 `https://api.fishxcode.com`，MiMo Code 的适配器会在 baseURL 后拼接 `/chat/completions`。因此这里填 `https://api.fishxcode.com/v1`，不要写完整路径，也不要省略 `/v1`。
+</Callout>
+
+<Callout type="idea" title="希望只显示自己配置的模型">
+  如果不想让模型列表混入大量内置模型，可以在配置中开启 `only_configured_models`（以当前版本支持为准），让选择器只展示自定义供应商的模型。
+</Callout>
+
+## 四、启动并验证
+
+先列出供应商模型：
+
+```bash
+mimo models fishxcode
+```
+
+能看到 `gpt-6.2-sol` 后启动：
+
+```bash
+cd my-project
+mimo
+```
+
+在 TUI 中用 `/model` 选择 `fishxcode/gpt-6.2-sol`，发送测试提示：
+
+```text
+请只回复：MiMo Code 已接入 FishXCode
+```
+
+再让 MiMo 读取一个项目文件，确认工具调用正常。
+
+## 五、切回官方配置
+
+1. 删除 `mimocode.jsonc` 中的 `provider.fishxcode` 节点，并把 `model` 改回官方模型。
+2. 取消 `FISHXCODE_API_KEY` 环境变量。
+3. 重新启动 `mimo`。
+
+## 六、常见问题
+
+| 现象 | 原因与处理 |
+| - | - |
+| `mimo models fishxcode` 为空 | 配置文件 JSONC 语法错误，或 `npm` 适配器名称写错 |
+| 401 | `FISHXCODE_API_KEY` 未生效；确认当前终端能打印出正确的 Key |
+| 404 | `baseURL` 少了 `/v1`，或多写了 `/chat/completions` |
+| 403 / 模型不可用 | Key 分组不包含该模型。`gpt-6.2-sol` 需要 Codex 系分组 |
+| 模型回复但不会调用工具 | 在 `models.<id>` 下补充工具能力配置，或换用 `gpt-6.2-sol` 重试 |
+| 想用 Claude 模型 | 官方目前只文档化 OpenAI 兼容适配器。可以尝试用 OpenAI 兼容端点调用 Claude 模型 ID，但不保证工具调用与缓存行为；生产环境建议改用明确支持 Anthropic 协议的客户端 |
+
+官方参考：[MiMo Code 官网](https://mimo.xiaomi.com/coder)、[MiMo Code GitHub 仓库](https://github.com/XiaomiMiMo/MiMo-Code)。

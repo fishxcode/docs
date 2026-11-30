@@ -1,12 +1,112 @@
 ---
-title: Sử dụng FishXCode với Paseo
+title: Kết nối FishXCode trong Paseo
 navTitle: Paseo
-description: Tìm hiểu cách cấu hình FishXCode trong Paseo và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Mở rộng provider Claude trong ~/.paseo/config.json, trỏ Agent của Paseo tới FishXCode bằng biến môi trường tương thích Anthropic.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Paseo desktop và CLI** (phiên bản xác minh 0.18.1 / CLI 0.18.2, ngày 2026-11-30). Paseo là trình điều phối đa Agent, bên dưới chạy qua các CLI như Claude Code; bản chất của provider tùy chỉnh là chèn các biến môi trường như `ANTHROPIC_BASE_URL` vào CLI bên dưới.
+</Callout>
 
-<ClientGuide name="Paseo" icon="/img/clients/paseo.svg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [Đăng ký tài khoản và nạp tiền](/vi/account) trước, và tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị FishXCode Key
 
-Paseo kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [API Key](https://fishxcode.com/keys) để tạo Key.
+2. Trang này dùng `claude-fable-5-2`, chọn nhóm `claude` hoặc `claudemax`.
+
+| Mô hình | Nhóm yêu cầu |
+| - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` |
+| `claude-opus-5-5` | `claudemax` |
+| `claude-sonnet-4-6` | `claude` / `claudemax` / `kiro-svip` |
+
+## 2. Cài đặt Paseo
+
+Tải bản desktop từ [paseo.sh](https://paseo.sh). CLI có thể cài qua npm:
+
+```bash
+npm install -g @getpaseo/cli
+```
+
+Xác minh sau khi cài:
+
+```bash
+paseo --version
+```
+
+## 3. Cấu hình provider tùy chỉnh
+
+Sửa `~/.paseo/config.json`, thêm một provider dựa trên Claude dưới `agents.providers`:
+
+```json tab="Mô hình Claude"
+{
+  "agents": {
+    "providers": {
+      "fishxcode": {
+        "extends": "claude",
+        "label": "FishXCode",
+        "env": {
+          "ANTHROPIC_AUTH_TOKEN": "sk-你的FishXCode-Token",
+          "ANTHROPIC_BASE_URL": "https://api.fishxcode.com",
+          "API_TIMEOUT_MS": "3000000"
+        },
+        "disallowedTools": ["WebSearch"],
+        "models": [
+          {
+            "id": "claude-fable-5-2",
+            "label": "Claude Fable 5.2",
+            "isDefault": true
+          },
+          {
+            "id": "claude-sonnet-4-6",
+            "label": "Claude Sonnet 4.6"
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+Sau khi lưu, tải lại cấu hình:
+
+```bash
+paseo reload
+```
+
+<Callout type="warn" title="Base URL điền địa chỉ gốc">
+  `ANTHROPIC_BASE_URL` điền `https://api.fishxcode.com`, Claude Code sẽ tự gửi yêu cầu `/v1/messages`. Viết thành `/v1` sẽ khiến đường dẫn bị lặp.
+</Callout>
+
+<Callout type="idea" title="Vì sao tắt WebSearch">
+  Các endpoint tương thích Anthropic bên thứ ba thường không hỗ trợ công cụ WebSearch phía máy chủ Anthropic. Ví dụ chính thức của Paseo đặt thống nhất `disallowedTools: ["WebSearch"]` cho endpoint bên thứ ba để tránh lỗi khi gọi.
+</Callout>
+
+## 4. Khởi chạy và xác minh
+
+Chạy thử một lần với provider này:
+
+```bash
+paseo run --provider fishxcode "Chỉ trả lời: Paseo đã kết nối FishXCode"
+```
+
+Cũng có thể mở bản desktop và chọn **FishXCode** trong bộ chọn Agent. Sau khi gửi câu lệnh thử nghiệm, yêu cầu Agent đọc một tệp để xác nhận gọi công cụ hoạt động bình thường.
+
+## 5. Quay lại cấu hình chính thức
+
+1. Xóa provider `fishxcode` trong `~/.paseo/config.json`.
+2. Chạy `paseo reload`, chọn provider Claude chính thức trong ứng dụng.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Provider mới không xuất hiện | `config.json` sai cú pháp, hoặc chưa chạy `paseo reload` |
+| 401 | `ANTHROPIC_AUTH_TOKEN` sai; cũng có thể thử đổi sang `ANTHROPIC_API_KEY` (hai biến có ngữ nghĩa khác nhau) |
+| 404 | `ANTHROPIC_BASE_URL` điền nhầm `/v1` hoặc cả `/v1/messages` |
+| 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình đó |
+| WebSearch báo lỗi | Giữ `disallowedTools: ["WebSearch"]` |
+| Chỉ dùng Paseo, không cài Claude Code | `extends: "claude"` của Paseo phụ thuộc Claude Code trên máy; hãy cài theo [hướng dẫn Claude Code](/vi/start) trước |
+
+Tham khảo chính thức: [Paseo: Custom providers](https://paseo.sh/docs/custom-providers), [Kho GitHub Paseo](https://github.com/getpaseo/paseo).

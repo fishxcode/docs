@@ -1,15 +1,62 @@
 ---
-title: Usar FishXCode com o Cherry Studio
+title: Integrar o FishXCode ao Cherry Studio
 navTitle: Cherry Studio
-description: Use o provedor New API integrado ao Cherry Studio para adicionar, testar e usar modelos FishXCode.
+description: Use o provedor New API embutido no Cherry Studio para conectar o FishXCode e concluir a adição de modelos, a verificação de conexão e o teste de conversa.
 ---
 
-O provedor New API adapta OpenAI Chat, OpenAI Responses, Anthropic Messages e Gemini usando uma única URL raiz.
+O Cherry Studio já traz o provedor **New API** embutido, e um mesmo endereço se adapta automaticamente aos protocolos OpenAI Chat, OpenAI Responses, Anthropic Messages e Gemini. Ao integrar o FishXCode, prefira essa entrada e não use a forma de endereço `/v1` dos provedores OpenAI comuns.
 
-## Preparar uma chave FishXCode
+## 1. Preparar a API Key do FishXCode
 
-Crie uma chave no grupo correspondente e abra Configurações → Serviço de modelos → New API. Use https://api.fishxcode.com sem /v1. Adicione o ID do modelo, teste a conexão, ative o provedor e inicie uma conversa.
+1. Conclua primeiro o [registro e a recarga da conta](/pt/account).
+2. Abra a página de [API Keys](https://fishxcode.com/keys) e crie uma Key.
+3. Escolha o grupo conforme o modelo que pretende usar. Por exemplo, este tutorial usa `claude-fable-5-2`, então a Key deve ser dos grupos `claude` ou `claudemax`.
 
-<Callout type="warn" title="注意">
-  O grupo da chave deve corresponder ao modelo. Crie provedores separados para Claude, GPT, Gemini e GLM/DeepSeek.
+<Callout type="warn" title="Uma Key não deve misturar modelos de grupos diferentes">
+  Claude, GPT, Gemini e GLM/DeepSeek pertencem a grupos diferentes. Para usar esses modelos ao mesmo tempo, crie uma Key para cada grupo e adicione provedores separados no Cherry Studio. Veja [Regras de cobrança e grupos](/pt/billing-groups).
 </Callout>
+
+## 2. Adicionar o provedor New API
+
+1. Instale e abra o [Cherry Studio](https://cherryai.com.cn/).
+2. Clique em **Configurações (ícone de engrenagem) → Serviços de modelo → New API** no menu lateral esquerdo.
+3. Preencha conforme a tabela:
+
+| Item de configuração | Valor |
+| - | - |
+| Chave de API | Sua Key do FishXCode, no formato `sk-...` |
+| Endereço da API | `https://api.fishxcode.com` |
+
+<Callout type="idea" title="Preencha o endereço raiz, sem /v1">
+  O Cherry Studio acrescenta `/v1` ou `/v1beta` automaticamente conforme o protocolo do modelo. Não preencha `https://api.fishxcode.com/v1`, não cole caminhos completos como `/chat/completions` e não adicione `#`.
+</Callout>
+
+## 3. Adicionar e verificar modelos
+
+1. Na página do provedor New API, clique em **Gerenciar / Obter lista de modelos**.
+2. Selecione ou adicione manualmente o ID do modelo: `claude-fable-5-2`.
+3. Clique em **Verificar / Testar conexão** e execute o teste com o modelo recém-adicionado.
+4. Após a verificação passar, ative o **botão de habilitação** no canto superior direito do provedor.
+
+Se a obtenção da lista de modelos falhar, a adição manual continua funcionando; o ID do modelo precisa corresponder exatamente aos [modelos suportados](/pt/models).
+
+## 4. Iniciar a conversa e validar
+
+1. Volte à tela principal do Cherry Studio e crie uma nova conversa.
+2. No seletor de modelos no topo, escolha **New API → claude-fable-5-2**.
+3. Envie: `Responda apenas: integração com o FishXCode concluída`.
+
+Ao receber uma resposta normal, a integração está concluída. Você também pode enviar uma pergunta que exija raciocínio encadeado para verificar se o diálogo de várias rodadas funciona.
+
+## 5. Perguntas frequentes
+
+| Sintoma | Causa e solução |
+| - | - |
+| Mensagem de modelo inexistente ou sem permissão | Verifique se o ID do modelo está completo e se o grupo da Key inclui esse modelo; modelos Claude usam os grupos `claude` / `claudemax` |
+| Retorno 401 | Chave de API incorreta, excluída ou não habilitada; copie a Key completa novamente |
+| Retorno 403 | Verifique primeiro as permissões de modelo e grupo e, em seguida, consulte os logs de erro do console para saber o motivo exato |
+| A verificação falha, mas você quer usar mesmo assim | Confirme primeiro que o endereço da API contém apenas o endereço raiz; depois veja em **Console → Logs de uso** se a requisição chegou ao FishXCode |
+| Apenas alguns protocolos falham | Se uma versão antiga salvou endereços antigos de outros protocolos, limpe-os nas configurações do New API e verifique novamente |
+| Quero usar GPT / Gemini / modelos chineses | Crie uma nova Key do grupo correspondente e adicione outro provedor; não reaproveite a Key do grupo Claude |
+
+Referências oficiais: [Cherry Studio: configuração do New API](https://docs.cherryai.com.cn/pre-basic/providers/newapi), [provedores personalizados](https://docs.cherryai.com.cn/pre-basic/providers/zi-ding-yi-fu-wu-shang).

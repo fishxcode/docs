@@ -1,15 +1,59 @@
 ---
-title: LM Studio có kết nối được FishXCode không?
+title: LM Studio có kết nối được FishXCode không
 navTitle: LM Studio
-description: OpenAI Adapter chính thức của LM Studio chỉ có bốn ID cố định nên không thể chọn trực tiếp model FishXCode.
+description: Adapter OpenAI chính thức của LM Studio chỉ hỗ trợ 4 ID mô hình cố định, không thể chỉ định mô hình của FishXCode, nên hiện chưa kết nối trực tiếp được.
 ---
 
-LM Studio là trình chạy model cục bộ. Adapter cho đổi URL nhưng danh sách model bị cố định, vì vậy chỉ đổi URL là chưa đủ.
+<Callout type="warn" title="Kết luận: tính năng chính thức hiện chưa hỗ trợ kết nối">
+  LM Studio mặc định là **trình chạy mô hình cục bộ**. Plugin OpenAI Adapter chính thức của nó (`lmstudio/openai-compat-endpoint`) tuy đổi được Base URL, nhưng danh sách mô hình **hard-code 4 ID cố định**, không có trường nhập mô hình tùy chỉnh:
 
-## Các lựa chọn
+  - `claude-sonnet-4-20250514`
+  - `claude-opus-4-20250514`
+  - `gpt-4.1-2025-04-14`
+  - `gpt-4.1-mini-2025-04-14`
 
-Một fork cộng đồng có thể thêm trường model tùy chỉnh. Nếu dùng, chọn Use Custom Model, nhập model và khóa FishXCode, rồi dùng https://api.fishxcode.com/v1. Đây là phần mềm bên thứ ba.
-
-<Callout type="warn" title="注意">
-  Để dùng cấu hình được hỗ trợ, hãy dùng Cherry Studio, Qwen Code hoặc Claude Code.
+  4 ID này đều không phải mô hình đang bán của FishXCode, nên dù trỏ Base URL tới `https://api.fishxcode.com/v1`, yêu cầu vẫn thất bại vì mô hình không tồn tại.
 </Callout>
+
+## Vì sao không thể điền ba mục như các client khác
+
+LM Studio định vị là "tải và chạy mô hình ngay trên máy", đồng thời mở ra dịch vụ tương thích OpenAI. Bản thân nó không phải client trò chuyện gọi API từ xa, nên không có mục nhập chung "nhà cung cấp + Base URL + ID mô hình".
+
+Các mục cấu hình của plugin chính thức chỉ gồm:
+
+| Mục cấu hình | Tác dụng thực tế |
+| - | - |
+| Model | Chỉ chọn được trong 4 mô hình cố định ở trên, không nhập được ID tùy ý |
+| OpenAI API Key | Dùng cho địa chỉ chính thức của OpenAI |
+| Anthropic API Key | Dùng cho địa chỉ chính thức của Anthropic |
+| (Optional) Override Base URL | Chỉ đổi được địa chỉ, không đổi được mô hình |
+
+Địa chỉ đổi được, mô hình không đổi được — đó là nguyên nhân gốc khiến không kết nối được.
+
+## Tùy chọn: bản Fork cộng đồng (không chính thức, tự cân nhắc)
+
+Trên Hub có bản fork bên thứ ba (ví dụ `sonct/openai-compat-endpoint`) bổ sung `Use Custom Model`, `Custom API Key` và trường mô hình tùy chỉnh. Nó **không do LM Studio chính thức bảo trì**, không có bảo đảm về độ ổn định và các bản nâng cấp sau này. Nếu bạn chấp nhận điều đó, có thể cấu hình như sau:
+
+| Trường | Giá trị điền |
+| - | - |
+| Model | `Use Custom Model` |
+| Custom Model | `gpt-6.2-sol` (cần Key nhóm Codex) hoặc `claude-fable-5-2` (cần nhóm `claude` / `claudemax`) |
+| Custom API Key | Key FishXCode của bạn |
+| (Optional) Override Base URL | `https://api.fishxcode.com/v1` |
+
+Sau đó gửi một câu lệnh thử nghiệm để xác minh. Nếu giao diện plugin khác bảng trên, hãy lấy README của bản fork làm chuẩn.
+
+<Callout type="info" title="Lựa chọn an toàn hơn">
+  Nếu mục tiêu chỉ là dùng mô hình FishXCode để trò chuyện hoặc viết mã, nên dùng thẳng các client hỗ trợ nhà cung cấp tùy chỉnh, chẳng hạn [Cherry Studio](/vi/cherrystudio), [Qwen Code](/vi/qwencode) hoặc [Claude Code](/vi/start), không cần phụ thuộc plugin cộng đồng của LM Studio.
+</Callout>
+
+## Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân |
+| - | - |
+| Đổi Base URL vẫn báo mô hình không tồn tại | Plugin chính thức vẫn gửi 4 ID mô hình cố định, FishXCode không có các mô hình này |
+| Không tìm thấy trường Custom Model | Bạn đang dùng plugin chính thức, không phải bản fork có mô hình tùy chỉnh |
+| Cấu hình fork xong vẫn thất bại | Kiểm tra Model đã chuyển sang `Use Custom Model` chưa, và nhóm của Key có khớp không |
+| Không có mục plugin | Phiên bản LM Studio hiện tại không hỗ trợ plugin, không thể kết nối |
+
+Tham khảo chính thức: [Plugin LM Studio OpenAI Adapter](https://lmstudio.ai/lmstudio/openai-compat-endpoint), [mã nguồn cấu hình plugin](https://lmstudio.ai/lmstudio/openai-compat-endpoint/files/src/config.ts).

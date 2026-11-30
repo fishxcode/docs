@@ -1,12 +1,114 @@
 ---
 title: Utiliser FishXCode avec Amp
 navTitle: Amp
-description: Découvrez comment configurer FishXCode dans Amp et appeler les modèles disponibles via l'API compatible OpenAI.
+description: Router les modèles vers FishXCode via une connexion Custom URL d'Amp, avec prise en charge des protocoles Anthropic Messages, Chat Completions, etc.
 ---
 
+<Callout type="info" title="Périmètre">
+  Cette page s'applique à **Amp CLI et à l'extension Amp pour éditeurs** (documentation mise à jour le 2026-11-25, sans numéro de version distinct). La connexion **Custom URL** d'Amp prend en charge quatre formats : `chat-completions`, `responses`, `anthropic-messages` et `google-genai` ; FishXCode fonctionne au moins avec les trois premiers.
+</Callout>
 
-<ClientGuide name="Amp" icon="/img/clients/amp.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Première utilisation ? Commencez par [créer votre compte et le recharger](/fr/account), puis créez dans la console une clé API pour le groupe correspondant.
 
-## Notes sur la plateforme
+## 1. Préparer une clé FishXCode
 
-Amp se connecte via le protocole compatible OpenAI. Si le client propose des champs personnalisés Base URL / API Key, renseignez-les avec les informations ci-dessus ; s'il ne prend en charge que les points de terminaison compatibles OpenAI, vérifiez que l'URL contient `/v1`.
+1. Ouvrez la page [Clés API](https://fishxcode.com/keys) pour créer une clé.
+2. Cette page prend l'exemple d'Anthropic Messages avec `claude-fable-5-2` ; choisissez le groupe `claude` ou `claudemax`.
+3. Pour utiliser un modèle GPT, prenez une clé d'un groupe de la famille Codex et remplacez le format de connexion par `chat-completions` ou `responses`.
+
+| Modèle | Groupe requis | Format Custom URL |
+| - | - | - |
+| `claude-fable-5-2` | `claude` ou `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Famille Codex | `chat-completions` ou `responses` |
+| `gemini-3.6-flash` | `gemini` | `google-genai` |
+
+## 2. Installer Amp
+
+```bash tab="macOS / Linux"
+curl -fsSL https://ampcode.com/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://ampcode.com/install.ps1 | iex
+```
+
+Vous pouvez aussi télécharger l'extension pour éditeurs depuis [ampcode.com](https://ampcode.com), ou utiliser `brew install ampcode/tap/ampcode`.
+
+## 3. Ajouter une connexion Custom URL
+
+1. Ouvrez **Settings → Model Routing** dans Amp.
+2. Cliquez sur **Add Provider** et choisissez **Custom URL**.
+3. Remplissez le tableau suivant :
+
+| Élément | Valeur |
+| - | - |
+| Base URL | `https://api.fishxcode.com` |
+| Format | `anthropic-messages` |
+| API Key | votre clé FishXCode |
+| Model Mapping | `anthropic/claude-fable-5-2 -> claude-fable-5-2` |
+
+4. Cliquez sur **Check Access** : Amp envoie une vraie requête avec les identifiants actuels pour vérifier l'accès.
+
+<Callout type="warn" title="Correspondance entre Base URL et format">
+  - `anthropic-messages` : Amp envoie les requêtes à `<Base URL>/v1/messages`, il faut donc saisir l'adresse racine `https://api.fishxcode.com` comme Base URL. Une adresse terminée par `/v1` est aussi acceptée, sans double concaténation.
+  - `chat-completions` : Amp envoie à `<Base URL>/chat/completions`, la Base URL doit donc être `https://api.fishxcode.com/v1`.
+  - `responses` : Amp envoie à `<Base URL>/responses`, avec la même Base URL `https://api.fishxcode.com/v1`.
+  Le formulaire de connexion affiche en temps réel l'adresse finale de la requête ; vérifiez-la avant d'enregistrer.
+</Callout>
+
+### Syntaxe du mappage de modèles
+
+Chaque ligne du Model Mapping suit la forme « identifiant du modèle chez Amp → identifiant du modèle envoyé au fournisseur » :
+
+```text
+anthropic/claude-fable-5-2 -> claude-fable-5-2
+```
+
+Pour un modèle GPT :
+
+```text
+openai/gpt-6.2-sol -> gpt-6.2-sol
+```
+
+<Callout type="idea" title="Que faire si le modèle n'apparaît pas dans le sélecteur ?">
+  Amp n'affiche un modèle que s'il connaît sa limite de tokens. La connexion Custom URL tente de lire cette limite depuis `/v1/models` ou models.dev ; si elle échoue, ouvrez **Model Metadata Overrides** de la connexion, saisissez Input Tokens et Output Tokens avec le même identifiant de modèle, et réglez Tools sur Yes. Les Overrides ne se configurent que dans les paramètres Web, pas depuis le CLI.
+</Callout>
+
+## 4. Lancer et vérifier
+
+1. Ouvrez Amp et trouvez le modèle mappé dans le sélecteur de modèles (il peut se trouver sous **Other Models**).
+2. Pour qu'il apparaisse dans Top Models, ajoutez-le manuellement via **Settings → Model Selector**.
+3. Envoyez une invite de test :
+
+   ```text
+   Répondez uniquement : Amp est connecté à FishXCode
+   ```
+
+Vous pouvez aussi vérifier avec le CLI quelle connexion sert une requête :
+
+```bash
+amp config model-providers check-access --provider-model anthropic/claude-fable-5-2
+```
+
+<Callout type="warn" title="Les requêtes partent des serveurs d'Amp">
+  Les requêtes de modèles d'Amp sont émises par ses serveurs. FishXCode est un service public, directement accessible ; si le test de connexion échoue, vérifiez d'abord la correspondance entre Base URL et format, puis la validité de la clé.
+</Callout>
+
+## 5. Revenir à la configuration officielle
+
+1. Ouvrez **Settings → Model Routing**, désactivez ou supprimez la connexion FishXCode.
+2. Resélectionnez un modèle natif d'Amp dans le sélecteur de modèles.
+
+## 6. Questions fréquentes
+
+| Symptôme | Cause et solution |
+| - | - |
+| Échec de Check Access | Base URL et Format ne correspondent pas, ou la clé est invalide. Vérifiez la correspondance de la section 3 |
+| Requête 404 | `anthropic-messages` a reçu un chemin autre que `/v1`, ou `chat-completions` a oublié `/v1` |
+| Le modèle n'apparaît pas dans le sélecteur | Informations de limite de tokens manquantes. Complétez Input/Output Tokens dans Model Metadata Overrides des paramètres Web et activez Tools |
+| 403 / modèle indisponible | Le groupe de la clé ne correspond pas au modèle. Claude exige `claude` / `claudemax`, GPT exige un groupe de la famille Codex |
+| Le modèle répond mais n'appelle pas les outils | Vérifiez que Tools est réglé sur Yes dans les Overrides et que le modèle prend en charge les appels d'outils |
+| Le mappage est correct mais la requête part vers un ancien modèle | Si plusieurs connexions correspondent au même modèle, la priorité des connexions s'applique ; réordonnez-les ou excluez ce modèle du mappage de la connexion prioritaire |
+
+Références officielles : [Amp : Model Routing](https://ampcode.com/docs/customize/model-routing).

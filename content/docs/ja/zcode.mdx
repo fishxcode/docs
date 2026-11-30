@@ -1,12 +1,87 @@
 ---
 title: ZCode で FishXCode を使う
 navTitle: ZCode
-description: ZCode で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: ZCode デスクトップ版のモデル設定でカスタムプロバイダーを作成し、Anthropic Messages または OpenAI プロトコルで FishXCode に接続します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Z.ai（智谱）ZCode デスクトップ版** を対象としています（確認バージョン 4.0.0、日付 2026-11-30）。ZCode はグラフィカルインターフェースでカスタムプロバイダーを作成でき、Anthropic Messages、Chat Completions、Responses などの API 形式を選択できます。公式 CLI は現在ソースからのビルドが必要で、公式 npm パッケージはありません。
+</Callout>
 
-<ClientGuide name="ZCode" icon="/img/clients/zcode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 一、FishXCode Key の準備
 
-ZCode は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは Anthropic Messages + `claude-fable-5-2` を例にします。グループは `claude` または `claudemax` を選択してください。
+3. GPT モデルを使う場合は、Codex 系グループの Key に切り替え、API 形式を Chat Completions または Responses に変更します。
+
+| モデル | 必要なグループ | API 形式 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | Anthropic Messages |
+| `claude-opus-5-5` | `claudemax` | Anthropic Messages |
+| `gpt-6.2-sol` | Codex 系 | Chat Completions / Responses |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | Chat Completions |
+
+## 二、ZCode のインストール
+
+[zcode.z.ai](https://zcode.z.ai) からお使いのプラットフォーム用のインストーラーをダウンロードします：
+
+- macOS：DMG
+- Windows：x64 / ARM64 インストーラー
+- Linux：AppImage / deb / rpm
+
+システムの指示に従ってインストールし、起動します。npm 上の `zcode-*` パッケージは公式 CLI ではないため、公式クライアントの代わりに使わないでください。
+
+## 三、カスタムプロバイダーの作成
+
+1. **設定 → モデル設定** を開きます。
+2. **プロバイダーを追加 → カスタムプロバイダーを作成** をクリックします。
+3. 次の表に従って入力します：
+
+| 設定項目 | 入力値 |
+| - | - |
+| プロバイダー名 | `FishXCode` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API 形式 | `Anthropic Messages` |
+| API Key | あなたの FishXCode Key |
+| モデル ID | `claude-fable-5-2` |
+
+4. 保存後、モデル一覧でそのモデル行の **モデルをテスト** をクリックします。ZCode が実際にリクエストを送信し、成功すれば設定が利用可能であることを示します。
+
+<Callout type="warn" title="Base URL は「モデルをテスト」の結果を基準にする">
+  ZCode はカスタム Base URL の後ろにプロトコルパスを追加します。Anthropic Messages と Chat Completions / Responses のどちらも `https://api.fishxcode.com/v1` を入力します。前者は最終的に `/v1/messages`、後者は `/v1/chat/completions` または `/v1/responses` を要求します。
+</Callout>
+
+<Callout type="idea" title="設定の保存場所">
+  ZCode はプロバイダーを `~/.zcode/v2/provider_config.json` に書き込みます。このファイルには `providerRules[].config.api.type`、`baseUrl`、`access.apiKey`、`personalModelIds` などのフィールドが含まれます。ファイル構造はバージョンによって変わる可能性があるため、画面から変更することを推奨し、手動編集は避けてください。どうしても編集が必要な場合は、先に元ファイルをバックアップしてください。
+</Callout>
+
+## 四、起動と検証
+
+1. モデルセレクターで `FishXCode` 配下の `claude-fable-5-2` を選択します。
+2. 新しいセッションを作成し、テストプロンプトを送信します：
+
+   ```text
+   「ZCode は FishXCode に接続済み」とだけ返信してください
+   ```
+
+3. 続けて ZCode にプロジェクトファイルを 1 つ読み取らせ、ツール呼び出しが正常に機能することを確認します。
+
+## 五、公式設定に戻す
+
+1. **設定 → モデル設定** に入り、`FishXCode` カスタムプロバイダーを削除します。
+2. Z.ai 公式モデルを選び直します。
+
+## 六、よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| モデルテストが失敗する（401） | Key が無効か、コピーが不完全です |
+| モデルテストが失敗する（404） | Base URL と API 形式が一致していません。Anthropic Messages と OpenAI 形式のどちらも `https://api.fishxcode.com/v1` を入力します |
+| 403 / モデル利用不可 | Key のグループにそのモデルが含まれていません。`claude-fable-5-2` には `claude` または `claudemax` が必要です |
+| モデルが一覧に表示されない | プロバイダー保存後に更新するか、モデル設定を開き直してください |
+| 設定ファイルを手動変更しても反映されない | ファイル構造はバージョンによって変わり、約 1 秒ごとに再読み込みされます。バックアップを復元し、画面からの設定に切り替えてください |
+| `ZCODE_BASE_URL` をモデルのアドレスと勘違いする | この変数はコマンドラインインストールスクリプトのダウンロードルートアドレス用であり、モデル API のアドレスではありません |
+
+公式リファレンス：[ZCode 公式サイト](https://zcode.z.ai)、[ZCode GitHub リポジトリ](https://github.com/zai-org/ZCode)。

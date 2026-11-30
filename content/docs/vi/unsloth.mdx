@@ -1,12 +1,86 @@
 ---
-title: Sử dụng FishXCode với Unsloth
+title: Kết nối FishXCode trong giao diện trò chuyện Unsloth
 navTitle: Unsloth
-description: Tìm hiểu cách cấu hình FishXCode trong Unsloth và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Unsloth là nền tảng huấn luyện/suy luận, kết nối Custom trong giao diện trò chuyện có thể điền endpoint tương thích OpenAI của FishXCode; đây không phải client lập trình.
 ---
 
+<Callout type="warn" title="Phân biệt định vị sản phẩm trước">
+  Unsloth là **nền tảng huấn luyện và suy luận mô hình cục bộ**, không phải Agent lập trình. Giao diện trò chuyện của nó có kết nối Custom, cho phép dùng dịch vụ tương thích OpenAI bên ngoài như mô hình trò chuyện; bài này chỉ đề cập trường hợp đó. Nếu bạn cần Agent lập trình, hãy dùng các client như [Cline](/vi/cline), [Claude Code](/vi/start).
+</Callout>
 
-<ClientGuide name="Unsloth" icon="/img/clients/unsloth.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [Đăng ký tài khoản và nạp tiền](/vi/account) trước, và tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị FishXCode Key
 
-Unsloth kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [API Key](https://fishxcode.com/keys) để tạo Key.
+2. Nên dùng `glm-5.3-flash` hoặc `deepseek-v4-flash`, chọn nhóm `china`; khi cần năng lực mạnh hơn có thể dùng `gpt-6.2-sol` của nhóm Codex.
+
+| Mô hình | Nhóm yêu cầu |
+| - | - |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` |
+| `gpt-6.2-sol` | Nhóm Codex, như `codex-plus`, `codex-team` |
+
+## 2. Cài đặt Unsloth
+
+Tải bản desktop từ [unsloth.ai/download](https://unsloth.ai/download); cũng có thể dùng script cài đặt:
+
+```bash
+curl -fsSL https://unsloth.ai/install.sh | sh
+```
+
+Thư viện Core phía Python cài qua pip:
+
+```bash
+pip install unsloth
+```
+
+## 3. Thêm kết nối Custom
+
+1. Mở **Settings → Connections → Add Provider**.
+2. Chọn **Custom**.
+3. Điền theo bảng sau:
+
+| Mục cấu hình | Giá trị điền |
+| - | - |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | Key FishXCode của bạn |
+| Model ID | `glm-5.3-flash` (hoặc `gpt-6.2-sol`) |
+
+4. Lưu kết nối, rồi chọn nó trong bộ chọn mô hình của giao diện trò chuyện.
+
+<Callout type="warn" title="Base URL phải có /v1">
+  Kết nối Custom của Unsloth gọi theo giao thức tương thích OpenAI, Base URL điền `https://api.fishxcode.com/v1`. Khi phải nhập ID mô hình thủ công, phải khớp chính xác với tên mô hình của FishXCode.
+</Callout>
+
+<Callout type="idea" title="Giao diện có thể khác nhau giữa các phiên bản">
+  Tài liệu công khai chủ yếu liệt kê các kết nối cục bộ như llama.cpp, vLLM, Ollama; mục kết nối ngoài Custom có trong mã nguồn chính thức, nhưng văn bản và vị trí có thể thay đổi theo phiên bản. Nếu không tìm thấy mục Custom, hãy nâng cấp lên bản mới nhất.
+</Callout>
+
+## 4. Xác minh
+
+1. Trong giao diện trò chuyện, chọn kết nối FishXCode và mô hình.
+2. Gửi câu lệnh thử nghiệm:
+
+   ```text
+   Chỉ trả lời: Unsloth đã kết nối FishXCode
+   ```
+
+3. Vào **Nhật ký sử dụng** trong bảng điều khiển FishXCode để xác nhận có bản ghi yêu cầu tương ứng.
+
+## 5. Quay lại cấu hình chính thức
+
+1. Vào **Settings → Connections**, xóa kết nối tùy chỉnh FishXCode.
+2. Chọn lại mô hình cục bộ hoặc kết nối chính thức khác.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Không tìm thấy mục Custom | Phiên bản quá cũ; nâng cấp bản desktop, hoặc dùng client khác để kiểm tra Key |
+| 401 | Key sai hoặc sao chép không đầy đủ |
+| 404 | Base URL thiếu `/v1` |
+| 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình đó |
+| Có dùng làm Agent lập trình được không | Giao diện trò chuyện của Unsloth không phải Agent lập trình; khi lập trình hãy dùng [Cline](/vi/cline), [Claude Code](/vi/start) |
+| Huấn luyện cục bộ có dùng được FishXCode không | Không. Huấn luyện dùng trọng số mô hình và năng lực tính toán cục bộ, FishXCode chỉ cung cấp API suy luận |
+
+Tham khảo chính thức: [Unsloth: Connections](https://unsloth.ai/docs/integrations/connections), [Kho GitHub Unsloth](https://github.com/unslothai/unsloth).

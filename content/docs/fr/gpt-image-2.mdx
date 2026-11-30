@@ -8,13 +8,18 @@ navTitle: Guide GPT-Image-2
 Avant de commencer, préparez les éléments suivants :
 
 1. Un compte FishXCode
-2. La clé API doit appartenir au groupe `fishxlab`. Les autres groupes ne peuvent pas accéder à `gpt-image-2`.
+2. Un API Token du **groupe `fishxlab`**
+3. Un solde disponible sur votre compte
 
-Obtenir votre token :
+Obtenir un token :
 
-- Console : [https://fishxcode.com/keys](https://fishxcode.com/keys)
+1. Ouvrez la page [API Keys](https://fishxcode.com/keys) dans la console et cliquez sur **Créer une API Key**.
+2. **Vous devez sélectionner le groupe `fishxlab`** (groupe de génération d'images, de vidéos et d'audio). `gpt-image-2` n'est actuellement disponible que dans ce groupe ; les clés des autres groupes signaleront le modèle comme indisponible.
+3. Après l'enregistrement, copiez le token au format `sk-xxx`.
 
-
+<Callout type="idea" title="Conseil">
+  Si vous disposez déjà d'une clé d'un autre groupe (par exemple `claude` ou `codex-plus`), vous ne pouvez pas l'utiliser pour appeler `gpt-image-2` ; créez une clé distincte dans le groupe `fishxlab`. Pour la correspondance entre groupes et modèles, consultez [Règles de facturation et groupes](/fr/billing-groups).
+</Callout>
 
 ## Outil visuel open source
 

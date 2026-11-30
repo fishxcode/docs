@@ -1,12 +1,135 @@
 ---
-title: Sử dụng FishXCode với Copilot
+title: Kết nối FishXCode trong GitHub Copilot CLI
 navTitle: Copilot
-description: Tìm hiểu cách cấu hình FishXCode trong Copilot và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Thêm provider FishXCode vào ~/.copilot/providers.json để Copilot CLI dùng BYOK gọi model Claude hoặc GPT.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **GitHub Copilot CLI** (phiên bản được kiểm chứng 1.0.117, ngày 2026-11-30), không phải panel chat Copilot trong VS Code. Copilot CLI hỗ trợ kết nối ba loại provider tùy chỉnh OpenAI, Azure, Anthropic qua `providers.json`; trong đó OpenAI và Anthropic dùng được cho FishXCode.
+</Callout>
 
-<ClientGuide name="Copilot" icon="/img/clients/copilot.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị Key FishXCode
 
-Copilot kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy Anthropic + `claude-fable-5-2` làm ví dụ, chọn nhóm `claude` hoặc `claudemax`.
+3. Khi dùng model GPT, đổi sang Key nhóm họ Codex và đổi `type` của provider thành `openai`.
+
+| Model | Nhóm cần thiết | `type` của provider |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | `anthropic` |
+| `claude-opus-5-5` | `claudemax` | `anthropic` |
+| `gpt-6.2-sol` | Họ Codex | `openai` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai` |
+
+## 2. Cài đặt Copilot CLI
+
+```bash tab="macOS / Linux"
+curl -fsSL https://gh.io/copilot-install | bash
+```
+
+```bash tab="Homebrew"
+brew install copilot-cli
+```
+
+```powershell tab="Windows (Winget)"
+winget install GitHub.Copilot
+```
+
+```bash tab="npm"
+npm install -g @github/copilot
+```
+
+Sau khi cài, kiểm tra:
+
+```bash
+copilot --version
+```
+
+## 3. Cấu hình providers.json
+
+Chỉnh sửa `~/.copilot/providers.json` (có thể dùng `COPILOT_PROVIDERS_CONFIG` để chỉ định đường dẫn khác):
+
+```jsonc tab="Anthropic (model Claude)"
+{
+  "providers": [
+    {
+      "name": "fishxcode",
+      "type": "anthropic",
+      "baseUrl": "https://api.fishxcode.com",
+      "apiKey": "sk-your-fishxcode-key"
+    }
+  ],
+  "models": [
+    {
+      "id": "claude-fable-5-2",
+      "provider": "fishxcode"
+    }
+  ]
+}
+```
+
+```jsonc tab="OpenAI (model GPT)"
+{
+  "providers": [
+    {
+      "name": "fishxcode-openai",
+      "type": "openai",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "apiKey": "sk-your-fishxcode-key"
+    }
+  ],
+  "models": [
+    {
+      "id": "gpt-6.2-sol",
+      "provider": "fishxcode-openai"
+    }
+  ]
+}
+```
+
+<Callout type="warn" title="Thông tin xác thực là văn bản thuần và không mở rộng biến môi trường">
+  `apiKey` trong `providers.json` được lưu dạng văn bản thuần; các cách viết như `$MY_API_KEY` sẽ được xử lý như chuỗi ký tự và không đọc biến môi trường. Hãy đặt quyền tệp chỉ chủ sở hữu đọc được (như `chmod 600 ~/.copilot/providers.json`), và không commit vào kho.
+</Callout>
+
+<Callout type="warn" title="provider của mỗi model phải khớp name của provider">
+  `models[].provider` phải khớp chính xác `providers[].name`. Khi thêm nhiều model dưới cùng một provider, chỉ cần lặp thêm mục `models`.
+</Callout>
+
+## 4. Khởi động và kiểm chứng
+
+Khởi động với model chỉ định theo `tên-provider/model-id`:
+
+```bash
+cd my-project
+copilot --model fishxcode/claude-fable-5-2
+```
+
+Cũng có thể chuyển bằng `/model` trong phiên. Gửi prompt kiểm tra:
+
+```text
+Chỉ trả lời: Copilot CLI đã kết nối FishXCode
+```
+
+<Callout type="idea" title="BYOK và gói đăng ký">
+  BYOK không yêu cầu gói đăng ký Copilot, cũng không tiêu tốn GitHub AI Credits. Model cần hỗ trợ **gọi công cụ và đầu ra streaming**; việc lần đầu sử dụng có vẫn cần đăng nhập GitHub để bật CLI hay không, hãy theo gợi ý của ứng dụng hiện tại.
+</Callout>
+
+## 5. Quay lại cấu hình chính thức
+
+1. Xóa mục provider FishXCode và mục model tương ứng khỏi `providers.json`.
+2. Khởi động lại `copilot`, dùng `/model --global` chọn model tích hợp của GitHub.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Không có model FishXCode trong bộ chọn model | `models[].provider` không khớp `name` của provider, hoặc sai cú pháp JSON |
+| 401 | `apiKey` sai. Lưu ý không thể dùng `$VAR` để tham chiếu biến môi trường |
+| 404 | `baseUrl` không khớp `type`. `anthropic` dùng địa chỉ gốc, `openai` dùng `/v1` |
+| 403 / model không khả dụng | Nhóm của Key không bao gồm model đó. Claude cần `claude` / `claudemax` |
+| Phản hồi bị cắt hoặc báo lỗi ngữ cảnh | Đặt `maxPromptTokens` và `maxOutputTokens` trên mục model, khớp với năng lực thực tế của model |
+| Yêu cầu model GPT thất bại | Nếu endpoint chỉ hỗ trợ Responses API, thêm `"wireApi": "responses"` cho provider |
+
+Tham khảo chính thức: [GitHub Docs: Add LLM models to Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-llm-models).

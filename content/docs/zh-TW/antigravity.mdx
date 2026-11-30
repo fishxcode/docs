@@ -1,15 +1,75 @@
 ---
-title: 在 Antigravity 中使用 FishXCode
+title: 在 Antigravity 中接入 FishXCode
 navTitle: Antigravity
-description: 使用 Gemini API 金鑰與自訂 endpoint 連接官方 Antigravity CLI（agy）。
+description: 透過 Antigravity CLI 的 Gemini API Key 驗證與自訂端點，把 agy 接入 FishXCode。
 ---
 
-本教學適用於 Antigravity CLI。Antigravity App 與 IDE 使用 Google 帳號登入，不適用此 CLI 設定。
-
-## 設定 CLI
-
-在 ~/.gemini/antigravity-cli/settings.json 將 modelProvider 設為 gemini。設定 GEMINI_API_KEY 與 GOOGLE_GEMINI_BASE_URL=https://api.fishxcode.com 後執行 agy，並使用 gemini 分組金鑰。
-
-<Callout type="warn" title="注意">
-  Gemini endpoint 使用不含 /v1 的根網址。CLI 讀取 GEMINI_API_KEY，不讀取 GOOGLE_API_KEY 或 .env 檔案。
+<Callout type="info" title="適用範圍">
+  本頁使用官方支援的 **Antigravity CLI（指令 `agy`）** 接入方式：Gemini API Key 驗證 + `GOOGLE_GEMINI_BASE_URL` 自訂端點。Antigravity App / IDE 主要使用 Google 帳號體系，不要直接套用本頁的 CLI 設定。
 </Callout>
+
+> 首次使用？請先完成 [帳戶註冊與儲值](/zh-TW/account)，並在控制台建立 **`gemini` 分組**的 API Key（Gemini 模型只在該分組下可用）。
+
+## 一、安裝 Antigravity CLI
+
+依照 [Antigravity 官方文件](https://antigravity.google/docs/install?tab=cli) 安裝 CLI，安裝完成後驗證：
+
+```bash
+agy --version
+```
+
+## 二、啟用 Gemini API Key 驗證
+
+編輯 `~/.gemini/antigravity-cli/settings.json`，加入 `modelProvider`：
+
+```json
+{
+  "modelProvider": "gemini"
+}
+```
+
+<Callout type="warn" title="不能只設定環境變數">
+  官方說明：只設定 `GEMINI_API_KEY` 不會生效，必須同時把 `modelProvider` 設為 `gemini`。檔案已有其他設定時，只合併這個欄位，不要整體覆寫。
+</Callout>
+
+## 三、設定 FishXCode 金鑰與接入位址
+
+```bash tab="macOS / Linux"
+export GEMINI_API_KEY="sk-你的FishXCode-Token"
+export GOOGLE_GEMINI_BASE_URL="https://api.fishxcode.com"
+```
+
+```powershell tab="Windows PowerShell（永久寫入，需重開終端機）"
+setx GEMINI_API_KEY "sk-你的FishXCode-Token"
+setx GOOGLE_GEMINI_BASE_URL "https://api.fishxcode.com"
+```
+
+- `GOOGLE_GEMINI_BASE_URL` 填 Gemini 相容介面的**根位址** `https://api.fishxcode.com`，不要寫成 OpenAI 相容的 `/v1` 位址。
+- macOS / Linux 的 `export` 只對目前終端機有效，長期使用請寫入 `~/.zshrc` 或 `~/.bashrc`。
+- CLI 只從環境變數 `GEMINI_API_KEY` 讀取金鑰，不讀取 `GOOGLE_API_KEY`，也不載入 `.env` 檔案。
+
+## 四、啟動並驗證
+
+```bash
+cd my-project
+agy
+```
+
+設定生效後，CLI 會跳過 Google 登入頁直接進入主介面，頂部驗證資訊顯示 **Gemini API key**，而不是帳號電子郵件。傳送一句測試提示詞，正常返回即接入成功。
+
+## 五、切回官方帳號
+
+1. 刪除 `~/.gemini/antigravity-cli/settings.json` 中的 `"modelProvider": "gemini"`。
+2. 重開終端機並取消 FishXCode 環境變數（臨時設定可執行 `unset GEMINI_API_KEY GOOGLE_GEMINI_BASE_URL`）。
+3. 重新執行 `agy`，依提示完成 Google 帳號登入。
+
+## 六、常見問題
+
+| 現象 | 原因 | 處理 |
+| - | - | - |
+| 啟動即退出，提示 `GEMINI_API_KEY` 未設定 | 已啟用 `modelProvider: gemini`，但目前終端機沒有金鑰 | 設定 `GEMINI_API_KEY`，或刪除 `modelProvider` 切回帳號登入 |
+| 仍正常走 Google 登入，設定被忽略 | `modelProvider` 拼寫錯誤或值不是 `gemini` | 檢查 settings.json 後重新啟動 CLI |
+| 金鑰寫在 `GOOGLE_API_KEY` 或 `.env` 中但不生效 | CLI 不讀取這兩種方式 | 改用環境變數 `GEMINI_API_KEY` |
+| 能啟動，但首次對話報模型錯誤 | 金鑰無效，或目前 Key 的分組不含該模型 | 確認使用 `gemini` 分組 Key，並選擇該分組支援的 Gemini 模型 |
+
+官方參考：[Authenticate → Using a Gemini API key / Point the CLI to a custom endpoint](https://antigravity.google/docs/install?tab=cli)。

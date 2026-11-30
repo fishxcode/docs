@@ -1,15 +1,62 @@
 ---
-title: Dùng FishXCode với Cherry Studio
+title: Tích hợp FishXCode trong Cherry Studio
 navTitle: Cherry Studio
-description: Dùng nhà cung cấp New API tích hợp trong Cherry Studio để thêm, kiểm tra và sử dụng model FishXCode.
+description: Dùng nhà cung cấp New API tích hợp sẵn trong Cherry Studio để tích hợp FishXCode, hoàn tất việc thêm mô hình, kiểm tra kết nối và xác minh trò chuyện.
 ---
 
-New API hỗ trợ OpenAI Chat, OpenAI Responses, Anthropic Messages và Gemini qua cùng một URL gốc.
+Cherry Studio đã tích hợp sẵn nhà cung cấp **New API**, cùng một địa chỉ có thể tự động thích ứng với các giao thức OpenAI Chat, OpenAI Responses, Anthropic Messages và Gemini. Khi tích hợp FishXCode, hãy ưu tiên dùng lối vào này, không áp dụng cách viết địa chỉ `/v1` của nhà cung cấp OpenAI thông thường.
 
-## Chuẩn bị khóa FishXCode
+## 1. Chuẩn bị Key FishXCode
 
-Tạo khóa trong nhóm phù hợp rồi mở Cài đặt → Dịch vụ model → New API. Dùng https://api.fishxcode.com, không thêm /v1. Thêm ID model, kiểm tra kết nối, bật nhà cung cấp và bắt đầu trò chuyện.
+1. Trước tiên hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account).
+2. Mở trang [Khóa API](https://fishxcode.com/keys) và tạo Key.
+3. Chọn nhóm theo mô hình định dùng. Ví dụ hướng dẫn này dùng `claude-fable-5-2`, nhóm của Key chọn `claude` hoặc `claudemax`.
 
-<Callout type="warn" title="注意">
-  Nhóm của khóa phải khớp với model. Hãy tạo nhà cung cấp riêng cho Claude, GPT, Gemini và GLM/DeepSeek.
+<Callout type="warn" title="Một Key không nên dùng lẫn các mô hình khác nhóm">
+  Claude, GPT, Gemini, GLM/DeepSeek thuộc các nhóm khác nhau. Nếu muốn dùng đồng thời các mô hình này, hãy tạo riêng Key của từng nhóm tương ứng và thêm từng nhà cung cấp riêng trong Cherry Studio. Xem chi tiết tại [Quy tắc tính phí và nhóm](/vi/billing-groups).
 </Callout>
+
+## 2. Thêm nhà cung cấp New API
+
+1. Cài đặt và mở [Cherry Studio](https://cherryai.com.cn/).
+2. Nhấp **Cài đặt (biểu tượng bánh răng) → Dịch vụ mô hình → New API** ở thanh bên trái.
+3. Điền theo bảng dưới đây:
+
+| Mục cấu hình | Giá trị điền |
+| - | - |
+| API Key | Key FishXCode của bạn, có dạng `sk-...` |
+| Địa chỉ API | `https://api.fishxcode.com` |
+
+<Callout type="idea" title="Ở đây điền địa chỉ gốc, không kèm /v1">
+  Cherry Studio sẽ tự động nối thêm `/v1` hoặc `/v1beta` theo giao thức mà mô hình sử dụng. Không điền `https://api.fishxcode.com/v1`, cũng không dán đường dẫn yêu cầu đầy đủ như `/chat/completions`, càng không thêm `#`.
+</Callout>
+
+## 3. Thêm và kiểm tra mô hình
+
+1. Trong trang nhà cung cấp New API, nhấp **Quản lý / Lấy danh sách mô hình**.
+2. Chọn hoặc thêm thủ công ID mô hình: `claude-fable-5-2`.
+3. Nhấp **Kiểm tra / Kiểm tra kết nối**, chọn mô hình vừa thêm để chạy thử.
+4. Sau khi kiểm tra đạt, bật **công tắc kích hoạt** ở góc trên bên phải của nhà cung cấp đó.
+
+Nếu lấy danh sách mô hình thất bại, không ảnh hưởng đến việc thêm thủ công; ID mô hình phải hoàn toàn khớp với [các mô hình được hỗ trợ](/vi/models).
+
+## 4. Bắt đầu trò chuyện và xác minh
+
+1. Quay lại giao diện chính của Cherry Studio, tạo một cuộc trò chuyện mới.
+2. Chọn **New API → claude-fable-5-2** trong bộ chọn mô hình ở phía trên.
+3. Gửi: `Chỉ trả lời: tích hợp FishXCode thành công`.
+
+Nhận được phản hồi bình thường là đã tích hợp xong. Cũng có thể gửi một câu hỏi cần suy luận liên tục để kiểm tra trò chuyện nhiều lượt có bình thường không.
+
+## 5. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Báo mô hình không tồn tại hoặc không có quyền | Kiểm tra ID mô hình có đầy đủ không, và nhóm của Key có bao gồm mô hình đó không; mô hình Claude dùng nhóm `claude` / `claudemax` |
+| Trả về 401 | API Key sai, đã bị xóa hoặc chưa kích hoạt, hãy sao chép lại Key đầy đủ |
+| Trả về 403 | Ưu tiên kiểm tra quyền của mô hình và nhóm, sau đó xem nhật ký lỗi trong bảng điều khiển để biết nguyên nhân cụ thể |
+| Kiểm tra thất bại nhưng vẫn muốn dùng | Trước tiên xác nhận địa chỉ API chỉ điền địa chỉ gốc; sau đó vào **Bảng điều khiển → Nhật ký sử dụng** xem yêu cầu có tới FishXCode không |
+| Chỉ một số giao thức thất bại | Nếu phiên bản cũ từng lưu địa chỉ cũ của giao thức khác, hãy vào cài đặt New API xóa địa chỉ cũ rồi kiểm tra lại |
+| Muốn chuyển sang GPT / Gemini / mô hình nội địa | Tạo Key FishXCode của nhóm tương ứng, rồi thêm một nhà cung cấp mới; không dùng lại trực tiếp Key của nhóm Claude |
+
+Tham khảo chính thức: [Cherry Studio: Cấu hình New API](https://docs.cherryai.com.cn/pre-basic/providers/newapi), [Nhà cung cấp tùy chỉnh](https://docs.cherryai.com.cn/pre-basic/providers/zi-ding-yi-fu-wu-shang).

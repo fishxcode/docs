@@ -1,12 +1,63 @@
 ---
-title: Freebuff で FishXCode を使う
+title: Freebuff で FishXCode を使用する
 navTitle: Freebuff
-description: Freebuff で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Freebuff は独自のモデルカタログを使用するため、FishXCode のエンドポイントを直接入力できません。FishXCode を設定済みの Claude Code / Codex を Freebuff Desktop 経由で実行して使用します。
 ---
 
+<Callout type="warn" title="先に結論から">
+  Freebuff は独自のモデルカタログを備えており、カスタム Base URL / API Key を入力するプロバイダー入口がありません。そのため **FishXCode を Freebuff のモデルエンドポイントとして直接使用することはできません**。Freebuff で FishXCode を使うには、**Freebuff Desktop のローカル Claude Code / Codex** 機能を利用します。基盤となる CLI が FishXCode を呼び出し、Freebuff が UI とタスク編成を担当します。
+</Callout>
 
-<ClientGuide name="Freebuff" icon="/img/clients/freebuff.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 1. Freebuff の 2 つの使い方
 
-## プラットフォームの注意点
+| 方式 | モデルの取得元 | FishXCode に接続できるか |
+| - | - | - |
+| Freebuff CLI / 標準搭載モデル | Freebuff 独自のモデルカタログ | 直接設定不可 |
+| Freebuff Desktop + ローカル Claude Code / Codex | 本機にインストールした CLI とそのプロバイダー設定 | 可能（先に基盤 CLI を設定） |
 
-Freebuff は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+Freebuff の公式説明：Desktop はローカルにインストールした Claude Code と Codex を実行でき、既存のプロバイダーアカウントを使用します。接続されたこれらのモデルは Freebuff 標準のカタログとは別に扱われます。
+
+## 2. Freebuff のインストール
+
+```bash tab="CLI（npm）"
+npm install -g freebuff
+freebuff
+```
+
+Desktop 版は [freebuff.com](https://freebuff.com) からお使いのプラットフォーム向けのインストーラーをダウンロードしてください。
+
+## 3. ローカル CLI 経由で FishXCode に接続（Desktop）
+
+1. 先に基盤 CLI をインストールして設定します：
+   - [Claude Code で FishXCode を使用する](/ja/start)
+   - [Codex で FishXCode を使用する](/ja/codex)
+2. CLI が通常のターミナルで正常に対話できることを確認します。
+3. Freebuff Desktop を開き、ローカル Agent / ローカル Claude Code または Codex の接続入口に進みます。
+4. 本機にインストール済みの Claude Code または Codex を選択し、タスクを作成します。
+
+このときリクエストは基盤 CLI から送信され、CLI に設定した FishXCode Key が使用されます。Freebuff 標準のモデルカタログは今回の呼び出しには関与しません。
+
+<Callout type="idea" title="なぜ Base URL を直接入力しないのか">
+  Freebuff のモデル選択は標準搭載のカタログから提供され、公式 README にはカスタムプロバイダーのフィールドがありません。ローカル設定ファイルを強引に変更するのは公式サポートの範囲外で、バージョンアップ後に使えなくなる可能性もあります。ローカル CLI を使う方が安定した方法です。
+</Callout>
+
+## 4. 確認
+
+Freebuff Desktop のローカル Agent で送信します：
+
+```text
+「Freebuff のローカル Agent は FishXCode に接続済み」とだけ返してください
+```
+
+基盤 CLI の設定が正しければ、正常な応答が返ります。401/403 が発生した場合は、まず CLI を通常のターミナルで検証してください。Freebuff を真っ先に疑う必要はありません。
+
+## 5. よくある質問
+
+| 症状 | 原因と対処 |
+| - | - |
+| Freebuff のモデル一覧に FishXCode のモデルが見つからない | 正常です。Freebuff 標準のカタログにはカスタムプロバイダーが含まれません。ローカル CLI 方式を使用してください |
+| ローカル Agent で 401 | 基盤 CLI の Key が無効、または現在のターミナルに環境変数がありません。まず通常のターミナルで CLI を実行して検証してください |
+| ローカル Agent で 403 / モデル利用不可 | 基盤 CLI が使用する Key のグループに選択したモデルが含まれていません。Claude と Codex はそれぞれ対応するグループの Key を作成する必要があります |
+| CLI の設定を変更しても Freebuff が古い設定を使う | Freebuff Desktop を終了して開き直し、ローカル CLI セッションを再読み込みさせてください |
+
+公式リファレンス：[Freebuff](https://freebuff.com)、[Freebuff GitHub リポジトリ](https://github.com/CodebuffAI/freebuff)。

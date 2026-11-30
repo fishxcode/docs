@@ -1,12 +1,154 @@
 ---
 title: Goose で FishXCode を使う
 navTitle: Goose
-description: Goose で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Goose のカスタム OpenAI Compatible プロバイダーを通じて、CLI または Desktop を FishXCode に向けます。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Goose CLI と Goose Desktop** を対象としています（公式安定版、確認日 2026-11-30）。Goose はカスタム OpenAI Compatible プロバイダーを追加できるため、FishXCode をそのままプロバイダーの 1 つとして接続できます。
+</Callout>
 
-<ClientGuide name="Goose" icon="/img/clients/goose.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 一、FishXCode Key の準備
 
-Goose は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本チュートリアルでは `gpt-6.2-sol` を使用し、グループは **Codex 系**（`codex-plus`、`codex-team` など）を選択します。Goose はツール呼び出し能力が高く、Claude モデルも利用できますが、その場合は `claude` または `claudemax` グループの Key が必要です。
+
+| モデル | 必要なグループ |
+| - | - |
+| `gpt-6.2-sol` | Codex 系グループ（`codex-plus`、`codex-team` など） |
+| `claude-fable-5-2` | `claude` または `claudemax` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` |
+
+## 二、Goose のインストール
+
+```bash tab="macOS / Linux（CLI）"
+curl -fsSL https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh | bash
+```
+
+```bash tab="Homebrew（CLI）"
+brew install block-goose-cli
+```
+
+```powershell tab="Windows（CLI）"
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/aaif-goose/goose/main/download_cli.ps1" -OutFile "download_cli.ps1"
+.\download_cli.ps1
+```
+
+Goose Desktop は [goose-docs.ai](https://goose-docs.ai) からダウンロードできます。macOS では `brew install --cask block-goose` も利用できます。
+
+インストール後の確認：
+
+```bash
+goose --version
+```
+
+## 三、FishXCode カスタムプロバイダーの追加
+
+### CLI：goose configure を使う
+
+次を実行します：
+
+```bash
+goose configure
+```
+
+順番に以下を選択します：
+
+1. **Add Custom Provider**
+2. **API Type**：`OpenAI Compatible`
+3. **Name**：`fishxcode`
+4. **API URL**：`https://api.fishxcode.com/v1/chat/completions`
+5. **Authentication Required**：`Yes`
+6. **Credential**：`Static API key` を選び、あなたの FishXCode Key を入力
+7. **Available Models**：`gpt-6.2-sol`
+8. **Streaming Support**：`Yes`
+9. **Custom Headers**：空欄のまま
+
+### 設定ファイル方式（CLI / Desktop 共通）
+
+`~/.config/goose/custom_providers/fishxcode.json`（Windows は `%APPDATA%\Block\goose\config\custom_providers\fishxcode.json`）を直接作成することもできます：
+
+```json
+{
+  "name": "fishxcode",
+  "engine": "openai",
+  "display_name": "FishXCode",
+  "description": "FishXCode OpenAI-compatible endpoint",
+  "api_key_env": "FISHXCODE_API_KEY",
+  "base_url": "https://api.fishxcode.com/v1/chat/completions",
+  "models": [
+    {
+      "name": "gpt-6.2-sol",
+      "context_limit": 128000
+    }
+  ],
+  "supports_streaming": true,
+  "requires_auth": true
+}
+```
+
+次にキーの環境変数を設定します：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永続化。ターミナルの再起動が必要）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="base_url の 2 通りの書き方">
+  公式の例では `base_url` を完全な `.../v1/chat/completions` として記述しており、本ページもそれに従っています。新しいバージョンの Goose は `https://api.fishxcode.com/v1` も認識し、自動的に `/chat/completions` を補完します。どちらか一方を選べばよく、`/v1/v1/...` のように書いてはいけません。
+</Callout>
+
+### Desktop：Add Custom Provider
+
+Goose Desktop を開き、Settings → Providers で **Add Custom Provider** をクリックし、次の表に従って入力します：
+
+| 設定項目 | 入力値 |
+| - | - |
+| Provider Type | `OpenAI Compatible` |
+| Display Name | `FishXCode` |
+| API URL | `https://api.fishxcode.com/v1/chat/completions` |
+| Authentication | `API Key` を選び、FishXCode Key を入力 |
+| Available Models | `gpt-6.2-sol` |
+| Streaming Support | 有効化 |
+
+## 四、起動と検証
+
+CLI ではプロバイダーを指定して直接起動できます：
+
+```bash
+cd my-project
+goose session start --provider fishxcode --model gpt-6.2-sol
+```
+
+`goose` を実行し、プロバイダー／モデルセレクターで `FishXCode` と `gpt-6.2-sol` を選択することもできます。
+
+テストプロンプトを送信します：
+
+```text
+「Goose は FishXCode に接続済み」とだけ返信してください
+```
+
+正常な応答を受け取り、ツールを 1 回呼び出せれば（例えばカレントディレクトリを読み取る）、接続は完了です。
+
+## 五、公式設定に戻す
+
+1. `~/.config/goose/custom_providers/fishxcode.json` を削除するか、`goose configure` で **Remove Custom Provider** を選択します。
+2. `FISHXCODE_API_KEY` 環境変数を解除します。
+3. 再度 `goose configure` を実行し、公式プロバイダーを選択します。
+
+## 六、よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| 401 / No api key passed in が返る | `FISHXCODE_API_KEY` が現在のターミナルで有効になっていないか、Desktop で Key が保存されていません。Goose は `config.yaml` 内のキーを読み取らない点に注意してください |
+| 404 が返る | `base_url` のパスが不完全または重複しています（`/v1/v1/...` など）。本ページの例どおり完全なアドレスを使うか、`/v1` のルートアドレスに変更してください |
+| 403 / モデル利用不可 | Key のグループに選択したモデルが含まれていません。`gpt-6.2-sol` には Codex 系グループが必要です |
+| カスタムプロバイダーが表示されない | ファイル名は `fishxcode.json` で、`custom_providers` ディレクトリに置く必要があります。変更後は Goose を開き直してください |
+| チャットはできるがツールを呼び出せない | 選択したモデルまたは Key のグループがツール呼び出しに対応していないか、`supports_streaming` が有効になっていません。`gpt-6.2-sol` または Claude モデルに切り替えて再試行してください |
+
+公式リファレンス：[Goose：Configure LLM Provider](https://goose-docs.ai/docs/getting-started/providers/)、[Goose：Install](https://goose-docs.ai/docs/getting-started/installation/)。

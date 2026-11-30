@@ -219,8 +219,13 @@ Après enregistrement, **quittez puis rouvrez VSCode** ; l'extension pourra alor
 
 ### Erreur 403
 
-Le solde est insuffisant — rechargez dans la console puis réessayez.
+Un 403 signifie généralement que l'upstream a refusé l'accès. La cause habituelle est que **le groupe de la clé actuelle n'inclut pas le modèle sélectionné**, ou que l'accès au modèle est restreint — pas un solde insuffisant. Procédez dans cet ordre :
 
+1. Vérifiez le groupe de la clé dans la console : les modèles Claude nécessitent le groupe `claude` ou `claudemax`. Voir [Règles de facturation et groupes](/fr/billing-groups).
+2. Vérifiez que le modèle sélectionné avec `/model` est disponible dans ce groupe.
+3. Ouvrez **Console → Journaux d'utilisation → Journaux d'erreurs** pour consulter l'erreur exacte de cette requête ; joignez le `request_id` si vous contactez le support.
+
+Pour la description complète des codes d'erreur, voir [Journaux d'erreurs](/fr/error-logs).
 
 ### Problèmes de connexion ou erreurs 400/401 sous Windows
 

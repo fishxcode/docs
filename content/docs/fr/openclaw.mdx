@@ -275,6 +275,13 @@ Ajoutez les deux providers côte à côte dans `models.providers` pour utiliser 
 }
 ```
 
+Pour changer le modèle par défaut, modifiez uniquement la valeur de `model.primary` :
+
+- `"fishxcode-anthropic/claude-opus-5-5"` → Claude Opus 4.6
+- `"fishxcode-anthropic/claude-fable-5-2"` → Claude Sonnet 4.5
+- `"fishxcode-openai/gpt-6.2-sol"` → GPT-5
+- `"fishxcode-openai/gpt-5.3-codex"` → GPT-5 Codex
+
 ### Détails des champs clés
 
 | Champ | Signification | Anthropic (Claude) | OpenAI (GPT) |
@@ -434,6 +441,17 @@ Validez le format avec :
 ```bash
 python3 -m json.tool ~/.openclaw/openclaw.json
 ```
+
+### Qu'est-ce que le champ reasoning ?
+
+`reasoning` contrôle l'activation du mode de raisonnement/réflexion du modèle. Lorsqu'il est défini sur `true`, le modèle raisonne d'abord en interne avant de produire sa réponse, mais consomme davantage de tokens.
+
+La série GPT-5.x Codex prend généralement en charge `reasoning` ; pour les modèles Claude, cela dépend de la version. En cas de doute, laissez la valeur `false`.
+
+### Quelle est la différence entre openai-completions et openai-responses ?
+
+- **openai-responses** — correspond à OpenAI Responses API (`/v1/responses`). **À utiliser pour accéder aux modèles GPT via FishXCode.**
+- **openai-completions** — correspond à OpenAI Chat Completions API (`/v1/chat/completions`), un format compatible générique, mais avec les modèles GPT de FishXCode il peut produire des réponses vides ; **non recommandé**.
 
 ### Référence des commandes de diagnostic
 

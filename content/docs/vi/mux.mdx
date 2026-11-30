@@ -1,12 +1,70 @@
 ---
-title: Sử dụng FishXCode với Mux
+title: Dùng Mux cùng FishXCode
 navTitle: Mux
-description: Tìm hiểu cách cấu hình FishXCode trong Mux và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Mux là trình quản lý phiên tmux, bản thân không gọi mô hình; cách đúng là cấu hình các CLI như Claude Code, Codex mà nó quản lý.
 ---
 
+<Callout type="warn" title="Định vị trước đã">
+  **Mux không phải ứng dụng khách mô hình**, mà là một trình quản lý phiên tmux. Nó phụ trách xem trước, chuyển đổi và quản lý các phiên AI CLI đang chạy, bản thân không có lối vào cấu hình Base URL, API Key hay mô hình. Vì vậy không thể điền trực tiếp tham số tích hợp FishXCode trong Mux.
+</Callout>
 
-<ClientGuide name="Mux" icon="/img/clients/mux.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+Mux sẽ phát hiện và hiển thị các phiên CLI như `claude`, `codex`, `aider`, `gemini`. Để các phiên này dùng FishXCode, cần cấu hình CLI tương ứng trước, rồi dùng Mux quản lý chúng.
 
-## Ghi chú về nền tảng
+## 1. Cấu hình CLI bên dưới trước
 
-Mux kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+Chọn một hướng dẫn theo công cụ bạn thực sự dùng:
+
+| Công cụ bên dưới | Hướng dẫn cấu hình |
+| - | - |
+| Claude Code | [Dùng FishXCode trong Claude Code](/vi/start) |
+| Codex CLI | [Dùng FishXCode trong Codex](/vi/codex) |
+| Gemini CLI | [Tích hợp FishXCode trong Gemini CLI](/vi/gemini-cli) |
+
+Các hướng dẫn này sẽ cung cấp Base URL, nhóm của Key và cấu hình mô hình của FishXCode. Sau khi cấu hình xong, trước tiên xác nhận CLI trò chuyện bình thường trong terminal thường, rồi mới vào Mux.
+
+## 2. Cài đặt Mux
+
+```bash tab="macOS / Linux (khuyên dùng)"
+curl -sSL https://raw.githubusercontent.com/lunemis/mux/main/install.sh | bash
+```
+
+```bash tab="Homebrew"
+brew install lunemis/tap/mux
+```
+
+```bash tab="Go"
+go install github.com/lunemis/mux/cmd/mux@latest
+```
+
+Sau khi cài đặt, xác minh:
+
+```bash
+mux --version
+```
+
+## 3. Dùng phiên FishXCode trong Mux
+
+1. Khởi động CLI đã cấu hình FishXCode trong tmux, ví dụ:
+
+   ```bash
+   claude
+   # hoặc
+   codex
+   ```
+
+2. Mở một terminal khác và chạy `mux`.
+3. Mux sẽ liệt kê các phiên, cửa sổ và khung tmux hiện tại, đồng thời gắn nhãn nhận diện cho các AI CLI như Claude / Codex.
+4. Dùng `j` / `k` để chọn phiên, `Enter` để đính kèm; nhấn `Tab` để xem trước đầu ra.
+
+Nhận được phản hồi bình thường từ CLI là chứng tỏ FishXCode đã có hiệu lực thông qua công cụ bên dưới.
+
+## 4. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Không tìm thấy cấu hình FishXCode trong Mux | Mux không đọc cấu hình mô hình; hãy xác nhận CLI bên dưới đã được cấu hình theo hướng dẫn tương ứng và đã khởi động trong tmux |
+| CLI dùng được ngoài Mux, nhưng báo 401 trong Mux | Phiên tmux khi khởi động không kế thừa biến môi trường của shell hiện tại. Hãy mở lại tmux hoặc `export` lại khóa trong phiên đó |
+| Danh sách phiên không có nhãn AI | Mux chỉ nhận diện tên lệnh CLI mà nó hỗ trợ; hãy xác nhận đang khởi động các lệnh chính thức như `claude`, `codex`, không phải script bí danh |
+| Muốn chuyển mô hình | Chuyển trong CLI bên dưới (như `/model` của Claude Code, cấu hình mô hình của Codex), Mux chỉ phụ trách quản lý phiên |
+
+Tham khảo chính thức: [Kho GitHub Mux](https://github.com/lunemis/mux).

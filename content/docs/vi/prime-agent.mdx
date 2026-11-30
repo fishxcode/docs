@@ -1,12 +1,139 @@
 ---
-title: Sử dụng FishXCode với Prime Agent
+title: Kết nối FishXCode trong Prime Agent
 navTitle: Prime Agent
-description: Tìm hiểu cách cấu hình FishXCode trong Prime Agent và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Khai báo provider tùy chỉnh trong ~/.prime/agent/models.json để Prime Agent gọi model qua FishXCode.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Prime Agent CLI của Prime Intellect** (lệnh `prime-agent`, phiên bản được kiểm chứng 0.10.5, ngày 2026-11-30). Prime Agent hỗ trợ khai báo provider tùy chỉnh trong `models.json`, có thể chọn các giao thức `anthropic-messages`, `openai-completions`, `openai-responses`, v.v.
+</Callout>
 
-<ClientGuide name="Prime Agent" icon="/img/clients/prime-agent.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+<Callout type="warn" title="Cách cấu hình đến từ mã nguồn, chưa có hướng dẫn chính thức">
+  README chính thức của Prime Agent chỉ giới thiệu `/login` và provider tích hợp; định dạng provider tùy chỉnh trong `models.json` đến từ phần triển khai mã nguồn (cấu trúc cấu hình của `pa-core`). Cấu hình dưới đây đã được đối chiếu theo các trường trong mã nguồn, nhưng tài liệu người dùng chính thức chưa công bố, các trường có thể thay đổi sau khi nâng cấp phiên bản.
+</Callout>
 
-## Ghi chú về nền tảng
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-Prime Agent kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+## 1. Chuẩn bị Key FishXCode
+
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy Anthropic Messages + `claude-fable-5-2` làm ví dụ, chọn nhóm `claude` hoặc `claudemax`.
+3. Khi dùng model GPT, đổi sang Key nhóm họ Codex và đổi `api` thành `openai-completions` hoặc `openai-responses`.
+
+| Model | Nhóm cần thiết | Giá trị `api` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Họ Codex | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. Cài đặt Prime Agent
+
+```bash tab="macOS / Linux"
+curl -fsSL https://app.primeintellect.ai/prime-agent/install.sh | sh
+```
+
+```powershell tab="Windows PowerShell"
+irm https://app.primeintellect.ai/prime-agent/install.ps1 | iex
+```
+
+Sau khi cài, kiểm tra:
+
+```bash
+prime-agent --version
+```
+
+Lần khởi động đầu, chạy `/login` theo quy trình chính thức để hoàn tất đăng nhập tài khoản Prime Intellect. Provider tùy chỉnh độc lập với đăng nhập tài khoản: đăng nhập dùng cho model tích hợp của Prime, còn model FishXCode do `models.json` cung cấp.
+
+## 3. Cấu hình models.json
+
+Chỉnh sửa `~/.prime/agent/models.json` (có thể dùng `PRIME_AGENT_CODING_AGENT_DIR` để ghi đè thư mục agent). Tệp cho phép chú thích JSON và dấu phẩy cuối:
+
+```jsonc tab="Anthropic Messages (model Claude)"
+{
+  "providers": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseUrl": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "sk-your-fishxcode-key",
+      "models": [
+        {
+          "id": "claude-fable-5-2",
+          "name": "Claude Fable 5.2",
+          "contextWindow": 200000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+```jsonc tab="OpenAI Chat Completions (model GPT)"
+{
+  "providers": {
+    "fishxcode-openai": {
+      "name": "FishXCode OpenAI",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "sk-your-fishxcode-key",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "contextWindow": 128000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+<Callout type="warn" title="Giao thức và địa chỉ phải khớp">
+  `anthropic-messages` điền địa chỉ gốc `https://api.fishxcode.com`; `openai-completions` / `openai-responses` điền `https://api.fishxcode.com/v1`.
+</Callout>
+
+<Callout type="warn" title="Bảo vệ tệp cấu hình">
+  `apiKey` được lưu dạng văn bản thuần trong `models.json`. Nên chạy `chmod 600 ~/.prime/agent/models.json` và đảm bảo tệp này không vào bất kỳ hệ thống quản lý phiên bản nào.
+</Callout>
+
+## 4. Khởi động và kiểm chứng
+
+Liệt kê model:
+
+```bash
+prime-agent model list fishxcode
+```
+
+Sau đó khởi động giao diện tương tác:
+
+```bash
+cd my-project
+prime-agent
+```
+
+Dùng `/model` chọn `fishxcode/claude-fable-5-2`, gửi prompt kiểm tra:
+
+```text
+Chỉ trả lời: Prime Agent đã kết nối FishXCode
+```
+
+## 5. Quay lại cấu hình chính thức
+
+1. Xóa nút `fishxcode` trong `models.json`, hoặc sao lưu rồi xóa toàn bộ tệp.
+2. Khởi động lại `prime-agent`, chọn model tích hợp của Prime trong `/model`.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Danh sách model không có FishXCode | `models.json` sai cú pháp, hoặc tệp không nằm trong thư mục agent; trước tiên xác nhận `~/.prime/agent/models.json` tồn tại |
+| Khởi động báo Invalid models.json | Khi phiên bản đó không chấp nhận chú thích JSONC hoặc dấu phẩy cuối, hãy chuyển sang JSON nghiêm ngặt |
+| 401 | `apiKey` không hợp lệ hoặc sao chép không đầy đủ |
+| 404 | `baseUrl` không khớp `api`. Anthropic dùng địa chỉ gốc, OpenAI dùng `/v1` |
+| 403 / model không khả dụng | Nhóm của Key không bao gồm model đó. Claude cần `claude` / `claudemax` |
+| Chỉ muốn dùng FishXCode, không muốn đăng nhập | Tài liệu chính thức chưa nói rõ có thể bỏ qua hoàn toàn `/login` hay không; nếu khởi động bắt buộc đăng nhập, chỉ cần giữ một tài khoản đã đăng nhập, không ảnh hưởng tới yêu cầu dùng model tùy chỉnh |
+
+Tham khảo chính thức: [Kho GitHub Prime Agent](https://github.com/PrimeIntellect-ai/prime-agent).

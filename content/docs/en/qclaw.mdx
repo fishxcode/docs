@@ -103,26 +103,26 @@ When you need to use a GPT model, change `QCLAW_MODEL` to `gpt-6.2-sol`.
 
 First verify that the API Key works with the OpenAI compatible endpoint:
 
-```bash tab="Claude 模型"
+```bash tab="Claude model"
 curl https://api.fishxcode.com/v1/chat/completions \
   -H "content-type: application/json" \
   -H "authorization: Bearer sk-你的FishXCode-Token" \
   -d '{
     "model": "claude-opus-5-5",
     "messages": [
-      { "role": "user", "content": "用一句话说明你是谁" }
+      { "role": "user", "content": "Describe who you are in one sentence" }
     ]
   }'
 ```
 
-```bash tab="GPT 模型"
+```bash tab="GPT model"
 curl https://api.fishxcode.com/v1/chat/completions \
   -H "content-type: application/json" \
   -H "authorization: Bearer sk-你的FishXCode-Token" \
   -d '{
     "model": "gpt-6.2-sol",
     "messages": [
-      { "role": "user", "content": "用一句话说明你是谁" }
+      { "role": "user", "content": "Describe who you are in one sentence" }
     ]
   }'
 ```
@@ -132,7 +132,7 @@ If curl does not work, QClaw is unlikely to work either. Check the API Key, mode
 1. Save the settings or `config.yaml`
 2. Restart QClaw
 3. Select `gpt-6.2-sol` or `claude-opus-5-5`
-4. Send a short question, such as `用一句话说明你是谁`
+4. Send a short question, such as `Describe who you are in one sentence`
 5. A normal response means the integration is working
 
 ## FAQ

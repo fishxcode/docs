@@ -1,12 +1,113 @@
 ---
-title: Sử dụng FishXCode với Zed Agent
+title: Kết nối FishXCode trong Zed Agent
 navTitle: Zed Agent
-description: Tìm hiểu cách cấu hình FishXCode trong Zed Agent và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Thêm provider tùy chỉnh OpenAI-compatible hoặc Anthropic-compatible vào Agent Panel của Zed, trỏ tới FishXCode.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Agent Panel tích hợp trong trình soạn thảo Zed** (phiên bản được kiểm chứng 1.30.2, ngày 2026-11-30). Zed hỗ trợ hai loại provider tùy chỉnh `openai_compatible` và `anthropic_compatible`; FishXCode kết nối được với cả hai giao thức.
+</Callout>
 
-<ClientGuide name="Zed Agent" icon="/img/clients/zed.webp" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị Key FishXCode
 
-Zed Agent kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy OpenAI-compatible làm ví dụ, dùng `gpt-6.2-sol`, chọn nhóm họ Codex (như `codex-plus`, `codex-team`).
+3. Nếu muốn dùng model Claude, đổi sang Key nhóm `claude` hoặc `claudemax`, và dùng cấu hình Anthropic-compatible ở mục 2 của trang này.
+
+| Model | Nhóm cần thiết | Loại provider trong Zed |
+| - | - | - |
+| `gpt-6.2-sol` | Họ Codex | `openai_compatible` |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | `anthropic_compatible` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai_compatible` |
+
+## 2. Cấu hình provider tùy chỉnh
+
+Mở `settings.json` (macOS / Linux là `~/.config/zed/settings.json`, Windows là `%APPDATA%\Zed\settings.json`), hoặc dùng command palette chạy `agent: open settings` để mở giao diện cài đặt Agent.
+
+### Cách A: OpenAI-compatible (model GPT)
+
+```json tab="settings.json"
+{
+  "language_models": {
+    "openai_compatible": {
+      "fishxcode": {
+        "api_url": "https://api.fishxcode.com/v1",
+        "available_models": [
+          {
+            "name": "gpt-6.2-sol",
+            "display_name": "GPT-6.2 Sol",
+            "max_tokens": 128000,
+            "max_output_tokens": 32000
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+### Cách B: Anthropic-compatible (model Claude)
+
+```json tab="settings.json"
+{
+  "language_models": {
+    "anthropic_compatible": {
+      "fishxcode-anthropic": {
+        "api_url": "https://api.fishxcode.com",
+        "available_models": [
+          {
+            "name": "claude-fable-5-2",
+            "display_name": "Claude Fable 5.2",
+            "max_tokens": 200000,
+            "max_output_tokens": 32000
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+### Điền API Key
+
+**Không ghi Key vào `settings.json`.** Dùng một trong các cách sau:
+
+- Trong giao diện cài đặt Agent (`agent: open settings`), mục **LLM Providers**, nhấn **Add Provider**, chọn loại tương ứng rồi điền Provider Name, API URL, Model ID, Context Window và API Key.
+- Hoặc đặt biến môi trường `FISHXCODE_API_KEY` (Zed sẽ tạo tên biến môi trường dựa trên tên provider; tên cụ thể theo gợi ý trong giao diện cài đặt).
+
+<Callout type="warn" title="Hai giao thức dùng địa chỉ khác nhau">
+  `api_url` của `openai_compatible` điền `https://api.fishxcode.com/v1`; `api_url` của `anthropic_compatible` điền địa chỉ gốc `https://api.fishxcode.com`, Zed sẽ tự gọi `/v1/messages`.
+</Callout>
+
+## 3. Khởi động và kiểm chứng
+
+1. Lưu `settings.json`, Zed sẽ tự tải lại.
+2. Mở Agent Panel bên phải, nhấn bộ chọn model, xác nhận có `GPT-6.2 Sol` (hoặc `Claude Fable 5.2`).
+3. Chọn model đó và gửi prompt kiểm tra:
+
+   ```text
+   Chỉ trả lời: Zed Agent đã kết nối FishXCode
+   ```
+
+4. Sau đó cho Agent đọc một tệp, xác nhận gọi công cụ hoạt động bình thường.
+
+## 4. Quay lại cấu hình chính thức
+
+1. Xóa nút tương ứng trong `settings.json`: `language_models.openai_compatible.fishxcode` hoặc `language_models.anthropic_compatible.fishxcode-anthropic`.
+2. Xóa Provider tương ứng trong giao diện cài đặt Agent.
+3. Hủy biến môi trường đã đặt cho Provider (tên cụ thể theo gợi ý trong giao diện cài đặt Agent), rồi chọn lại model chính thức trong bộ chọn model.
+
+## 5. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Không có model tùy chỉnh trong bộ chọn model | `settings.json` sai cú pháp JSON, hoặc chưa lưu sau khi sửa. Dùng gợi ý kiểm tra JSON của Zed để rà soát |
+| 401 / missing api key | Chưa điền Key trong giao diện cài đặt Agent, và biến môi trường cũng chưa có hiệu lực |
+| 404 | Giao thức không khớp địa chỉ. OpenAI dùng `/v1`, Anthropic dùng địa chỉ gốc |
+| Model xuất hiện nhưng yêu cầu báo lỗi | `name` phải là Model ID chính xác của FishXCode (phân biệt hoa thường và dấu chấm) |
+| Agent không gọi được công cụ | Model tùy chỉnh mặc định không nằm trong bảng năng lực đã biết của Zed. Xác nhận đang dùng `gpt-6.2-sol` hoặc model Claude, và bật năng lực gọi công cụ trong cài đặt model |
+| Muốn dùng đồng thời hai loại model | Cấu hình đồng thời hai nút `openai_compatible` và `anthropic_compatible`, mỗi bên dùng Key của nhóm tương ứng (Zed chỉ đọc một Key cho mỗi provider, nên tách thành hai tên provider) |
+
+Tham khảo chính thức: [Zed: Use API Access](https://zed.dev/docs/ai/use-api-access), [Zed: LLM Providers](https://zed.dev/docs/ai/llm-providers).

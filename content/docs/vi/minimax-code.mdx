@@ -1,12 +1,130 @@
 ---
-title: Sử dụng FishXCode với MiniMax Code
+title: Tích hợp FishXCode trong MiniMax Code
 navTitle: MiniMax Code
-description: Tìm hiểu cách cấu hình FishXCode trong MiniMax Code và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Tích hợp FishXCode qua cấu hình custom_provider của MiniMax Code bằng Anthropic Messages hoặc giao thức tương thích OpenAI.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **MiniMax Code CLI** (gói npm `@minimax-ai/code`, lệnh `mcode`, phiên bản đã xác minh 0.8.0, ngày 2026-11-30). MiniMax Code hỗ trợ `custom_provider`, có thể chọn một trong ba giao thức `anthropic-messages`, `openai-completions`, `openai-responses` để tích hợp FishXCode.
+</Callout>
 
-<ClientGuide name="MiniMax Code" icon="/img/clients/micode.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key của nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị Key FishXCode
 
-MiniMax Code kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy Anthropic Messages + `claude-fable-5-2` làm ví dụ, chọn nhóm `claude` hoặc `claudemax`.
+3. Khi dùng mô hình GPT, hãy đổi sang Key của nhóm hệ Codex và đổi `api` thành `openai-completions` hoặc `openai-responses`.
+
+| Mô hình | Nhóm yêu cầu | Giá trị `api` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Hệ Codex | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. Cài đặt MiniMax Code
+
+Cần Node.js 22.19, hoặc 24 đến 26:
+
+```bash
+npm install -g @minimax-ai/code \
+  --allow-scripts=@minimax-ai/code,better-sqlite3 \
+  --registry=https://registry.npmjs.org/
+```
+
+Sau khi cài đặt, xác minh:
+
+```bash
+mcode --version
+```
+
+## 3. Cấu hình custom_provider
+
+Mở `~/.minimax/config.yaml` (thư mục dữ liệu có thể khác tùy cách cài đặt, lấy theo gợi ý khi `mcode` khởi động lần đầu), thêm:
+
+```yaml tab="Giao thức Anthropic"
+custom_provider:
+  fishxcode:
+    kind: custom
+    enabled: true
+    api: anthropic-messages
+    options:
+      baseURL: https://api.fishxcode.com
+      apiKey: sk-你的FishXCode-Token
+    models:
+      claude-fable-5-2:
+        limit:
+          context: 200000
+          output: 32000
+        tool_call: true
+```
+
+```yaml tab="Giao thức OpenAI"
+custom_provider:
+  fishxcode-openai:
+    kind: custom
+    enabled: true
+    api: openai-completions
+    options:
+      baseURL: https://api.fishxcode.com/v1
+      apiKey: sk-你的FishXCode-Token
+    models:
+      gpt-6.2-sol:
+        limit:
+          context: 128000
+          output: 32000
+        tool_call: true
+```
+
+<Callout type="warn" title="Giao thức quyết định baseURL">
+  `anthropic-messages` điền địa chỉ gốc `https://api.fishxcode.com`, MiniMax Code sẽ chuẩn hóa thành `/v1/messages`; `openai-completions` / `openai-responses` điền `https://api.fishxcode.com/v1`. Không được trộn lẫn hai cách.
+</Callout>
+
+<Callout type="warn" title="Về việc tham chiếu biến môi trường">
+  Tài liệu của các phiên bản MiniMax Code khác nhau có cách nói không thống nhất về việc mở rộng biến dạng `${ENV}`. Để tránh cấu hình không có hiệu lực, trang này ghi trực tiếp Key; hãy đảm bảo tệp đó không vào hệ thống quản lý phiên bản và giới hạn quyền tệp (như `chmod 600 ~/.minimax/config.yaml`).
+</Callout>
+
+<Callout type="idea" title="models là một từ điển">
+  Mỗi mục dưới `models` lấy ID mô hình làm khóa, không phải một mảng. ID mô hình phải hoàn toàn khớp với ID mà FishXCode trả về.
+</Callout>
+
+## 4. Khởi động và xác minh
+
+1. Trước tiên kiểm tra nhà cung cấp có khả dụng không:
+
+   ```bash
+   mcode provider test fishxcode
+   ```
+
+   Cũng có thể chọn nhà cung cấp đó trong `/provider` hoặc `/model` của giao diện tương tác để kiểm tra.
+2. Sau khi kiểm tra đạt, khởi động với mô hình chỉ định qua dòng lệnh:
+
+   ```bash
+   cd my-project
+   mcode --model custom_provider:fishxcode/claude-fable-5-2
+   ```
+
+3. Gửi lời nhắc thử nghiệm:
+
+   ```text
+   Chỉ trả lời: MiniMax Code đã tích hợp FishXCode
+   ```
+
+## 5. Chuyển về cấu hình chính thức
+
+1. Xóa nút `custom_provider.fishxcode` trong `config.yaml`.
+2. Khởi động lại `mcode` và chuyển về mô hình chính thức trong phần cài đặt.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| `mcode provider test` thất bại | `baseURL` không khớp `api`, hoặc Key không hợp lệ |
+| 401 | Key sao chép không đầy đủ; nếu đã dùng tham chiếu `${ENV}`, hãy đổi sang Key trực tiếp và thử lại |
+| 404 | Giao thức Anthropic điền nhầm `/v1`, hoặc giao thức OpenAI thiếu `/v1` |
+| 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình đó. Claude và GPT cần tạo Key riêng |
+| Danh sách mô hình không có mô hình tùy chỉnh | `models` dùng cách viết mảng, hoặc tên khóa mô hình không khớp ID thật |
+| Gọi công cụ bất thường | Xác nhận `tool_call: true` và đổi sang mô hình hỗ trợ gọi công cụ |
+
+Tham khảo chính thức: [Tài liệu MiniMax Code](https://agent.minimax.io/docs).

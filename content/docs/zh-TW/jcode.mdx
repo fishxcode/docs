@@ -1,12 +1,104 @@
 ---
 title: 在 Jcode 中接入 FishXCode
 navTitle: Jcode
-description: 瞭解如何在 Jcode 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: 用 jcode provider add 新增 FishXCode 的 OpenAI 相容供應商，並透過 provider-profile 執行。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **Jcode CLI**（平台二進位版本 1.2.0，核實日期 2026-11-30）。Jcode 支援透過 `jcode provider add` 新增自訂 OpenAI 相容供應商，設定寫入 `~/.jcode/config.toml`。
+</Callout>
 
-<ClientGuide name="Jcode" icon="/img/clients/jcode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+<Callout type="warn" title="Anthropic 協定未公開支援">
+  Jcode 原始碼中存在 Anthropic 相容的供應商類型，但 CLI 與官方文件都未暴露該選項。本頁只使用有官方入口的 **OpenAI 相容協定**；如果你的 Key 只能呼叫 Claude 模型，請改用 [Claude Code](/zh-TW/start) 或 [Cline](/zh-TW/cline)。
+</Callout>
 
-## 平台說明
+> 首次使用？請先完成 [帳戶註冊與儲值](/zh-TW/account)，並在控制台建立對應分組的 API Key。
 
-Jcode 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+## 一、準備 FishXCode Key
+
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立 Key。
+2. 本頁使用 `gpt-6.2-sol`，分組選擇 Codex 系列（如 `codex-plus`、`codex-team`）。
+
+| 模型 | 所需分組 |
+| - | - |
+| `gpt-6.2-sol` | Codex 系列，如 `codex-plus`、`codex-team` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` |
+| `grok-4.7` | `grok` |
+
+## 二、安裝 Jcode
+
+```bash tab="macOS / Linux"
+curl -fsSL https://jcode.sh/install | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://jcode.sh/install.ps1 | iex
+```
+
+```bash tab="Homebrew"
+brew tap 1jehuang/jcode
+brew install jcode
+```
+
+安裝後驗證：
+
+```bash
+jcode --version
+```
+
+## 三、新增 FishXCode 供應商
+
+執行互動式指令，依提示從標準輸入貼上 Key：
+
+```bash
+jcode provider add fishxcode \
+  --base-url https://api.fishxcode.com/v1 \
+  --model gpt-6.2-sol \
+  --api-key-stdin \
+  --set-default
+```
+
+執行後會提示輸入 API Key，貼上你的 FishXCode Key 並確認。該指令會在 `~/.jcode/config.toml` 中寫入 `[providers.fishxcode]` 段落。
+
+<Callout type="warn" title="base-url 要帶 /v1">
+  Jcode 走 OpenAI Chat Completions 協定，`--base-url` 填 `https://api.fishxcode.com/v1`。不要寫完整的 `/chat/completions` 路徑。
+</Callout>
+
+## 四、啟動並驗證
+
+先測試供應商驗證：
+
+```bash
+jcode --provider-profile fishxcode auth-test
+```
+
+通過後發一條測試請求：
+
+```bash
+jcode --provider-profile fishxcode run "請只回覆：Jcode 已接入 FishXCode"
+```
+
+後續可以直接用預設供應商啟動互動工作階段：
+
+```bash
+cd my-project
+jcode
+```
+
+## 五、切回官方設定
+
+1. 執行 `jcode provider remove fishxcode`（如目前版本提供該子指令），或手動刪除 `~/.jcode/config.toml` 中的 `[providers.fishxcode]`。
+2. 重新設定預設供應商，或重新登入官方帳號。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| `provider add` 不識別參數 | 版本過舊，先升級 Jcode 再試；不同版本參數可能略有差異 |
+| auth-test 失敗（401） | Key 貼上不完整，或 `--api-key-stdin` 步驟被跳過 |
+| 請求 404 | `--base-url` 少了 `/v1` |
+| 403 / 模型無法使用 | Key 分組不包含該模型。`gpt-6.2-sol` 需要 Codex 系列分組 |
+| 想用 Claude 模型 | 官方 CLI 未暴露 Anthropic 相容選項；不要依賴原始碼中的未公開類型 |
+| 預設供應商沒有切換 | 新增時漏了 `--set-default`，重新執行或手動在設定中設定 |
+
+官方參考：[Jcode 文件](https://jcode.sh/docs)、[Jcode GitHub 儲存庫](https://github.com/1jehuang/jcode)。

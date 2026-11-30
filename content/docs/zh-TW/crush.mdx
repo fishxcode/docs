@@ -1,12 +1,141 @@
 ---
 title: 在 Crush 中接入 FishXCode
 navTitle: Crush
-description: 瞭解如何在 Crush 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: 透過 crushrc 的 provider 與 model 命令，把 Crush 的 Anthropic Messages 或 OpenAI 相容請求指向 FishXCode。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **Charm 出品的 Crush CLI**（核實版本 0.104.0，日期 2026-11-30）。Crush 支援 `messages`（Anthropic Messages）、`completions`（OpenAI Chat Completions）和 `responses`（OpenAI Responses）三種自訂供應商類型，可以直接接入 FishXCode。
+</Callout>
 
-<ClientGuide name="Crush" icon="/img/clients/crush.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？請先完成 [帳戶註冊與充值](/zh-TW/account)，並在控制台建立對應分組的 API 金鑰。
 
-## 平台說明
+## 一、準備 FishXCode 金鑰
 
-Crush 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立金鑰。
+2. 本頁使用 Claude 模型 `claude-fable-5-2`，分組選擇 `claude` 或 `claudemax`；如果要用 GPT 模型，則建立 Codex 系分組的金鑰。
+
+| 模型 | 所需分組 | Crush 供應商類型 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `messages` |
+| `claude-opus-5-5` | `claudemax` | `messages` |
+| `gpt-6.2-sol` | Codex 系，如 `codex-plus`、`codex-team` | `completions` 或 `responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `completions` |
+
+## 二、安裝 Crush
+
+```bash tab="Homebrew"
+brew install charmbracelet/tap/crush
+```
+
+```bash tab="npm"
+npm install -g @charmland/crush
+```
+
+```powershell tab="Windows（Winget）"
+winget install charmbracelet.crush
+```
+
+安裝後驗證：
+
+```bash
+crush --version
+```
+
+## 三、撰寫 crushrc
+
+Crush 的設定檔叫 `crushrc`，本質是帶 Crush 內建命令的 Bash 指令碼。編輯全域設定 `~/.config/crush/crushrc`（Windows 為 `%USERPROFILE%\.config\crush\crushrc`），加入供應商和模型：
+
+```bash
+# Anthropic Messages 協定：base URL 填根位址，Crush 會請求 /v1/messages
+provider add fishxcode \
+  --type messages \
+  --base-url "https://api.fishxcode.com" \
+  --api-key "${FISHXCODE_API_KEY:?set FISHXCODE_API_KEY}"
+
+model add fishxcode/claude-fable-5-2 \
+  --name "Claude Fable 5.2" \
+  --context-window 200000 \
+  --default-max-tokens 32000
+
+model large fishxcode/claude-fable-5-2
+```
+
+如果要改用 OpenAI 相容協定：
+
+```bash
+# OpenAI Chat Completions：base URL 要帶 /v1
+provider add fishxcode-openai \
+  --type completions \
+  --base-url "https://api.fishxcode.com/v1" \
+  --api-key "${FISHXCODE_API_KEY:?set FISHXCODE_API_KEY}"
+
+model add fishxcode-openai/gpt-6.2-sol \
+  --name "GPT-6.2 Sol" \
+  --context-window 128000 \
+  --default-max-tokens 32000
+
+model large fishxcode-openai/gpt-6.2-sol
+```
+
+設定金鑰環境變數：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永久寫入，需重新開啟終端機）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="協定與位址要對齊">
+  `--type messages` 走 Anthropic Messages，`--base-url` 填 `https://api.fishxcode.com`；`--type completions` 走 OpenAI Chat Completions，`--base-url` 填 `https://api.fishxcode.com/v1`。多寫或少寫 `/v1` 都會導致 404。
+</Callout>
+
+<Callout type="warn" title="crushrc 是會執行的指令碼">
+  `crushrc` 以完整 Shell 執行，`$(...)` 在載入時就會執行。不要把來源不明的設定直接放進專案目錄的 `.crushrc`；建議把金鑰放在環境變數裡，用 `${FISHXCODE_API_KEY}` 引用。
+</Callout>
+
+設定優先順序為：`./.crushrc` → `./crushrc` → `~/.config/crush/crushrc`。專案層級設定會覆蓋全域設定。
+
+## 四、啟動並驗證
+
+先確認模型已註冊：
+
+```bash
+crush models
+```
+
+能在輸出中看到 `fishxcode/claude-fable-5-2` 後，進入專案啟動：
+
+```bash
+cd my-project
+crush
+```
+
+在介面中用 `/model` 選擇 FishXCode 的模型，然後傳送測試提示：
+
+```text
+請只回覆：Crush 已接入 FishXCode
+```
+
+收到正常回覆，並成功讀取一次專案檔案，即接入完成。
+
+## 五、切回官方設定
+
+1. 從 `crushrc` 中刪除 `provider add fishxcode ...`、`model add ...`、`model large ...` 三行。
+2. `provider remove` 是 `crushrc` 內建命令，不是 `crush` 的頂層 CLI 命令；不要在終端機執行 `crush provider remove`。需要清理時直接編輯設定檔。
+3. 取消 `FISHXCODE_API_KEY` 環境變數，重新啟動 Crush。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| 啟動時報 `set FISHXCODE_API_KEY` | 環境變數沒有在目前終端機生效。重新 `export`，或改用字面金鑰寫入 `crushrc` |
+| 401 / Unauthorized | 金鑰無效或複製不完整；先確認 `${FISHXCODE_API_KEY}` 展開的是正確值 |
+| 404 | 協定與 Base URL 不匹配。`messages` 用根位址，`completions` 用 `/v1` |
+| `model not found` | 模型 ID 拼寫錯誤，或金鑰分組不包含該模型。`claude-fable-5-2` 需要 `claude` / `claudemax` 分組 |
+| 模型不在 `/model` 列表裡 | `model add` 沒有執行，或 id 前綴與供應商 ID 不一致（必須是 `<provider>/<model>`） |
+| 能對話但不能編輯檔案 | 檢查 `model large` 是否設定到了 FishXCode 模型；部分模型不支援工具呼叫時會退化為純對話 |
+
+官方參考：[Crush README](https://github.com/charmbracelet/crush)、[Crush 設定文件](https://github.com/charmbracelet/crush/blob/main/docs/config/README.md)。

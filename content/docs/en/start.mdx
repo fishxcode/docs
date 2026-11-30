@@ -219,8 +219,13 @@ After saving, **quit and reopen VSCode**; the plugin can then connect to FishXCo
 
 ### 403 error
 
-A 403 usually means that the key group cannot access the selected model. Check the key group and model availability, then inspect the console error log.
+A 403 usually means the upstream refused access. The common cause is that **the current key's group does not include the selected model**, or the model is access-restricted — not insufficient balance. Troubleshoot in this order:
 
+1. Confirm the key's group in the console: Claude models require the `claude` or `claudemax` group. See [Billing Rules & Groups](/en/billing-groups).
+2. Confirm that the model selected with `/model` is available in that group.
+3. Go to **Console → Usage Logs → Error Logs** to inspect the specific error for this request; include the `request_id` when contacting support if needed.
+
+For the full list of error codes, see [Error Logs](/en/error-logs).
 
 ### Connection issues or 400/401 errors on Windows
 

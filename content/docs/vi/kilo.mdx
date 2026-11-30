@@ -1,12 +1,90 @@
 ---
-title: Sử dụng FishXCode với Kilo
+title: Kết nối FishXCode trong Kilo Code
 navTitle: Kilo
-description: Tìm hiểu cách cấu hình FishXCode trong Kilo và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Điền Base URL, API Key và model của FishXCode vào Custom provider của tiện ích Kilo Code, hỗ trợ giao thức OpenAI và Anthropic.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **tiện ích VS Code / JetBrains của Kilo Code** (phiên bản được kiểm chứng 7.8.40, ngày 2026-11-30). **Custom provider** của Kilo hỗ trợ ba giao thức `OpenAI Compatible`, `OpenAI Responses`, `Anthropic Messages`; FishXCode đều kết nối được. Bản CLI xem tại [Kilo CLI](/vi/kilo-cli).
+</Callout>
 
-<ClientGuide name="Kilo" icon="/img/clients/kilocode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị Key FishXCode
 
-Kilo kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy Anthropic Messages + `claude-fable-5-2` làm ví dụ, chọn nhóm `claude` hoặc `claudemax`.
+3. Nếu muốn dùng model GPT, đổi sang Key nhóm họ Codex và đổi Provider API thành `OpenAI Compatible` hoặc `OpenAI Responses`.
+
+| Model | Nhóm cần thiết | Provider API |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | `Anthropic Messages` |
+| `claude-opus-5-5` | `claudemax` | `Anthropic Messages` |
+| `gpt-6.2-sol` | Họ Codex | `OpenAI Compatible` / `OpenAI Responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `OpenAI Compatible` |
+
+## 2. Cài đặt Kilo Code
+
+1. Mở cửa hàng tiện ích của VS Code (hoặc JetBrains IDE).
+2. Tìm **Kilo Code**, chọn tiện ích có nhà phát hành là Kilo Code và cài đặt.
+3. Sau khi cài, mở Kilo Code từ thanh bên.
+
+## 3. Thêm provider tùy chỉnh
+
+1. Nhấn **Settings (biểu tượng bánh răng)** → tab **Providers**.
+2. Cuộn xuống cuối, nhấn **Custom provider**.
+3. Điền theo bảng sau:
+
+| Mục cấu hình | Giá trị |
+| - | - |
+| Provider ID | `fishxcode` |
+| Display name | `FishXCode` |
+| Provider API | `Anthropic Messages` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API key | Key FishXCode của bạn |
+| Models | `claude-fable-5-2` |
+
+4. Nhấn **Submit** để lưu, model của provider sẽ xuất hiện trong bộ chọn model.
+
+<Callout type="warn" title="Base URL của Anthropic Messages phải có /v1">
+  Kilo dùng AI SDK để gọi giao thức Anthropic, sẽ nối thêm `/messages` sau Base URL. Vì vậy ở đây phải điền `https://api.fishxcode.com/v1`, yêu cầu cuối cùng là `https://api.fishxcode.com/v1/messages`. Nếu đổi sang giao thức OpenAI, cũng điền `https://api.fishxcode.com/v1`.
+</Callout>
+
+### Tự động lấy model
+
+Sau khi điền Base URL và API Key hợp lệ, Kilo sẽ thử lấy danh sách model từ `/v1/models`:
+
+- Khi lấy thành công, có thể trực tiếp tick chọn model cần dùng trong kết quả tìm kiếm.
+- Khi lấy thất bại hoặc danh sách quá lộn xộn, hãy nhập Model ID thủ công (như `claude-fable-5-2`, `gpt-6.2-sol`).
+- Sau khi sửa Base URL hoặc Key, nhấn **Fetch models** để lấy lại.
+
+## 4. Khởi động và kiểm chứng
+
+1. Mở một dự án trong IDE, tạo tác vụ Kilo mới.
+2. Chọn `claude-fable-5-2` dưới `FishXCode` trong bộ chọn model.
+3. Gửi prompt kiểm tra:
+
+   ```text
+   Chỉ trả lời: Kilo Code đã kết nối FishXCode
+   ```
+
+4. Sau đó cho Kilo đọc một tệp, xác nhận gọi công cụ hoạt động bình thường.
+
+## 5. Quay lại cấu hình chính thức
+
+1. Vào **Settings → Providers**, tìm provider tùy chỉnh `FishXCode` và xóa.
+2. Chọn lại model của provider chính thức trong bộ chọn model.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Invalid API Key | Key sao chép không đầy đủ, hoặc bị điền vào ô của provider khác |
+| Model Not Found | Model ID viết sai, hoặc nhóm của Key không bao gồm model đó |
+| 404 | Base URL không khớp giao thức. Anthropic Messages và OpenAI đều dùng địa chỉ kết thúc bằng `/v1` |
+| Tự động lấy model thất bại | Một số endpoint không công bố `/v1/models` hoặc trả về định dạng khác; hãy nhập Model ID thủ công |
+| 403 / model không khả dụng | Kiểm tra nhóm của Key. `claude-fable-5-2` cần `claude` hoặc `claudemax` |
+| Chat được nhưng không sửa được tệp | Xác nhận gọi công cụ (Tool Calling) đã bật trong cấu hình model; nếu cần, bổ sung giới hạn token và năng lực trong `kilo.jsonc` |
+| Cần tham số model chi tiết hơn | Chỉnh trực tiếp cấu hình provider trong `kilo.jsonc`, bổ sung các trường như `limit.context`, `limit.output` |
+
+Tham khảo chính thức: [Kilo: OpenAI Compatible Providers](https://kilocode.ai/docs/ai-providers/openai-compatible), [Kilo: Cấu hình CLI](https://kilocode.ai/docs/code-with-ai/platforms/cli).

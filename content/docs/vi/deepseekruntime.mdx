@@ -1,12 +1,127 @@
 ---
-title: Sử dụng FishXCode với DeepSeekRuntime
+title: Kết nối FishXCode trong DeepSeek Harness
 navTitle: DeepSeekRuntime
-description: Tìm hiểu cách cấu hình FishXCode trong DeepSeekRuntime và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Thêm API mô hình tùy chỉnh trong cài đặt Models của DeepSeek Harness, kết nối FishXCode bằng Anthropic Messages hoặc giao thức OpenAI.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Web UI của DeepSeek Harness (`dsh`)** (gói npm `@deepseek-ai/dsh`, phiên bản xác minh 0.2.2-rc.5, ngày 2026-11-30). DeepSeek Harness đang ở giai đoạn **developer preview**, cấu trúc cấu hình có thể thay đổi theo phiên bản. Nó hỗ trợ API mô hình tùy chỉnh, có thể chọn bốn giao thức: OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, Gemini API.
+</Callout>
 
-<ClientGuide name="DeepSeekRuntime" icon="/img/clients/dsh.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [Đăng ký tài khoản và nạp tiền](/vi/account) trước, và tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị FishXCode Key
 
-DeepSeekRuntime kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [API Key](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy Anthropic Messages + `claude-fable-5-2` làm ví dụ, chọn nhóm `claude` hoặc `claudemax`.
+3. Khi dùng mô hình GPT, hãy đổi sang Key nhóm Codex và chuyển giao thức sang OpenAI Chat Completions hoặc OpenAI Responses.
+
+| Mô hình | Nhóm yêu cầu | Giao thức API |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | Anthropic Messages |
+| `claude-opus-5-5` | `claudemax` | Anthropic Messages |
+| `gpt-6.2-sol` | Nhóm Codex | OpenAI Chat Completions / Responses |
+| `gemini-3.6-flash` | `gemini` | Gemini API |
+
+## 2. Khởi chạy DeepSeek Harness
+
+Cần Node.js (khuyến nghị 24.9 trở lên):
+
+```bash
+npx @deepseek-ai/dsh web
+```
+
+Mặc định mở Web UI tại `http://127.0.0.1:3080`. Thêm `--no-open` để chỉ khởi động dịch vụ, không tự mở trình duyệt.
+
+## 3. Thêm API mô hình tùy chỉnh
+
+1. Mở **Settings → Models**.
+2. Nhấn **Add model provider**, chuyển thẻ sang **Custom model API**.
+3. Điền theo bảng sau:
+
+| Mục cấu hình | Giá trị điền |
+| - | - |
+| Provider ID | `fishxcode` (chữ thường, không đổi tên được sau khi tạo) |
+| Display name | `FishXCode` |
+| Base URL | `https://api.fishxcode.com` |
+| API protocol | `Anthropic Messages` |
+| API Key | Key FishXCode của bạn |
+| Models | `claude-fable-5-2` |
+
+4. Mở rộng dòng mô hình, bổ sung **Context window** (ví dụ `200000`) và **Max output tokens** (ví dụ `32000`).
+5. Sau khi lưu, mô hình sẽ xuất hiện trong bộ chọn mô hình, có hiệu lực ngay, không cần khởi động lại dịch vụ.
+
+<Callout type="warn" title="Base URL do giao thức quyết định">
+  - **Anthropic Messages**: điền địa chỉ gốc `https://api.fishxcode.com`, adapter sẽ gửi `/v1/messages`.
+  - **OpenAI Chat Completions / Responses**: điền `https://api.fishxcode.com/v1`.
+  - **Gemini API**: điền địa chỉ có số phiên bản `https://api.fishxcode.com/v1beta`.
+  Một nhà cung cấp chỉ dùng được một giao thức; khi cần dùng cả Claude và GPT, hãy thêm hai nhà cung cấp tùy chỉnh.
+</Callout>
+
+### Tự động lấy mô hình
+
+Trong **Models**, nhấn **Fetch available models**, dsh sẽ gọi `GET /models` của endpoint và hiện danh sách có thể tìm kiếm. Khi lấy thất bại hoặc định dạng trả về không nhận diện được, hãy nhập ID mô hình thủ công, hai cách có hiệu quả như nhau.
+
+### Dùng tệp cấu hình (tùy chọn)
+
+Các thao tác trên sẽ ghi vào `$DSH_HOME/profiles/web/cordis.patch.yml` (`DSH_HOME` mặc định là `~/.dsh`). Cũng có thể sửa trực tiếp tệp này:
+
+```yaml
+- id: llm-pi-ai
+  config:
+    providers:
+      fishxcode:
+        apiKeyEnv: FISHXCODE_API_KEY
+        api: anthropic-messages
+        baseURL: https://api.fishxcode.com
+        models:
+          - id: claude-fable-5-2
+```
+
+Với giao thức OpenAI thì đổi thành:
+
+```yaml
+- id: llm-pi-ai
+  config:
+    providers:
+      fishxcode-openai:
+        apiKeyEnv: FISHXCODE_API_KEY
+        api: openai-completions
+        baseURL: https://api.fishxcode.com/v1
+        models:
+          - id: gpt-6.2-sol
+```
+
+<Callout type="warn" title="Ghi đè là thay thế toàn bộ đoạn">
+  Ghi đè cấu hình của Cordis sẽ thay thế toàn bộ cấu hình của mục đó. Khi sửa mục `llm-pi-ai` đã có, phải giữ lại các nhà cung cấp và trường khác bên trong, tránh xóa trắng chúng.
+</Callout>
+
+## 4. Khởi chạy và xác minh
+
+1. Chọn `claude-fable-5-2` trong bộ chọn mô hình, nó cũng trở thành mô hình mặc định cho phiên mới.
+2. Gửi câu lệnh thử nghiệm:
+
+   ```text
+   Chỉ trả lời: DeepSeek Harness đã kết nối FishXCode
+   ```
+
+3. Sau đó yêu cầu Agent đọc một tệp để xác nhận gọi công cụ hoạt động bình thường.
+
+## 5. Quay lại cấu hình chính thức
+
+1. Vào **Settings → Models**, xóa nhà cung cấp tùy chỉnh `fishxcode`.
+2. Điền lại Key chính thức trong thẻ DeepSeek, hoặc chọn nhà cung cấp khác.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| `MISSING_CREDENTIAL` | Key chưa được lưu, hoặc biến môi trường mà `apiKeyEnv` trỏ tới không tồn tại |
+| `UNKNOWN_MODEL` | Mô hình chưa được thêm vào danh sách mô hình của nhà cung cấp đó, hoặc ID viết không khớp |
+| Lấy mô hình trả về 401 | Key không hợp lệ; khi endpoint không cung cấp `/models`, hãy thêm thủ công |
+| 404 | Giao thức không khớp Base URL. Anthropic dùng địa chỉ gốc, OpenAI dùng `/v1`, Gemini dùng `/v1beta` |
+| Gateway từ chối mọi yêu cầu (giao thức OpenAI) | Hình dạng yêu cầu không hoàn toàn khớp OpenAI. Thử `compat.supportsDeveloperRole: false` và `compat.maxTokensField: max_tokens` trong route hoặc mô hình của `cordis.patch.yml` |
+| 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình đó. Claude cần `claude` / `claudemax` |
+| Mô hình không hiện menu Effort | Mô hình thêm thủ công mặc định không khai báo mức suy luận, có thể bật Reasoning levels trong tùy chọn mô hình |
+
+Tham khảo chính thức: [DeepSeek Harness: Configure models](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/providers.md), [Tài liệu DeepSeek Harness](https://deepseek-harness.github.io/deepseek-harness/).

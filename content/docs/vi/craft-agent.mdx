@@ -1,12 +1,99 @@
 ---
-title: Sử dụng FishXCode với Craft Agent
-navTitle: Craft Agent
-description: Tìm hiểu cách cấu hình FishXCode trong Craft Agent và gọi các mô hình có sẵn qua API tương thích OpenAI.
+title: Kết nối FishXCode trong Craft Agents
+navTitle: Craft Agents
+description: Thêm endpoint API tùy chỉnh trong cài đặt kết nối của Craft Agents, kết nối FishXCode bằng Anthropic Messages hoặc giao thức OpenAI.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Craft Agents desktop và `craft-cli`** (phiên bản xác minh 0.16.2, ngày 2026-11-30). Kết nối của Craft Agents hỗ trợ Base URL tùy chỉnh, giao thức có thể chọn `anthropic-messages` hoặc `openai-completions`.
+</Callout>
 
-<ClientGuide name="Craft Agent" icon="/img/clients/craft-agent.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [Đăng ký tài khoản và nạp tiền](/vi/account) trước, và tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị FishXCode Key
 
-Craft Agent kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [API Key](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy Anthropic Messages + `claude-fable-5-2` làm ví dụ, chọn nhóm `claude` hoặc `claudemax`.
+3. Khi dùng mô hình GPT, hãy đổi sang Key nhóm Codex và chuyển giao thức sang tương thích OpenAI.
+
+| Mô hình | Nhóm yêu cầu | Giao thức |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Nhóm Codex | `openai-completions` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. Cài đặt Craft Agents
+
+```bash tab="macOS / Linux"
+curl -fsSL https://thecraftagents.com/install-app.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://thecraftagents.com/install-app.ps1 | iex
+```
+
+Sau khi cài, khởi chạy ứng dụng. `craft-cli` là client CLI riêng, cần build từ mã nguồn hoặc cài theo hướng dẫn của kho chính thức; script cài một chạm của bản desktop chỉ cài ứng dụng, không bảo đảm cung cấp kèm `craft-cli`.
+
+## 3. Thêm kết nối tùy chỉnh
+
+1. Mở **Settings → Connections → Add Connection**.
+2. Chọn **Claude / Anthropic API Key** (hoặc loại kết nối OpenAI tương ứng), chuyển cách xác thực sang **Custom**.
+3. Điền theo bảng sau:
+
+| Mục cấu hình | Giá trị điền |
+| - | - |
+| Provider Type | `anthropic` (hoặc `openai`) |
+| Base URL | `https://api.fishxcode.com` (OpenAI điền `https://api.fishxcode.com/v1`) |
+| API Key | Key FishXCode của bạn |
+| API protocol | `anthropic-messages` (hoặc `openai-completions`) |
+| Models | `claude-fable-5-2` |
+
+4. Sau khi lưu, chọn kết nối đó trong bộ chọn mô hình của phiên.
+
+Cấu hình được ghi vào `~/.craft-agent/config.json`, thông tin đăng nhập lưu mã hóa trong `credentials.enc` cùng thư mục.
+
+<Callout type="warn" title="Giao thức quyết định Base URL">
+  `anthropic-messages` điền địa chỉ gốc `https://api.fishxcode.com`; `openai-completions` điền `https://api.fishxcode.com/v1`. Không được dùng lẫn hai loại.
+</Callout>
+
+### Xác minh nhanh bằng CLI
+
+```bash
+craft-cli run \
+  --provider anthropic \
+  --model claude-fable-5-2 \
+  --api-key "sk-你的FishXCode-Token" \
+  --base-url https://api.fishxcode.com \
+  "Chỉ trả lời: Craft Agents đã kết nối FishXCode"
+```
+
+Với giao thức OpenAI, đổi `--provider` thành `openai`, `--base-url` thành `https://api.fishxcode.com/v1`.
+
+## 4. Khởi chạy và xác minh
+
+1. Tạo phiên mới trên bản desktop, chọn kết nối FishXCode và `claude-fable-5-2`.
+2. Gửi câu lệnh thử nghiệm:
+
+   ```text
+   Chỉ trả lời: Craft Agents đã kết nối FishXCode
+   ```
+
+3. Sau đó yêu cầu Agent đọc một tệp để xác nhận gọi công cụ hoạt động bình thường.
+
+## 5. Quay lại cấu hình chính thức
+
+1. Vào **Settings → Connections**, xóa kết nối tùy chỉnh FishXCode.
+2. Chọn lại kết nối nhà cung cấp chính thức.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Kiểm tra kết nối thất bại (401) | Key sai, hoặc tham số `--api-key` của CLI không được truyền vào |
+| 404 | Base URL không khớp giao thức. Anthropic dùng địa chỉ gốc, OpenAI dùng `/v1` |
+| 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình đó |
+| Desktop kết nối bình thường, CLI thất bại | CLI cần truyền rõ `--base-url` và `--api-key`, không tự dùng lại kết nối của desktop |
+| Muốn đổi thông tin đăng nhập nhưng lưu thất bại | Kiểm tra quyền ghi `~/.craft-agent/`; thông tin đăng nhập được mã hóa trong `credentials.enc` |
+
+Tham khảo chính thức: [Kho GitHub Craft Agents](https://github.com/craft-ai-agents/craft-agents-oss), [Tài liệu CLI Craft Agents](https://github.com/craft-ai-agents/craft-agents-oss/blob/main/docs/cli.md).

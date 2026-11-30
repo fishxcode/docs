@@ -21,9 +21,9 @@ yarn global add @openai/codex
 bunx --global @openai/codex
 ```
 
-## Configurar Variáveis de Ambiente
+## Configurar Codex
 
-1. Visite [https://fishxcode.com/keys](https://fishxcode.com/keys) para obter sua API Key
+1. Visite [https://fishxcode.com/keys](https://fishxcode.com/keys) para obter sua API Key. `gpt-6.2-sol` exige uma chave de um **grupo da família Codex** (como `codex-plus` ou `codex-team`); chaves de outros grupos reportarão o modelo como indisponível.
 
 2. Crie `~/.codex/config.toml`:
 
@@ -48,6 +48,10 @@ bunx --global @openai/codex
    image_generation = false
 
    ```
+   <Callout type="idea" title="Campo de autenticação">
+     `requires_openai_auth = true` faz este provedor personalizado usar o fluxo de API Key / credenciais de login do Codex, com a chave armazenada nas credenciais locais do Codex. Por isso o próximo passo configura `OPENAI_API_KEY` via `auth.json`. Se usar o método de variável de ambiente `env_key`, remova este campo; não misture os dois métodos.
+   </Callout>
+
 
 3. Crie `~/.codex/auth.json`, definindo `OPENAI_API_KEY` com sua API Key do FishXCode:
 

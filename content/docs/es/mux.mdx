@@ -1,12 +1,70 @@
 ---
-title: Usar FishXCode con Mux
+title: Usar Mux con FishXCode
 navTitle: Mux
-description: Aprende a configurar FishXCode en Mux y a llamar a los modelos disponibles mediante la API compatible con OpenAI.
+description: Mux es un gestor de sesiones tmux que no llama a modelos; lo correcto es configurar los CLI que aloja, como Claude Code o Codex.
 ---
 
+<Callout type="warn" title="Primero, su función">
+  **Mux no es un cliente de modelos**, sino un gestor de sesiones tmux. Se encarga de previsualizar, cambiar y gestionar sesiones de CLI de IA en ejecución, y no tiene entradas de Base URL, API Key ni configuración de modelos. Por eso no se pueden introducir directamente los parámetros de FishXCode en Mux.
+</Callout>
 
-<ClientGuide name="Mux" icon="/img/clients/mux.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+Mux detecta y muestra sesiones de CLI como `claude`, `codex`, `aider` o `gemini`. Para que esas sesiones usen FishXCode, primero hay que configurar el CLI correspondiente y luego gestionarlas con Mux.
 
-## Notas de la plataforma
+## 1. Configurar primero el CLI subyacente
 
-Mux se conecta mediante el protocolo compatible con OpenAI. Si el cliente ofrece campos personalizados de Base URL / API Key, complétalos con los datos anteriores; si solo admite endpoints compatibles con OpenAI, comprueba que la URL incluya `/v1`.
+Elige el tutorial según la herramienta que uses realmente:
+
+| Herramienta subyacente | Tutorial de configuración |
+| - | - |
+| Claude Code | [Usar FishXCode en Claude Code](/es/start) |
+| Codex CLI | [Usar FishXCode en Codex](/es/codex) |
+| Gemini CLI | [Conectar FishXCode en Gemini CLI](/es/gemini-cli) |
+
+Estos tutoriales indican la Base URL, el grupo de la clave y la configuración de modelos de FishXCode. Cuando termines, confirma en una terminal normal que el CLI puede conversar y después entra en Mux.
+
+## 2. Instalar Mux
+
+```bash tab="macOS / Linux (recomendado)"
+curl -sSL https://raw.githubusercontent.com/lunemis/mux/main/install.sh | bash
+```
+
+```bash tab="Homebrew"
+brew install lunemis/tap/mux
+```
+
+```bash tab="Go"
+go install github.com/lunemis/mux/cmd/mux@latest
+```
+
+Verifica tras la instalación:
+
+```bash
+mux --version
+```
+
+## 3. Usar sesiones con FishXCode en Mux
+
+1. Inicia en tmux el CLI ya configurado con FishXCode, por ejemplo:
+
+   ```bash
+   claude
+   # o
+   codex
+   ```
+
+2. Abre otra terminal y ejecuta `mux`.
+3. Mux mostrará las sesiones, ventanas y paneles de tmux actuales, y marcará los CLI de IA como Claude / Codex.
+4. Usa `j` / `k` para elegir una sesión y `Enter` para adjuntarte; pulsa `Tab` para previsualizar la salida.
+
+Si recibes una respuesta normal del CLI, FishXCode ya funciona a través de la herramienta subyacente.
+
+## 4. Preguntas frecuentes
+
+| Síntoma | Causa y solución |
+| - | - |
+| No encuentro la configuración de FishXCode en Mux | Mux no lee la configuración de modelos; confirma que el CLI subyacente está configurado según su tutorial y se ha iniciado dentro de tmux |
+| El CLI funciona fuera de Mux, pero dentro devuelve 401 | La sesión de tmux no heredó las variables de entorno del shell actual. Reabre tmux o vuelve a hacer `export` de la clave dentro de esa sesión |
+| No hay marcas de IA en la lista de sesiones | Mux solo reconoce los nombres de comando de CLI que admite; confirma que inicias los comandos oficiales como `claude` o `codex`, no scripts con alias |
+| Quiero cambiar de modelo | Cámbialo en el CLI subyacente (como `/model` en Claude Code o la configuración de modelos de Codex); Mux solo gestiona sesiones |
+
+Referencia oficial: [Repositorio de GitHub de Mux](https://github.com/lunemis/mux).

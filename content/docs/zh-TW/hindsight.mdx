@@ -1,12 +1,85 @@
 ---
-title: 在 Hindsight 中接入 FishXCode
+title: 在 Hindsight 中把 FishXCode 設定為 LLM 後端
 navTitle: Hindsight
-description: 瞭解如何在 Hindsight 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: Hindsight 是記憶系統而不是聊天用戶端；可透過環境變數把它的 LLM 呼叫指向 FishXCode 的 OpenAI 相容端點。
 ---
 
+<Callout type="warn" title="先區分產品定位">
+  Hindsight（Vectorize 出品，核實版本 1.3.0，日期 2026-11-30）是**面向 Agent 的長期記憶服務**，不是編碼用戶端。它自身沒有聊天介面，也沒有「供應商設定」頁面；本文講的是把 Hindsight 內部的 LLM 呼叫指向 FishXCode，供你既有的 Agent 使用。
+</Callout>
 
-<ClientGuide name="Hindsight" icon="/img/clients/hindsight.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 一、Hindsight 怎麼使用模型
 
-## 平台說明
+Hindsight 在寫入/檢索記憶時需要一個 LLM 來做抽取與歸納。它的伺服器端透過環境變數選擇模型供應商：
 
-Hindsight 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+| 環境變數 | 填寫值 |
+| - | - |
+| `HINDSIGHT_API_LLM_PROVIDER` | `openai` |
+| `HINDSIGHT_API_LLM_BASE_URL` | `https://api.fishxcode.com/v1` |
+| `HINDSIGHT_API_LLM_API_KEY` | 你的 FishXCode Key |
+| `HINDSIGHT_API_LLM_MODEL` | `glm-5.3-flash`（或 `gpt-6.2-sol`） |
+
+模型選擇建議：
+
+| 模型 | 所需分組 | 適用場景 |
+| - | - | - |
+| `glm-5.3-flash` | `china` | 記憶抽取這類高頻、低複雜度呼叫，成本更低 |
+| `deepseek-v4-flash` | `china` | 同上，中文場景表現穩定 |
+| `gpt-6.2-sol` | Codex 系列 | 需要更強歸納能力時使用 |
+
+## 二、部署 Hindsight
+
+### Docker
+
+```bash
+docker run -d --name hindsight \
+  -e HINDSIGHT_API_LLM_PROVIDER=openai \
+  -e HINDSIGHT_API_LLM_BASE_URL=https://api.fishxcode.com/v1 \
+  -e HINDSIGHT_API_LLM_API_KEY=sk-你的FishXCode-Token \
+  -e HINDSIGHT_API_LLM_MODEL=glm-5.3-flash \
+  ghcr.io/vectorize-io/hindsight:latest
+```
+
+連接埠對應、資料卷與資料庫連線請依官方 Docker 文件補充；上方指令只示範模型相關環境變數。
+
+### Python 套件
+
+```bash
+pip install hindsight-api hindsight-client
+```
+
+啟動 API 服務前，同樣匯出上述環境變數。
+
+<Callout type="idea" title="base_url 要帶 /v1">
+  Hindsight 的 `openai` 供應商依 OpenAI Chat Completions 協定呼叫，`HINDSIGHT_API_LLM_BASE_URL` 需要填到 `/v1`，即 `https://api.fishxcode.com/v1`。
+</Callout>
+
+## 三、驗證
+
+1. 啟動 Hindsight 服務，確認日誌中沒有 401/404 的模型呼叫錯誤。
+2. 依 Hindsight 官方文件，用 `hindsight-client` 或 HTTP API 寫入一筆記憶，再檢索它：
+
+   ```text
+   寫入：FishXCode 的 OpenAI 相容位址是 https://api.fishxcode.com/v1
+   檢索：FishXCode 位址
+   ```
+
+   具體方法名稱與請求路徑以官方用戶端文件為準。
+
+3. 到 FishXCode 控制台的 **使用日誌** 中確認有對應模型呼叫記錄；有記錄即表示 Hindsight 已走 FishXCode。
+
+## 四、切回官方設定
+
+把 `HINDSIGHT_API_LLM_*` 環境變數改回官方供應商的值並重新啟動服務即可；Hindsight 不在本機保存模型設定。
+
+## 五、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| 啟動日誌報 401 | `HINDSIGHT_API_LLM_API_KEY` 無效或未傳入容器 |
+| 請求 404 | `HINDSIGHT_API_LLM_BASE_URL` 少了 `/v1` |
+| 記憶抽取失敗或很慢 | 換用更穩定的模型，或檢查 Key 分組是否包含該模型 |
+| embedding / rerank 是否也走 FishXCode | 官方只明確說明 LLM provider 可指向 OpenAI 相容端點；embedding、rerank 是否有獨立設定需以官方文件為準，未核實 |
+| 能否把 Hindsight 當聊天用戶端 | 不能。它只提供記憶 API，需要配合 Claude Code、Codex 等用戶端使用 |
+
+官方參考：[Hindsight：Models](https://hindsight.vectorize.io/developer/models)、[Hindsight GitHub 儲存庫](https://github.com/vectorize-io/hindsight)。

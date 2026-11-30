@@ -1,12 +1,117 @@
 ---
-title: Utiliser FishXCode avec Junie
+title: Utiliser FishXCode avec JetBrains Junie
 navTitle: Junie
-description: Découvrez comment configurer FishXCode dans Junie et appeler les modèles disponibles via l'API compatible OpenAI.
+description: Ajouter un profil de modèle personnalisé sous ~/.junie/models/ et connecter FishXCode avec l'adresse complète chat/completions.
 ---
 
+<Callout type="info" title="Périmètre">
+  Cette page s'applique à **JetBrains Junie CLI** (paquet npm vérifié 3110.7.0, CLI actuel documenté dans les issues officielles 26.11.3, daté du 2026-11-30). Les **Custom LLM Models** de Junie permettent de pointer un modèle vers un point de terminaison personnalisé ; l'interface compatible OpenAI de FishXCode peut donc s'y connecter directement.
+</Callout>
 
-<ClientGuide name="Junie" icon="/img/clients/junie.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Première utilisation ? Commencez par [créer votre compte et le recharger](/fr/account), puis créez dans la console une clé API pour le groupe correspondant.
 
-## Notes sur la plateforme
+## 1. Préparer une clé FishXCode
 
-Junie se connecte via le protocole compatible OpenAI. Si le client propose des champs personnalisés Base URL / API Key, renseignez-les avec les informations ci-dessus ; s'il ne prend en charge que les points de terminaison compatibles OpenAI, vérifiez que l'URL contient `/v1`.
+1. Ouvrez la page [Clés API](https://fishxcode.com/keys) pour créer une clé.
+2. Cette page utilise `gpt-6.2-sol`, choisissez donc un groupe de la famille Codex (par ex. `codex-plus`, `codex-team`).
+
+| Modèle | Groupe requis |
+| - | - |
+| `gpt-6.2-sol` | Famille Codex, par ex. `codex-plus`, `codex-team` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` |
+
+<Callout type="warn" title="Les modèles personnalisés de Junie passent uniquement par OpenAI Chat Completions">
+  Junie a validé le type `OpenAICompletion` ; cette page ne garantit pas de valeur `apiType` pour Anthropic Messages. Pour un modèle Claude, utilisez le point de terminaison compatible OpenAI de FishXCode avec l'identifiant du modèle Claude, ou passez à [Claude Code](/fr/start).
+</Callout>
+
+## 2. Installer Junie CLI
+
+```bash tab="macOS / Linux"
+curl -fsSL https://junie.jetbrains.com/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://junie.jetbrains.com/install.ps1 | iex
+```
+
+```bash tab="Homebrew"
+brew tap jetbrains-junie/junie
+brew install junie
+```
+
+```bash tab="npm"
+npm install -g @jetbrains/junie
+```
+
+Après l'installation, vérifiez :
+
+```bash
+junie --version
+```
+
+## 3. Ajouter un profil de modèle personnalisé
+
+Créez un répertoire `models` au niveau utilisateur ou projet, puis un fichier de profil, par exemple `~/.junie/models/fishxcode.json` (au niveau projet : `.junie/models/fishxcode.json`) :
+
+```json
+{
+  "id": "gpt-6.2-sol",
+  "baseUrl": "https://api.fishxcode.com/v1/chat/completions",
+  "apiType": "OpenAICompletion",
+  "apiKey": "sk-你的FishXCode-Token"
+}
+```
+
+Le champ facultatif `fasterModel` permet de désigner un petit modèle plus rapide ; omettez-le si vous n'en avez pas besoin.
+
+<Callout type="warn" title="baseUrl doit être le point de terminaison complet">
+  Junie n'ajoute pas automatiquement le chemin à `baseUrl` : il faut écrire `/v1/chat/completions`, c'est-à-dire `https://api.fishxcode.com/v1/chat/completions`. C'est différent des autres clients qui se contentent de `/v1`.
+</Callout>
+
+<Callout type="warn" title="Ne validez pas la clé dans le dépôt">
+  L'`apiKey` du profil est en clair. Placez le profil sous `~/.junie/models/` et limitez ses permissions ; si vous le placez dans le `.junie/models/` du projet, ajoutez-le impérativement à `.gitignore`.
+</Callout>
+
+## 4. Lancer et vérifier
+
+Lancez avec le modèle `custom:<profil>` :
+
+```bash
+cd my-project
+junie --model custom:fishxcode
+```
+
+Vous pouvez aussi fixer le modèle par variable d'environnement :
+
+```bash
+export JUNIE_MODEL=custom:fishxcode
+junie
+```
+
+Envoyez une invite de test :
+
+```text
+Répondez uniquement : Junie est connecté à FishXCode
+```
+
+<Callout type="idea" title="Pourquoi le modèle défini dans ./junie/config.json ne prend-il pas effet ?">
+  Problème connu : le champ `model` de `~/.junie/config.json` ne s'applique pas aux profils personnalisés ; il faut le spécifier via le paramètre `--model` ou la variable d'environnement `JUNIE_MODEL`.
+</Callout>
+
+## 5. Revenir à la configuration officielle
+
+1. Supprimez `~/.junie/models/fishxcode.json` (ou le profil au niveau projet).
+2. Relancez Junie et choisissez un modèle officiel dans le sélecteur, ou suivez le processus de connexion officiel.
+
+## 6. Questions fréquentes
+
+| Symptôme | Cause et solution |
+| - | - |
+| 401 | `apiKey` incorrecte, ou nom du fichier de profil différent de `--model custom:<nom>` |
+| 404 | `baseUrl` n'inclut pas `/chat/completions`, ou contient un `/v1` en trop |
+| 422 / requête rejetée | Problème connu : Junie envoie des champs supplémentaires comme `user` / `seed`, que certains points de terminaison refusent ; essayez `gpt-6.2-sol` ou contactez le support FishXCode |
+| 403 / modèle indisponible | Le groupe de la clé ne contient pas ce modèle |
+| Le modèle défini dans `config.json` ne change rien | Utilisez `--model custom:fishxcode` ou `JUNIE_MODEL` |
+| Vous voulez utiliser le protocole Anthropic | Junie n'a pas validé publiquement cette valeur `apiType` ; ne vous appuyez pas sur des valeurs non documentées |
+
+Références officielles : [dépôt GitHub Junie](https://github.com/JetBrains/junie), [documentation Junie sur les LLM personnalisés](https://junie.jetbrains.com/docs/custom-llm-litellm.html) (ce site renvoie parfois 403 selon le réseau ; réessayez plus tard).

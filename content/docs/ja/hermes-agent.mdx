@@ -1,12 +1,51 @@
 ---
 title: Hermes Agent で FishXCode を使う
 navTitle: Hermes Agent
-description: Hermes Agent で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Hermes Agent は Custom endpoint で FishXCode に接続します。完全なインストールと設定手順は Hermes の接続ページを参照してください。
 ---
 
+<Callout type="info" title="完全なチュートリアルは別ページ">
+  Hermes Agent のインストール（Web3Hermes を含む）、`hermes model` の対話式設定、トラブルシューティングは **[Hermes で FishXCode を使う](/ja/hermes)** にまとめています。本ページではパラメーターの早見表のみを示します。
+</Callout>
 
-<ClientGuide name="Hermes Agent" icon="/img/clients/hermes.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 接続パラメーター早見表
 
-## プラットフォームの注意点
+| 設定項目 | 入力値 |
+| - | - |
+| Provider | `Custom endpoint` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | コンソールで作成した Key |
+| モデル例 | `gpt-6.2-sol`（Codex 系グループ） |
+| 最小コンテキスト | 64K 以上を推奨 |
 
-Hermes Agent は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+`~/.hermes/config.yaml` の主要フィールド：
+
+```yaml
+model:
+  default: gpt-6.2-sol
+  provider: custom
+  base_url: https://api.fishxcode.com/v1
+```
+
+Key は `~/.hermes/.env` に置きます：
+
+```bash
+OPENAI_API_KEY=sk-你的FishXCode-Token
+```
+
+その後、実行します：
+
+```bash
+hermes config check
+hermes
+```
+
+<Callout type="warn" title="config.yaml を優先する">
+  `model.provider` が `custom` の場合、Hermes は `.env` の `OPENAI_BASE_URL` も読み取ります。本チュートリアルでは `~/.hermes/config.yaml` の `model.base_url` でエンドポイントを統一し、2 か所の設定が衝突しないようにしています。`LLM_MODEL` は旧インストールスクリプトが使う変数で、新しいバージョンは `config.yaml` をモデルの情報源とするため依存しません。`OPENAI_API_KEY` は引き続き `~/.hermes/.env` に置きます。
+</Callout>
+
+## 次のステップ
+
+- 完全なインストールと設定：[Hermes で FishXCode を使う](/ja/hermes)
+- モデルとグループ：[対応モデル](/ja/models)、[課金ルールとグループ](/ja/billing-groups)
+- その他の汎用 Agent：[Paseo](/ja/paseo)、[Orca](/ja/orca)

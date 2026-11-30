@@ -1,12 +1,51 @@
 ---
 title: 在 Hermes Agent 中接入 FishXCode
 navTitle: Hermes Agent
-description: 瞭解如何在 Hermes Agent 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: Hermes Agent 透過 Custom endpoint 接入 FishXCode；完整安裝與設定步驟見 Hermes 接入頁。
 ---
 
+<Callout type="info" title="完整教學在另一頁">
+  Hermes Agent 的安裝（含 Web3Hermes）、`hermes model` 互動設定與排錯，已整理在 **[在 Hermes 中使用 FishXCode](/zh-TW/hermes)**。本頁只提供參數速查。
+</Callout>
 
-<ClientGuide name="Hermes Agent" icon="/img/clients/hermes.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 接入參數速查
 
-## 平台說明
+| 設定項目 | 填寫值 |
+| - | - |
+| Provider | `Custom endpoint` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | 控制台建立的 Key |
+| 範例模型 | `gpt-6.2-sol`（Codex 系列分組） |
+| 最低上下文 | 建議 64K 以上 |
 
-Hermes Agent 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+`~/.hermes/config.yaml` 核心欄位：
+
+```yaml
+model:
+  default: gpt-6.2-sol
+  provider: custom
+  base_url: https://api.fishxcode.com/v1
+```
+
+Key 放在 `~/.hermes/.env`：
+
+```bash
+OPENAI_API_KEY=sk-你的FishXCode-Token
+```
+
+然後執行：
+
+```bash
+hermes config check
+hermes
+```
+
+<Callout type="warn" title="以 config.yaml 為準">
+  當 `model.provider` 為 `custom` 時，Hermes 仍會讀取 `.env` 中的 `OPENAI_BASE_URL`；本教學統一在 `~/.hermes/config.yaml` 的 `model.base_url` 中指定端點，避免兩處設定衝突。`LLM_MODEL` 屬於舊安裝指令碼使用的變數，新版本以 `config.yaml` 為模型來源，不再依賴它。`OPENAI_API_KEY` 仍放在 `~/.hermes/.env`。
+</Callout>
+
+## 下一步
+
+- 完整安裝與設定：[在 Hermes 中使用 FishXCode](/zh-TW/hermes)
+- 模型與分組：[支援的模型](/zh-TW/models)、[計費規則與分組](/zh-TW/billing-groups)
+- 其他通用 Agent：[Paseo](/zh-TW/paseo)、[Orca](/zh-TW/orca)

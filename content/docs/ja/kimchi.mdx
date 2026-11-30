@@ -1,12 +1,175 @@
 ---
-title: Kimchi で FishXCode を使う
+title: Kimchi で FishXCode を使用する
 navTitle: Kimchi
-description: Kimchi で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Kimchi の公式ドキュメントにはカスタムエンドポイントの入口がありません。0.1.99 ではローカルの models.json 経由で FishXCode の OpenAI 互換エンドポイントに接続できますが、これはドキュメント化されていない機能で、本記事の結論は 0.1.99 のみを対象とします。
 ---
 
+<Callout type="warn" title="先に結論から">
+  Kimchi（npm パッケージ `@getkimchi/kimchi`、本記事の検証バージョンは 0.1.99）の公式ドキュメントには、カスタムの OpenAI / Anthropic 互換 Base URL を設定できるプロバイダー入口がありません。**公式サポートの範囲内では FishXCode に接続できません**。ただし 0.1.99 はローカルの `models.json` にあるカスタムプロバイダーを読み取るため、FishXCode をプロバイダーとして記述すれば直接呼び出せます。この機能は公式ドキュメントに記載がなく、**公式サポートの対象外であり、本記事の結論は 0.1.99 のみに対応します**。
+</Callout>
 
-<ClientGuide name="Kimchi" icon="/img/clients/kimchi.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 1. 公式サポート範囲
 
-## プラットフォームの注意点
+Kimchi の認証とモデル選択は公式ドキュメントに準拠します：
 
-Kimchi は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+- `KIMCHI_API_KEY` 環境変数、または `~/.config/kimchi/config.json` の `api_key`
+- `kimchi login` の CAST AI SSO
+- Console → **Models → External Providers** で登録するアカウント単位のプロバイダー：OpenAI、Anthropic、Azure、Bedrock、Databricks、GitHub Copilot など
+
+External Providers の OpenAI と Anthropic は公式アカウントの API Key のみを受け付け、「任意の Base URL」フィールドはありません。Azure / Databricks の URL も各プラットフォーム専用です。そのため、FishXCode のような中継サービスは公式 Console から接続できません。
+
+| 経路 | FishXCode に接続できるか |
+| - | - |
+| Console → External Providers | 不可：カスタム Base URL の入口がない |
+| ローカルの `models.json` によるカスタムプロバイダー | 可能。ただしドキュメント化されていない機能（本記事の方法） |
+
+## 2. 前提条件
+
+| 項目 | 要件 |
+| - | - |
+| Kimchi | 0.1.99（`kimchi --version` で確認） |
+| Node.js | 18 以上（npm でインストールする場合） |
+| FishXCode Key | codex 系グループを選択：`codex-team`、`codex-officially`、`codex-ultrafast`、`codex-plus`、`codex-pro` のいずれか |
+| モデル | `gpt-6.2-sol`（上記の codex グループでのみ利用可能） |
+
+1 つの Key は 1 つのグループにのみ属します。Claude グループやその他のグループの Key で `gpt-6.2-sol` を呼び出すと、403 / モデル利用不可が返されます。
+
+## 3. Kimchi 0.1.99 のインストール
+
+npm でバージョンを固定してインストールすることを推奨します：
+
+```bash
+npm install -g @getkimchi/kimchi@0.1.99
+kimchi --version
+```
+
+出力に `0.1.99` が含まれることを確認してください。公式インストールスクリプトは最新版をインストールするため本記事の検証範囲外です。上記の npm による固定バージョンをご利用ください。
+
+## 4. カスタムプロバイダーの記述
+
+Kimchi 0.1.99 はユーザーディレクトリの `models.json` を読み取ります：
+
+```bash tab="macOS / Linux"
+~/.config/kimchi/harness/models.json
+```
+
+```powershell tab="Windows PowerShell"
+%USERPROFILE%\.config\kimchi\harness\models.json
+```
+
+ディレクトリが存在しない場合は、先に作成します：
+
+```bash tab="macOS / Linux"
+mkdir -p ~/.config/kimchi/harness
+```
+
+```powershell tab="Windows PowerShell"
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.config\kimchi\harness"
+```
+
+以下の内容を記述します（`sk-your-fishxcode-key` をあなたの Key に置き換えてください）：
+
+```json
+{
+  "providers": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "sk-your-fishxcode-key",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "reasoning": false,
+          "input": ["text"],
+          "contextWindow": 128000,
+          "maxTokens": 16384
+        }
+      ]
+    }
+  }
+}
+```
+
+フィールドの説明：
+
+- `baseUrl` には必ず `/v1` を含めます。Kimchi は `<baseUrl>/chat/completions` にリクエストします。
+- `api` は `openai-completions` 固定で、OpenAI Chat Completions プロトコルを使用します。
+- `apiKey` には FishXCode の Key をそのまま入力し、`Bearer ` プレフィックスを付けないでください。
+- `models` で必須なのは `id` のみです。省略したフィールドには既定値が適用されます：`reasoning` は `false`、`input` は `["text"]`、`contextWindow` は `128000`、`maxTokens` は `16384`、コストは 0。
+- `kimchi-dev` プロバイダーは削除・書き換えしないでください。Kimchi がこのブロックを管理し、モデル更新時に自動で再構築します。他のプロバイダーは保持されます。
+
+<Callout type="warn" title="なぜこれが非公式な方法なのか">
+  - この構造は公式ドキュメントに記載がなく、ソースコード実装の詳細です。アップグレード後は新バージョンのソースコードで再確認し、本記事の結論をそのまま使わないでください。
+  - `models.json` の FishXCode Key は平文で保存されます。このファイルをリポジトリにコミットしたり、スクリーンショット、ログ、チャットに貼り付けたりしないでください。
+  - 0.1.99 のソースコードは、利用可能な非 Kimchi モデルがある場合に Kimchi のログインチェックをスキップしますが、これは公式が保証する互換性ではありません。
+  - 問題が発生しても公式サポートの助けは得られません。本番環境ではカスタムエンドポイントを明示的にサポートするクライアントを使用してください。
+</Callout>
+
+## 5. 起動と確認
+
+`--provider` は単独では使用できず、`--model` と同時に指定する必要があります。
+
+初回インストール後にそのまま対話モードで起動すると、Kimchi は初回セットアップウィザードに入り、Kimchi API Key またはログインを要求します。カスタムプロバイダーは Kimchi アカウントに依存しないため、まず非対話モードで 1 回実行します。これによりウィザードをスキップし、skills と移行チェックの初期化状態が書き込まれ、以降の対話起動では setup に入らなくなると同時に、エンドポイントも検証できます：
+
+```bash
+kimchi --print "OK とだけ返してください" --provider fishxcode --model gpt-6.2-sol
+```
+
+出力に `OK` が含まれていれば呼び出し成功です。その後、対話モードで起動します：
+
+```bash
+kimchi --provider fishxcode --model gpt-6.2-sol
+```
+
+入力欄で送信します：
+
+```text
+「Kimchi は FishXCode に接続済み」とだけ返してください
+```
+
+先に FishXCode のエンドポイントを直接検証することもできます：
+
+```bash
+export FISHXCODE_API_KEY="sk-your-fishxcode-key"
+curl -sS https://api.fishxcode.com/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $FISHXCODE_API_KEY" \
+  -d '{
+    "model": "gpt-6.2-sol",
+    "messages": [
+      { "role": "user", "content": "OK とだけ返してください" }
+    ]
+  }'
+```
+
+200 が返り、`choices[0].message.content` が空でなければ、エンドポイント、Key、グループのいずれも正しいことを示します。
+
+## 6. よくある質問
+
+| 症状 | 原因と対処 |
+| - | - |
+| 401 | FishXCode Key が誤っているか無効です。Key を再生成して `models.json` の `apiKey` を更新してください |
+| 403 / モデル利用不可 | Key のグループに `gpt-6.2-sol` が含まれていません。codex 系グループで Key を再作成してください |
+| 404 / model not found | `baseUrl` に `/v1` が欠けているか、モデル ID が `gpt-6.2-sol` ではありません |
+| 対話起動で Kimchi の初回セットアップが表示される | まず第 5 節の手順で `--print` を 1 回実行してください。あわせて `models.json` の JSON 構文、パス、`providers.fishxcode.models` にモデルが 1 つ以上あるかを確認してください |
+| 起動後も FishXCode が使われない | 起動コマンドには `--provider fishxcode --model gpt-6.2-sol` を同時に指定する必要があります。`--provider` だけでは拒否されます |
+| Kimchi をアップグレードすると使えなくなる | カスタムプロバイダーはドキュメント化されていない機能です。アップグレード後は新バージョンのソースコードで `models.json` のスキーマを再確認し、本記事の設定をそのまま使わないでください |
+| Console の External Providers に FishXCode を入力できるか | できません。OpenAI / Anthropic プロバイダーは公式アカウントの Key のみを受け付け、カスタム Base URL フィールドがありません |
+
+## 7. 推奨される代替手段
+
+| 目的 | 推奨 |
+| - | - |
+| FishXCode の Claude モデルを使用する | [Claude Code](/ja/start)、[Cline](/ja/cline) などカスタムエンドポイントをサポートするクライアントを使用する |
+| FishXCode の GPT モデルを使用する | [Codex](/ja/codex)、[Cline](/ja/cline)、[Crush](/ja/crush) を使用する |
+| Kimchi の UI を引き続き使用する | Kimchi 内では標準搭載のモデルを使い続け、FishXCode が必要なときは別の CLI セッションを開く |
+
+<Callout type="idea" title="Kimchi と Claude Code / Codex の関係">
+  Kimchi のインストールスクリプトは、本機に既にある Claude Code と Codex に「ワークレポート」プラグインをインストールし、これらのセッションのコストを集計します。公式はこれらのプラグインが Claude Code / Codex の推論設定を**変更しない**ことを明言しています。そのため、Claude Code / Codex に FishXCode を設定するには、それぞれのチュートリアルに従って操作してください。Kimchi の中で設定するのではありません。
+</Callout>
+
+Kimchi がカスタムエンドポイントを正式にサポートしてほしい場合は、公式リポジトリの更新を確認するか、CAST AI に要望を提出してください。
+
+公式リファレンス：[Kimchi GitHub リポジトリ](https://github.com/getkimchi/kimchi)、[Kimchi ドキュメント](https://docs.kimchi.dev)、[Supported Providers](https://docs.kimchi.dev/docs/supported-providers)。

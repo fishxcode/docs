@@ -1,12 +1,76 @@
 ---
-title: Como usar o FishXCode com Warp
+title: Integrar o FishXCode ao Warp
 navTitle: Warp
-description: Saiba como configurar o FishXCode no Warp e chamar os modelos disponíveis pela API compatível com OpenAI.
+description: Preencha o endereço compatível com OpenAI e o ID do modelo do FishXCode no Custom Inference Endpoint do Warp e faça o Agent inferir pelo FishXCode.
 ---
 
+<Callout type="info" title="Escopo">
+  Esta página se aplica ao **Agent dentro do terminal Warp** (documentação atualizada em 2026-11-27, sem número de versão próprio do cliente). O **Custom inference endpoint** do Warp só aceita a **OpenAI Chat Completions API**, e o endpoint `/v1` do FishXCode pode ser conectado diretamente. Até a data de verificação, o Warp ainda não oferece endpoint personalizado Anthropic.
+</Callout>
 
-<ClientGuide name="Warp" icon="/img/clients/warp.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Primeira vez? Conclua primeiro o [registro e a recarga da conta](/pt/account) e crie no console uma API Key do grupo correspondente.
 
-## Notas da plataforma
+## 1. Preparar a API Key do FishXCode
 
-O Warp se conecta usando o protocolo compatível com OpenAI. Se o cliente oferecer campos personalizados de Base URL / API Key, preencha-os com as informações acima; se ele aceitar apenas endpoints compatíveis com OpenAI, verifique se a URL inclui `/v1`.
+1. Abra a página de [API Keys](https://fishxcode.com/keys) e crie uma Key.
+2. Esta página usa `gpt-6.2-sol`, com o grupo família Codex (por exemplo, `codex-plus`, `codex-team`).
+
+| Modelo | Grupo necessário |
+| - | - |
+| `gpt-6.2-sol` | Família Codex, como `codex-plus`, `codex-team` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` |
+| `grok-4.7` | `grok` |
+
+<Callout type="warn" title="O Warp hoje só aceita OpenAI Chat Completions">
+  O endpoint personalizado do Warp exige que o serviço implemente `POST /v1/chat/completions`. Para modelos Claude, use o endpoint compatível com OpenAI do FishXCode e informe o ID do modelo Claude; não configure como Anthropic Messages, pois o Warp ainda não oferece endpoint personalizado Anthropic.
+</Callout>
+
+## 2. Adicionar um endpoint de inferência personalizado
+
+1. Abra **Settings** no Warp.
+2. Pesquise por **inference endpoint** e acesse a configuração **Custom inference endpoint**.
+3. Clique para adicionar e preencha conforme a tabela:
+
+| Item de configuração | Valor |
+| - | - |
+| Endpoint URL | `https://api.fishxcode.com/v1` |
+| Credentials | API Key, com a sua Key do FishXCode |
+| Model ID | `gpt-6.2-sol` |
+
+4. Após salvar, o modelo personalizado aparece no seletor de modelos.
+
+<Callout type="idea" title="As requisições partem dos servidores do Warp">
+  O Warp acessa o endpoint configurado a partir dos próprios servidores, então a Endpoint URL precisa ser um endereço HTTPS acessível publicamente. O FishXCode é um serviço público e não exige exposição adicional; por outro lado, `localhost`, IPs de rede interna ou endereços acessíveis apenas por VPN serão rejeitados.
+</Callout>
+
+## 3. Iniciar e validar
+
+1. Crie uma nova sessão do Agent no Warp.
+2. No seletor de modelos, escolha `gpt-6.2-sol`.
+3. Envie um prompt de teste:
+
+   ```text
+   Responda apenas: Warp integrado ao FishXCode
+   ```
+
+4. Em seguida, peça ao Agent para ler os arquivos do diretório atual e confirme que as chamadas de ferramentas funcionam.
+
+Ao escolher um modelo de endpoint personalizado, o Warp deixa de consumir a cota de inferência própria e passa a cobrar diretamente pelo FishXCode conforme o multiplicador do grupo.
+
+## 4. Voltar à configuração oficial
+
+1. Acesse **Settings → inference endpoint** e exclua o endpoint FishXCode.
+2. No seletor de modelos, escolha novamente um modelo próprio do Warp.
+
+## 5. Perguntas frequentes
+
+| Sintoma | Causa e solução |
+| - | - |
+| Ao salvar o endpoint, a URL é considerada indisponível | O endpoint precisa ser HTTPS público. Confirme que preencheu `https://api.fishxcode.com/v1` |
+| 401 / Unauthorized | Key incorreta ou excluída; copie novamente e salve |
+| 404 | Caminho faltando ou sobrando na Endpoint URL. O Warp acrescenta `/chat/completions` sozinho; aqui preencha apenas até `/v1` |
+| O modelo não aparece no seletor | Algumas versões exigem preencher o ID manualmente; confirme que `gpt-6.2-sol` está escrito corretamente e que o grupo da Key inclui o modelo |
+| 403 / modelo indisponível | A Key do grupo não corresponde ao modelo. `gpt-6.2-sol` exige um grupo da família Codex |
+| Não é possível adicionar endpoint pessoal na organização | Endpoints pessoais destinam-se a pessoas físicas e organizações com até 10 pessoas; organizações maiores precisam do plano Business ou Enterprise, ou de um endpoint de equipe configurado pelo administrador |
+
+Referência oficial: [Warp: Custom inference endpoint](https://docs.warp.dev/agents/inference/custom-inference-endpoint).

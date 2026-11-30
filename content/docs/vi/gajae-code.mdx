@@ -1,12 +1,146 @@
 ---
-title: Sử dụng FishXCode với Gajae Code
+title: Kết nối FishXCode trong Gajae Code
 navTitle: Gajae Code
-description: Tìm hiểu cách cấu hình FishXCode trong Gajae Code và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Cấu hình provider tùy chỉnh qua models.yml của Gajae Code CLI để trỏ gjc tới endpoint tương thích OpenAI của FishXCode.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Gajae Code CLI** (lệnh terminal `gjc`, gói npm `gajae-code`, phiên bản được kiểm chứng 0.22.3). Gajae Code khai báo provider tùy chỉnh qua `~/.gjc/agent/models.yml`, có thể kết nối trực tiếp endpoint tương thích OpenAI của FishXCode.
+</Callout>
 
-<ClientGuide name="Gajae Code" icon="/img/clients/generic.svg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị Key FishXCode
 
-Gajae Code kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Chọn nhóm theo model sẽ dùng trong hướng dẫn. Một phiên Gajae Code chỉ dùng được Key của một nhóm; khi chuyển loại model phải chuyển cả Key.
+
+| Model | Nhóm cần thiết | Giao thức kết nối |
+| - | - | - |
+| `gpt-6.2-sol` | Nhóm họ Codex, như `codex-plus`, `codex-team` | Tương thích OpenAI |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | Tương thích OpenAI hoặc Anthropic |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | Tương thích OpenAI |
+| `grok-4.7` | `grok` | Tương thích OpenAI |
+
+<Callout type="warn" title="Mỗi Key chỉ thuộc một nhóm">
+  Key FishXCode sau khi tạo không thể dùng chéo nhóm. `gpt-6.2-sol` không thể dùng Key nhóm Claude, và ngược lại. Khi cần dùng nhiều loại model cùng lúc, hãy tạo Key riêng và cấu hình nhiều mục provider trong `models.yml`.
+</Callout>
+
+## 2. Cài đặt Gajae Code
+
+```bash tab="macOS / Linux (script chính thức, khuyến nghị)"
+curl -fsSL https://raw.githubusercontent.com/Yeachan-Heo/gajae-code/main/scripts/install.sh -o gjc-install.sh
+sh gjc-install.sh
+```
+
+```powershell tab="Windows PowerShell (script chính thức, khuyến nghị)"
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/Yeachan-Heo/gajae-code/main/scripts/install.ps1 -OutFile gjc-install.ps1
+powershell -File gjc-install.ps1
+```
+
+```bash tab="npm (cần đã cài Bun ≥ 1.4)"
+npm install -g gajae-code
+```
+
+<Callout type="warn" title="Gói npm chỉ là trình khởi chạy Bun">
+  Gói npm `gajae-code` có phiên bản 0.22.3, `bin` là script Bun, `engines` yêu cầu Bun ≥ 1.4.0. Nếu chưa cài Bun, hãy dùng script chính thức ở trên; script đã kèm runtime.
+</Callout>
+
+Sau khi cài, mở lại terminal và kiểm tra:
+
+```bash
+gjc --version
+```
+
+## 3. Cấu hình provider FishXCode
+
+Trước tiên đặt khóa trong terminal hiện tại. `models.yml` chỉ lưu tên biến môi trường, không lưu Key dạng văn bản thuần:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-your-fishxcode-key"
+```
+
+```powershell tab="Windows PowerShell (ghi vĩnh viễn, cần mở lại terminal)"
+setx FISHXCODE_API_KEY "sk-your-fishxcode-key"
+```
+
+Tạo hoặc chỉnh sửa `~/.gjc/agent/models.yml`. Ví dụ dưới đây dùng `gpt-6.2-sol`, nên Key phải thuộc nhóm họ Codex:
+
+```yaml
+providers:
+  fishxcode:
+    baseUrl: https://api.fishxcode.com/v1
+    api: openai-completions
+    apiKeyEnv: FISHXCODE_API_KEY
+    models:
+      - id: gpt-6.2-sol
+        name: FishXCode GPT-6.2 Sol
+        contextWindow: 128000
+        maxTokens: 32000
+```
+
+Giải thích các trường:
+
+| Trường | Mô tả |
+| - | - |
+| `baseUrl` | Địa chỉ tương thích OpenAI của FishXCode, phải có `/v1` |
+| `api` | Dùng `openai-completions` (giao thức Chat Completions) |
+| `apiKeyEnv` | Tên biến môi trường lưu khóa, không ghi trực tiếp `sk-...` |
+| `id` | Model ID thật gửi tới FishXCode, phải khớp với [các model được hỗ trợ](/vi/models) |
+| `contextWindow` / `maxTokens` | Ngân sách phía client, điều chỉnh theo năng lực thực tế của model, không phản ánh cam kết cùng dung lượng từ phía máy chủ |
+
+<Callout type="idea" title="Muốn bộ chọn model tự lấy danh sách?">
+  Có thể thêm `discovery` dưới provider để Gajae Code gọi `/v1/models` của FishXCode:
+
+  ```yaml
+  discovery:
+    type: openai-models-list
+  ```
+
+  Nếu lấy danh sách thất bại hoặc xuất hiện model mà Key hiện tại không dùng được, hãy xóa `discovery` và chỉ giữ các mục tường minh trong `models`.
+</Callout>
+
+Nếu tệp đã có provider khác, chỉ hợp nhất đoạn `providers.fishxcode`, không ghi đè toàn bộ. Khi khởi động, Gajae Code sẽ kiểm tra cấu hình; trường `provider` / `model` không xác định sẽ báo lỗi ngay.
+
+## 4. Khởi động và kiểm chứng
+
+Vào thư mục dự án và khởi động:
+
+```bash
+cd my-project
+gjc
+```
+
+Trong phiên, thực hiện:
+
+```text
+/model
+```
+
+Chọn `fishxcode/gpt-6.2-sol` trong bộ chọn model. Khi cấu hình đúng, không cần `/login` thêm; khóa lấy từ `FISHXCODE_API_KEY`. Sau khi chọn, gửi prompt kiểm tra:
+
+```text
+Chỉ trả lời: Gajae Code đã kết nối FishXCode
+```
+
+Nhận phản hồi bình thường là kết nối thành công. Cũng có thể khởi động phiên tmux bằng `gjc --tmux`, cách chọn model tương tự.
+
+## 5. Quay lại cấu hình chính thức
+
+1. Sao lưu `~/.gjc/agent/models.yml`.
+2. Xóa đoạn `providers.fishxcode`; nếu tệp chỉ được tạo cho FishXCode, có thể chuyển cả tệp đi.
+3. Hủy biến môi trường `FISHXCODE_API_KEY` (nếu đặt tạm thời, chạy `unset FISHXCODE_API_KEY`).
+4. Chạy lại `gjc`, dùng `/login` chọn provider chính thức, rồi dùng `/model` chuyển model.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Trả về 401 | `FISHXCODE_API_KEY` chưa có hiệu lực trong terminal hiện tại, hoặc Key đã bị xóa/vô hiệu. Dùng `echo $FISHXCODE_API_KEY` kiểm tra rồi khởi động lại `gjc` |
+| Trả về 403 / model không khả dụng | Nhóm của Key không bao gồm model đã chọn. `gpt-6.2-sol` cần nhóm họ Codex, `claude-*` cần `claude` hoặc `claudemax` |
+| Khi khởi động báo provider / model không xác định | Thụt lề YAML hoặc tên trường sai. Dưới `providers` là khóa provider, dưới `models` là danh sách model, `id` phải là Model ID thật |
+| Không thấy FishXCode trong bộ chọn model | Trước tiên xác nhận đường dẫn `models.yml` là `~/.gjc/agent/models.yml`; xóa `discovery` rồi thử lại; khởi động lại `gjc` rồi mở `/model` |
+| Sửa cấu hình không có hiệu lực | macOS / Windows không tự tải lại cấu hình, cần thoát và chạy lại `gjc`; trên Linux, sau khi lưu sẽ có hiệu lực trước yêu cầu tiếp theo |
+| Muốn đổi model Claude trong cùng phiên | Tạo thêm Key nhóm `claude` hoặc `claudemax`, thêm mục provider thứ hai trong `models.yml`, rồi chuyển trong `/model` |
+
+Tham khảo chính thức: [Gajae Code: provider tùy chỉnh và đa tài khoản](https://github.com/Yeachan-Heo/gajae-code/blob/main/docs/custom-providers-and-multi-account.md), [Tham chiếu trường models.yml](https://github.com/Yeachan-Heo/gajae-code/blob/main/docs/models.md), [Kho GitHub](https://github.com/Yeachan-Heo/gajae-code).

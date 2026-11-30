@@ -1,12 +1,117 @@
 ---
-title: 在 Junie 中接入 FishXCode
+title: 在 JetBrains Junie 中接入 FishXCode
 navTitle: Junie
-description: 瞭解如何在 Junie 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: 在 ~/.junie/models/ 下新增自訂模型 profile，用完整的 chat/completions 位址接入 FishXCode。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **JetBrains Junie CLI**（核實時 npm 套件為 3110.7.0，官方 issue 中記錄的現行 CLI 為 26.11.3，日期 2026-11-30）。Junie 的 **Custom LLM Models** 允許把模型指向自訂端點，FishXCode 的 OpenAI 相容介面可以直接接入。
+</Callout>
 
-<ClientGuide name="Junie" icon="/img/clients/junie.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？請先完成 [帳戶註冊與充值](/zh-TW/account)，並在控制台建立對應分組的 API 金鑰。
 
-## 平台說明
+## 一、準備 FishXCode 金鑰
 
-Junie 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立金鑰。
+2. 本頁使用 `gpt-6.2-sol`，分組選擇 Codex 系（如 `codex-plus`、`codex-team`）。
+
+| 模型 | 所需分組 |
+| - | - |
+| `gpt-6.2-sol` | Codex 系，如 `codex-plus`、`codex-team` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` |
+
+<Callout type="warn" title="Junie 的自訂模型只走 OpenAI Chat Completions">
+  Junie 已驗證 `OpenAICompletion` 類型；本頁不承諾 Anthropic Messages 的 `apiType` 取值。Claude 模型請用 FishXCode 的 OpenAI 相容端點並填寫 Claude 模型 ID，或改用 [Claude Code](/zh-TW/start)。
+</Callout>
+
+## 二、安裝 Junie CLI
+
+```bash tab="macOS / Linux"
+curl -fsSL https://junie.jetbrains.com/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://junie.jetbrains.com/install.ps1 | iex
+```
+
+```bash tab="Homebrew"
+brew tap jetbrains-junie/junie
+brew install junie
+```
+
+```bash tab="npm"
+npm install -g @jetbrains/junie
+```
+
+安裝後驗證：
+
+```bash
+junie --version
+```
+
+## 三、新增自訂模型 profile
+
+在使用者層級或專案層級目錄下建立 `models` 目錄，並新建一個 profile 檔案，例如 `~/.junie/models/fishxcode.json`（專案層級為 `.junie/models/fishxcode.json`）：
+
+```json
+{
+  "id": "gpt-6.2-sol",
+  "baseUrl": "https://api.fishxcode.com/v1/chat/completions",
+  "apiType": "OpenAICompletion",
+  "apiKey": "sk-你的FishXCode-Token"
+}
+```
+
+可選欄位 `fasterModel` 用於指定更快的小模型；不需要可以省略。
+
+<Callout type="warn" title="baseUrl 必須是完整端點">
+  Junie 的 `baseUrl` 不會自動補路徑，必須寫到 `/v1/chat/completions`，即 `https://api.fishxcode.com/v1/chat/completions`。這一點與其他用戶端只填 `/v1` 不同。
+</Callout>
+
+<Callout type="warn" title="不要把金鑰提交到儲存庫">
+  Profile 中 `apiKey` 為明文。放在 `~/.junie/models/` 下並限制權限；放在專案 `.junie/models/` 時務必加入 `.gitignore`。
+</Callout>
+
+## 四、啟動並驗證
+
+用 `custom:<profile>` 指定模型啟動：
+
+```bash
+cd my-project
+junie --model custom:fishxcode
+```
+
+也可以透過環境變數固定模型：
+
+```bash
+export JUNIE_MODEL=custom:fishxcode
+junie
+```
+
+傳送測試提示：
+
+```text
+請只回覆：Junie 已接入 FishXCode
+```
+
+<Callout type="idea" title="為什麼 ./junie/config.json 裡設定模型不生效">
+  已知問題：`~/.junie/config.json` 中的 `model` 對自訂 profile 不生效，必須透過 `--model` 參數或 `JUNIE_MODEL` 環境變數指定。
+</Callout>
+
+## 五、切回官方設定
+
+1. 刪除 `~/.junie/models/fishxcode.json`（或專案層級 profile）。
+2. 重新啟動 Junie，在模型選擇器中選擇官方模型，或使用官方登入流程。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| 401 | `apiKey` 錯誤或 profile 檔名與 `--model custom:<名稱>` 不一致 |
+| 404 | `baseUrl` 沒有寫到 `/chat/completions`，或多寫了 `/v1` |
+| 422 / 請求被拒 | 已知問題：Junie 會多發 `user`/`seed` 等欄位，個別端點不相容；換用 `gpt-6.2-sol` 或聯絡 FishXCode 支援確認 |
+| 403 / 模型無法使用 | 金鑰分組不包含該模型 |
+| `config.json` 裡設了模型但沒變化 | 改用 `--model custom:fishxcode` 或 `JUNIE_MODEL` |
+| 想用 Anthropic 協定 | Junie 未公開驗證該 `apiType`；不要依賴未文件化的取值 |
+
+官方參考：[Junie GitHub 儲存庫](https://github.com/JetBrains/junie)、[Junie 自訂 LLM 文件](https://junie.jetbrains.com/docs/custom-llm-litellm.html)（該文件站對部分網路傳回 403，可稍後重試）。

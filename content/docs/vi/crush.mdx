@@ -1,12 +1,141 @@
 ---
-title: Sử dụng FishXCode với Crush
+title: Tích hợp FishXCode trong Crush
 navTitle: Crush
-description: Tìm hiểu cách cấu hình FishXCode trong Crush và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Trỏ các yêu cầu Anthropic Messages hoặc tương thích OpenAI của Crush tới FishXCode thông qua lệnh provider và model của crushrc.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Crush CLI của Charm** (phiên bản đã xác minh 0.104.0, ngày 2026-11-30). Crush hỗ trợ ba loại nhà cung cấp tùy chỉnh `messages` (Anthropic Messages), `completions` (OpenAI Chat Completions) và `responses` (OpenAI Responses), có thể tích hợp trực tiếp FishXCode.
+</Callout>
 
-<ClientGuide name="Crush" icon="/img/clients/crush.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key của nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị Key FishXCode
 
-Crush kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Trang này dùng mô hình Claude `claude-fable-5-2`, chọn nhóm `claude` hoặc `claudemax`; nếu muốn dùng mô hình GPT thì tạo Key của nhóm hệ Codex.
+
+| Mô hình | Nhóm yêu cầu | Loại nhà cung cấp Crush |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | `messages` |
+| `claude-opus-5-5` | `claudemax` | `messages` |
+| `gpt-6.2-sol` | Hệ Codex, như `codex-plus`, `codex-team` | `completions` hoặc `responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `completions` |
+
+## 2. Cài đặt Crush
+
+```bash tab="Homebrew"
+brew install charmbracelet/tap/crush
+```
+
+```bash tab="npm"
+npm install -g @charmland/crush
+```
+
+```powershell tab="Windows (Winget)"
+winget install charmbracelet.crush
+```
+
+Sau khi cài đặt, xác minh:
+
+```bash
+crush --version
+```
+
+## 3. Viết crushrc
+
+Tệp cấu hình của Crush tên là `crushrc`, về bản chất là một script Bash chứa các lệnh tích hợp của Crush. Mở tệp cấu hình toàn cục `~/.config/crush/crushrc` (trên Windows là `%USERPROFILE%\.config\crush\crushrc`), thêm nhà cung cấp và mô hình:
+
+```bash
+# Giao thức Anthropic Messages: base URL điền địa chỉ gốc, Crush sẽ yêu cầu /v1/messages
+provider add fishxcode \
+  --type messages \
+  --base-url "https://api.fishxcode.com" \
+  --api-key "${FISHXCODE_API_KEY:?set FISHXCODE_API_KEY}"
+
+model add fishxcode/claude-fable-5-2 \
+  --name "Claude Fable 5.2" \
+  --context-window 200000 \
+  --default-max-tokens 32000
+
+model large fishxcode/claude-fable-5-2
+```
+
+Nếu muốn chuyển sang giao thức tương thích OpenAI:
+
+```bash
+# OpenAI Chat Completions: base URL phải có /v1
+provider add fishxcode-openai \
+  --type completions \
+  --base-url "https://api.fishxcode.com/v1" \
+  --api-key "${FISHXCODE_API_KEY:?set FISHXCODE_API_KEY}"
+
+model add fishxcode-openai/gpt-6.2-sol \
+  --name "GPT-6.2 Sol" \
+  --context-window 128000 \
+  --default-max-tokens 32000
+
+model large fishxcode-openai/gpt-6.2-sol
+```
+
+Đặt biến môi trường cho khóa:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell (ghi vĩnh viễn, cần mở lại terminal)"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="Giao thức và địa chỉ phải khớp nhau">
+  `--type messages` dùng Anthropic Messages, `--base-url` điền `https://api.fishxcode.com`; `--type completions` dùng OpenAI Chat Completions, `--base-url` điền `https://api.fishxcode.com/v1`. Thừa hoặc thiếu `/v1` đều dẫn tới 404.
+</Callout>
+
+<Callout type="warn" title="crushrc là script được thực thi">
+  `crushrc` được thực thi như một shell đầy đủ, `$(...)` sẽ chạy ngay khi nạp. Không đặt cấu hình có nguồn gốc không rõ ràng vào `.crushrc` trong thư mục dự án; nên đặt Key trong biến môi trường và tham chiếu bằng `${FISHXCODE_API_KEY}`.
+</Callout>
+
+Thứ tự ưu tiên cấu hình là: `./.crushrc` → `./crushrc` → `~/.config/crush/crushrc`. Cấu hình cấp dự án sẽ ghi đè cấu hình toàn cục.
+
+## 4. Khởi động và xác minh
+
+Trước tiên xác nhận mô hình đã được đăng ký:
+
+```bash
+crush models
+```
+
+Sau khi thấy `fishxcode/claude-fable-5-2` trong đầu ra, hãy vào thư mục dự án và khởi động:
+
+```bash
+cd my-project
+crush
+```
+
+Trong giao diện, dùng `/model` để chọn mô hình FishXCode, sau đó gửi lời nhắc thử nghiệm:
+
+```text
+Chỉ trả lời: Crush đã tích hợp FishXCode
+```
+
+Nhận được phản hồi bình thường và đọc thành công một tệp dự án là đã tích hợp xong.
+
+## 5. Chuyển về cấu hình chính thức
+
+1. Xóa ba dòng `provider add fishxcode ...`, `model add ...`, `model large ...` khỏi `crushrc`.
+2. `provider remove` là lệnh tích hợp của `crushrc`, không phải lệnh CLI cấp cao nhất của `crush`; không chạy `crush provider remove` trong terminal. Khi cần dọn dẹp, hãy chỉnh trực tiếp tệp cấu hình.
+3. Hủy biến môi trường `FISHXCODE_API_KEY` và khởi động lại Crush.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Khi khởi động báo `set FISHXCODE_API_KEY` | Biến môi trường chưa có hiệu lực trong terminal hiện tại. Hãy `export` lại, hoặc ghi Key trực tiếp vào `crushrc` |
+| 401 / Unauthorized | Key không hợp lệ hoặc sao chép không đầy đủ; trước tiên xác nhận `${FISHXCODE_API_KEY}` mở rộng ra giá trị đúng |
+| 404 | Giao thức và Base URL không khớp. `messages` dùng địa chỉ gốc, `completions` dùng `/v1` |
+| `model not found` | ID mô hình viết sai, hoặc nhóm của Key không bao gồm mô hình đó. `claude-fable-5-2` cần nhóm `claude` / `claudemax` |
+| Mô hình không có trong danh sách `/model` | `model add` chưa được thực thi, hoặc tiền tố id không khớp ID nhà cung cấp (phải là `<provider>/<model>`) |
+| Trò chuyện được nhưng không sửa được tệp | Kiểm tra xem `model large` đã đặt đúng mô hình FishXCode chưa; một số mô hình không hỗ trợ gọi công cụ sẽ suy giảm thành trò chuyện thuần túy |
+
+Tham khảo chính thức: [Crush README](https://github.com/charmbracelet/crush), [Tài liệu cấu hình Crush](https://github.com/charmbracelet/crush/blob/main/docs/config/README.md).

@@ -1,12 +1,157 @@
 ---
-title: Kilo CLI で FishXCode を使う
+title: Kilo CLI で FishXCode を使用する
 navTitle: Kilo CLI
-description: Kilo CLI で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: ~/.config/kilo/kilo.jsonc でカスタム provider を宣言し、AI SDK アダプターで FishXCode を呼び出す方法を説明します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Kilo Code CLI 1.0 以降**（`npm install -g @kilocode/cli`、確認済みバージョン 7.8.40、日付 2026-11-30）を対象としています。Kilo CLI の設定は OpenCode と同源で、`provider` ノードを通じてカスタムエンドポイントに接続し、`@ai-sdk/anthropic`、`@ai-sdk/openai-compatible` などのアダプターをサポートします。IDE 拡張版は [Kilo Code](/ja/kilo) を参照してください。
+</Callout>
 
-<ClientGuide name="Kilo CLI" icon="/img/clients/kilocode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、先に [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 1. FishXCode の Key を準備する
 
-Kilo CLI は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API Key](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは Anthropic プロトコル + `claude-fable-5-2` を例にし、グループは `claude` または `claudemax` を選択します。
+3. GPT モデルを使う場合は Codex 系グループの Key に切り替え、`npm` を OpenAI アダプターに変更します。
+
+| モデル | 必要なグループ | `npm` アダプター |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | `@ai-sdk/anthropic` |
+| `claude-opus-5-5` | `claudemax` | `@ai-sdk/anthropic` |
+| `gpt-6.2-sol` | Codex 系 | `@ai-sdk/openai-compatible` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `@ai-sdk/openai-compatible` |
+
+## 2. Kilo CLI をインストールする
+
+```bash
+npm install -g @kilocode/cli
+```
+
+インストール後に確認します。
+
+```bash
+kilo --version
+```
+
+## 3. provider を設定する
+
+Kilo CLI は次の設定ファイルを読み込みます（プロジェクト単位が優先）。
+
+1. グローバル：`~/.config/kilo/kilo.jsonc`（Windows では設定ディレクトリが異なる場合があります）
+2. プロジェクト単位：`./kilo.jsonc` または `./.kilo/kilo.jsonc`
+
+グローバル設定ファイルを編集し、FishXCode プロバイダーとデフォルトモデルを追加します。
+
+```jsonc tab="Anthropic プロトコル"
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "model": "fishxcode/claude-fable-5-2",
+  "provider": {
+    "fishxcode": {
+      "npm": "@ai-sdk/anthropic",
+      "name": "FishXCode",
+      "options": {
+        "baseURL": "https://api.fishxcode.com/v1",
+        "apiKey": "{env:FISHXCODE_API_KEY}"
+      },
+      "models": {
+        "claude-fable-5-2": {
+          "name": "Claude Fable 5.2",
+          "limit": {
+            "context": 200000,
+            "output": 32000
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+```jsonc tab="OpenAI プロトコル"
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "model": "fishxcode-openai/gpt-6.2-sol",
+  "provider": {
+    "fishxcode-openai": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "FishXCode OpenAI",
+      "options": {
+        "baseURL": "https://api.fishxcode.com/v1",
+        "apiKey": "{env:FISHXCODE_API_KEY}"
+      },
+      "models": {
+        "gpt-6.2-sol": {
+          "name": "GPT-6.2 Sol",
+          "limit": {
+            "context": 128000,
+            "output": 32000
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+キーの環境変数を設定します。
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永続化のためターミナルの再起動が必要）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="baseURL には /v1 を付けます">
+  Anthropic アダプターでも OpenAI アダプターでも、`baseURL` には `https://api.fishxcode.com/v1` を指定します。AI SDK はこのアドレスを基に `/messages` や `/chat/completions` を結合します。
+</Callout>
+
+<Callout type="warn" title="プロジェクト設定と変数展開">
+  プロジェクト単位の `kilo.jsonc` では、`{env:...}` のサポートがグローバル設定と異なります。プロジェクトディレクトリで変数が有効にならない場合は、グローバル設定に切り替えるか、一時的に Key を直接書き込んでください（Git にコミットしないよう注意）。
+</Callout>
+
+## 4. 起動して確認する
+
+まずモデルを一覧表示します。
+
+```bash
+kilo models fishxcode
+```
+
+`claude-fable-5-2` が表示されたら起動します。
+
+```bash
+cd my-project
+kilo
+```
+
+TUI 内で `/models` を使ってモデルを選択するか、設定のデフォルト `model` をそのまま使用します。テスト用のプロンプトを送信します。
+
+```text
+「Kilo CLI は FishXCode に接続済み」とだけ返してください
+```
+
+`/connect` から対話式のプロバイダー設定に入ることもできますが、カスタムの `npm` アダプターは引き続き `kilo.jsonc` で宣言する必要があります。
+
+## 5. 公式設定に戻す
+
+1. `kilo.jsonc` から `provider.fishxcode` ノードを削除し、`model` を公式モデルに戻します。
+2. `FISHXCODE_API_KEY` 環境変数を解除します。
+3. `kilo` を再起動します。
+
+## 6. よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| `kilo models fishxcode` が空 | `kilo.jsonc` の構文エラー（JSONC はコメントを許しますが、括弧は対になっている必要があります）、または `npm` アダプター名の綴り間違い |
+| 401 | `FISHXCODE_API_KEY` が有効になっていません。まず現在のターミナルで `echo $FISHXCODE_API_KEY` を実行して確認してください |
+| 404 | `baseURL` に `/v1` が足りない、または `npm` とプロトコルが一致していません |
+| モデルが利用不可 / 403 | Key のグループにそのモデルが含まれていません。Claude と GPT はそれぞれ対応するグループの Key を作成する必要があります |
+| ツール呼び出しでエラー | `models.<id>` に `tool_call` の機能を追加するか `limit` を調整してください。一部のモデルはツール機能がデフォルトで宣言されていません |
+| Windows で設定ファイルが見つからない | `kilo config` または `kilo --version` で実際の設定パスを確認してください |
+
+公式リファレンス：[Kilo CLI](https://kilocode.ai/docs/code-with-ai/platforms/cli)、[Kilo：OpenAI Compatible Providers](https://kilocode.ai/docs/ai-providers/openai-compatible)。

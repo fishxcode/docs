@@ -1,15 +1,47 @@
 ---
-title: Qwen và Qwen Code
+title: Phân biệt Qwen và Qwen Code
 navTitle: Qwen
-description: Trang và ứng dụng chat Qwen không hỗ trợ endpoint tùy chỉnh. Hãy dùng Qwen Code để kết nối FishXCode.
+description: Qwen bản trò chuyện không hỗ trợ địa chỉ API tùy chỉnh; nếu muốn kết nối FishXCode, hãy dùng Qwen Code.
 ---
 
-Qwen Code hỗ trợ endpoint tương thích OpenAI, Anthropic và Gemini. Web và ứng dụng Qwen dùng tài khoản Alibaba Cloud, không có trường Base URL hay API key chung.
-
-## Dùng Qwen Code
-
-Tạo ~/.qwen/settings.json với modelProviders, chọn protocol bằng security.auth.selectedType và đặt ID model. Với gpt-6.2-sol, dùng khóa nhóm Codex và https://api.fishxcode.com/v1. Xem hướng dẫn Qwen Code đầy đủ để biết thêm.
-
-<Callout type="warn" title="注意">
-  Nhóm khóa phải khớp model. Claude dùng claude hoặc claudemax, Gemini dùng gemini, GLM/DeepSeek dùng china.
+<Callout type="warn" title="Qwen bản trò chuyện không thể kết nối FishXCode">
+  Qwen bản web, ứng dụng trò chuyện desktop và ứng dụng di động dùng hệ thống tài khoản Alibaba Cloud, **không có** mục nhập Base URL / API Key tùy chỉnh thông dụng, nên không thể trỏ yêu cầu tới `https://api.fishxcode.com`.
 </Callout>
+
+## Nên xem bài nào
+
+| Sản phẩm bạn đang dùng | Có kết nối được không | Hướng dẫn tương ứng |
+| - | - | - |
+| Qwen Code (lệnh terminal `qwen`) | Được, hỗ trợ endpoint tương thích OpenAI / Anthropic / Gemini | [Kết nối FishXCode trong Qwen Code](/vi/qwencode) |
+| Qwen Code Companion (tiện ích VS Code) | Được, dùng chung `~/.qwen/settings.json` của Qwen Code | [Kết nối FishXCode trong Qwen Code](/vi/qwencode) |
+| Qwen bản web / App | Không hỗ trợ endpoint tùy chỉnh | Không có |
+
+## Cấu hình tối thiểu cho Qwen Code
+
+```json
+{
+  "modelProviders": {
+    "openai": [
+      {
+        "id": "gpt-6.2-sol",
+        "name": "FishXCode GPT-6.2 Sol",
+        "baseUrl": "https://api.fishxcode.com/v1",
+        "envKey": "FISHXCODE_API_KEY"
+      }
+    ]
+  },
+  "env": {
+    "FISHXCODE_API_KEY": "sk-你的FishXCode-Token"
+  },
+  "security": {
+    "auth": {
+      "selectedType": "openai"
+    }
+  },
+  "model": {
+    "name": "gpt-6.2-sol"
+  }
+}
+```
+
+Sau khi ghi vào `~/.qwen/settings.json`, chạy `qwen`, dùng `/model` để xác nhận mô hình, rồi gửi một câu lệnh thử nghiệm. Các bước đầy đủ, yêu cầu về nhóm và xử lý sự cố xem tại [Hướng dẫn kết nối Qwen Code](/vi/qwencode).

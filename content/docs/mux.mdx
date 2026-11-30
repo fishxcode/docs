@@ -1,12 +1,70 @@
 ---
-title: 在 Mux 中接入 FishXCode
+title: 在 Mux 中配合 FishXCode 使用
 navTitle: Mux
-description: 了解如何在 Mux 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: Mux 是 tmux 会话管理器，本身不调用模型；正确做法是配置它托管的 Claude Code、Codex 等 CLI。
 ---
 
+<Callout type="warn" title="先说明定位">
+  **Mux 不是模型客户端**，而是一个 tmux 会话管理器。它负责预览、切换和管理正在运行的 AI CLI 会话，本身没有 Base URL、API Key 或模型配置入口。因此不能在 Mux 里直接填写 FishXCode 的接入参数。
+</Callout>
 
-<ClientGuide name="Mux" icon="/img/clients/mux.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+Mux 会检测并展示 `claude`、`codex`、`aider`、`gemini` 等 CLI 会话。要让这些会话使用 FishXCode，需要先配置对应 CLI，再用 Mux 管理它们。
 
-## 平台说明
+## 一、先配置底层 CLI
 
-Mux 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+按你实际使用的工具选择一篇教程：
+
+| 底层工具 | 配置教程 |
+| - | - |
+| Claude Code | [在 Claude Code 中使用 FishXCode](/start) |
+| Codex CLI | [在 Codex 中使用 FishXCode](/codex) |
+| Gemini CLI | [在 Gemini CLI 中接入 FishXCode](/gemini-cli) |
+
+这些教程会给出 FishXCode 的 Base URL、Key 分组和模型配置。配置完成后，先在普通终端里确认 CLI 能正常对话，再进入 Mux。
+
+## 二、安装 Mux
+
+```bash tab="macOS / Linux（推荐）"
+curl -sSL https://raw.githubusercontent.com/lunemis/mux/main/install.sh | bash
+```
+
+```bash tab="Homebrew"
+brew install lunemis/tap/mux
+```
+
+```bash tab="Go"
+go install github.com/lunemis/mux/cmd/mux@latest
+```
+
+安装后验证：
+
+```bash
+mux --version
+```
+
+## 三、在 Mux 中使用 FishXCode 会话
+
+1. 在 tmux 中启动已经配置好 FishXCode 的 CLI，例如：
+
+   ```bash
+   claude
+   # 或
+   codex
+   ```
+
+2. 另开一个终端运行 `mux`。
+3. Mux 会列出当前 tmux 会话、窗口和窗格，并给 Claude / Codex 等 AI CLI 加上识别标记。
+4. 用 `j` / `k` 选择会话，`Enter` 附加；按 `Tab` 可以先预览输出。
+
+收到 CLI 的正常回复，就说明 FishXCode 已经通过底层工具生效。
+
+## 四、常见问题
+
+| 现象 | 原因与处理 |
+| - | - |
+| Mux 里找不到 FishXCode 配置 | Mux 不读取模型配置；请确认底层 CLI 已按对应教程配置，并已在 tmux 中启动 |
+| CLI 在 Mux 外能用，Mux 内报 401 | tmux 会话启动时没有继承当前 shell 的环境变量。重开 tmux 或在该会话内重新 `export` 密钥 |
+| 会话列表里没有 AI 标记 | Mux 只识别它支持的 CLI 命令名；确认启动的是 `claude`、`codex` 等官方命令，而不是别名脚本 |
+| 想切换模型 | 在底层 CLI 中切换（如 Claude Code 的 `/model`、Codex 的模型配置），Mux 只负责会话管理 |
+
+官方参考：[Mux GitHub 仓库](https://github.com/lunemis/mux)。

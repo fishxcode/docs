@@ -1,12 +1,53 @@
 ---
-title: Использование FishXCode с Codex CLI
+title: Подключение FishXCode в Codex CLI
 navTitle: Codex CLI
-description: Узнайте, как настроить FishXCode в Codex CLI и вызывать доступные модели через API, совместимый с OpenAI.
+description: Codex CLI подключается к FishXCode по OpenAI-совместимому протоколу; полные шаги установки и настройки — в руководстве по Codex.
 ---
 
+<Callout type="info" title="Полное руководство на другой странице">
+  Установка Codex CLI, полная конфигурация `config.toml` и частые вопросы собраны в разделе **[Использование FishXCode в Codex](/ru/codex)**. На этой странице приведена только краткая справка по параметрам.
+</Callout>
 
-<ClientGuide name="Codex CLI" icon="/img/clients/codex.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Краткая справка по параметрам
 
-## Особенности платформы
+| Параметр | Значение |
+| - | - |
+| Протокол | OpenAI (Chat Completions / Responses) |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | ключ из консоли; нужна группа семейства Codex (например, `codex-plus`, `codex-team`) |
+| Пример модели | `gpt-6.2-sol` |
 
-Codex CLI подключается через протокол, совместимый с OpenAI. Если клиент поддерживает собственные поля Base URL / API Key, заполните их данными выше; если он работает только с эндпоинтами, совместимыми с OpenAI, убедитесь, что адрес содержит `/v1`.
+Основная конфигурация (`~/.codex/config.toml`):
+
+```toml
+model_provider = "fishxcode"
+model = "gpt-6.2-sol"
+
+[model_providers.fishxcode]
+name = "FishXCode"
+base_url = "https://api.fishxcode.com/v1"
+wire_api = "responses"
+requires_openai_auth = true
+```
+
+Затем запишите ключ в `~/.codex/auth.json`:
+
+```json
+{
+  "OPENAI_API_KEY": "sk-your-fishxcode-key"
+}
+```
+
+```bash
+codex
+```
+
+<Callout type="warn" title="Группа ключа должна быть семейства Codex">
+  `gpt-6.2-sol` работает только с ключом группы семейства Codex; ключи группы Claude или группы `china` вернут «модель недоступна».
+</Callout>
+
+## Дальнейшие шаги
+
+- Первая установка и полная конфигурация: [Использование FishXCode в Codex](/ru/codex)
+- Соответствие моделей и групп: [Поддерживаемые модели](/ru/models), [Правила тарификации и группы](/ru/billing-groups)
+- Использование моделей Claude: [Claude Code](/ru/start), [Cline](/ru/cline)

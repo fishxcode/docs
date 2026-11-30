@@ -1,12 +1,131 @@
 ---
 title: 在 Oh My Pi 中接入 FishXCode
 navTitle: Oh My Pi
-description: 了解如何在 Oh My Pi 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: 在 ~/.omp/agent/models.yml 中声明 FishXCode 供应商，用 Anthropic Messages 或 OpenAI 协议驱动 Oh My Pi。
 ---
 
+<Callout type="info" title="适用范围">
+  本页适用于 **Oh My Pi（`omp`）**（npm 包 `@oh-my-pi/pi-coding-agent`，核实版本 19.3.0，日期 2026-11-30）。它是 Stencil Labs 维护的 Pi 分支，支持 `anthropic-messages`、`openai-completions`、`openai-responses` 等自定义端点。
+</Callout>
 
-<ClientGuide name="Oh My Pi" icon="/img/clients/omp.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？请先完成 [账户注册与充值](/account)，并在控制台创建对应分组的 API Key。
 
-## 平台说明
+## 一、准备 FishXCode Key
 
-Oh My Pi 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+1. 打开 [API 密钥](https://fishxcode.com/keys) 页面创建 Key。
+2. 本页以 Anthropic Messages + `claude-fable-5-2` 为例，分组选择 `claude` 或 `claudemax`。
+3. 使用 GPT 模型时，改用 Codex 系分组的 Key，并把 `api` 改为 `openai-completions` 或 `openai-responses`。
+
+| 模型 | 所需分组 | `api` 取值 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 二、安装 Oh My Pi
+
+```bash tab="macOS / Linux"
+curl -fsSL https://omp.sh/install | sh
+```
+
+```powershell tab="Windows PowerShell"
+irm https://omp.sh/install.ps1 | iex
+```
+
+```bash tab="Homebrew"
+brew install can1357/tap/omp
+```
+
+也可以用 Bun 安装（Bun ≥ 1.4.4）：`bun install -g @oh-my-pi/pi-coding-agent`。安装后验证：
+
+```bash
+omp --version
+```
+
+## 三、配置 models.yml
+
+编辑 `~/.omp/agent/models.yml`（也支持 `.yaml`），加入：
+
+```yaml tab="Anthropic Messages（Claude 模型）"
+providers:
+  fishxcode:
+    baseUrl: https://api.fishxcode.com
+    api: anthropic-messages
+    apiKey: FISHXCODE_API_KEY
+    models:
+      - id: claude-fable-5-2
+        name: Claude Fable 5.2
+        contextWindow: 200000
+        maxTokens: 32000
+```
+
+```yaml tab="OpenAI Chat Completions（GPT 模型）"
+providers:
+  fishxcode-openai:
+    baseUrl: https://api.fishxcode.com/v1
+    api: openai-completions
+    apiKey: FISHXCODE_API_KEY
+    models:
+      - id: gpt-6.2-sol
+        name: GPT-6.2 Sol
+        contextWindow: 128000
+        maxTokens: 32000
+```
+
+设置密钥环境变量：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永久写入，需重开终端）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="推荐用环境变量名">
+  `models.yml` 中的 `apiKey` 默认按**环境变量名**解析，因此写 `FISHXCODE_API_KEY`，把 Key 实际值放在环境变量里。也可以直接写 `sk-...` 字面值，但不要把它提交到版本控制。
+</Callout>
+
+<Callout type="warn" title="baseUrl 与协议要对齐">
+  `anthropic-messages` 填根地址 `https://api.fishxcode.com`；`openai-completions` / `openai-responses` 填 `https://api.fishxcode.com/v1`。
+</Callout>
+
+<Callout type="idea" title="工具 schema 被拒时">
+  部分 Anthropic 兼容端点会拒绝请求中的 `strict` 工具字段。如果 Claude 模型能对话但调用工具报 400，在该供应商下加入 `disableStrictTools: true` 再重试。
+</Callout>
+
+## 四、启动并验证
+
+先确认供应商已加载：
+
+```bash
+omp models fishxcode
+```
+
+看不到时检查 YAML 缩进与文件路径。然后直接跑一次非交互请求：
+
+```bash
+omp -p --model fishxcode/claude-fable-5-2 "请只回复：Oh My Pi 已接入 FishXCode"
+```
+
+交互模式下启动 `omp`，用 `/model` 选择 `fishxcode/claude-fable-5-2`。
+
+## 五、切回官方配置
+
+1. 删除 `models.yml` 中的 `fishxcode` 供应商节点。
+2. 取消 `FISHXCODE_API_KEY` 环境变量。
+3. 重新启动 `omp`，用 `/model` 选择官方模型。
+
+## 六、常见问题
+
+| 现象 | 原因与处理 |
+| - | - |
+| 供应商不出现 | YAML 缩进错误，或文件不在 `~/.omp/agent/models.yml` |
+| 401 | `apiKey` 指向的环境变量不存在且没有可用字面值，或 Key 本身无效。推荐把 Key 放进环境变量，`apiKey` 写变量名 |
+| 404 | `baseUrl` 与 `api` 不匹配。Anthropic 用根地址，OpenAI 用 `/v1` |
+| 403 / 模型不可用 | Key 分组不包含该模型。Claude 需要 `claude` / `claudemax` |
+| 工具调用返回 400（Anthropic 协议） | 加入 `disableStrictTools: true` |
+| 上下文过早压缩 | 调大 `contextWindow`，或设置 `maxContextWindow` 并使用扩展上下文 |
+
+官方参考：[Oh My Pi：Model and Provider Configuration](https://github.com/can1357/oh-my-pi/blob/main/docs/models.md)、[Oh My Pi 官网](https://omp.sh)。

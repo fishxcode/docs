@@ -21,9 +21,9 @@ yarn global add @openai/codex
 bunx --global @openai/codex
 ```
 
-## Cấu hình biến môi trường
+## Cấu hình Codex
 
-1. Truy cập [https://fishxcode.com/keys](https://fishxcode.com/keys) để lấy API Key
+1. Truy cập [https://fishxcode.com/keys](https://fishxcode.com/keys) để lấy API Key. `gpt-6.2-sol` cần khóa thuộc **nhóm hệ Codex** (như `codex-plus` hoặc `codex-team`); khóa của nhóm khác sẽ báo mô hình không khả dụng.
 
 2. Tạo tệp `~/.codex/config.toml` và thêm cấu hình:
 
@@ -48,6 +48,10 @@ bunx --global @openai/codex
    image_generation = false
 
    ```
+   <Callout type="idea" title="Trường xác thực">
+     `requires_openai_auth = true` khiến provider tùy chỉnh này dùng quy trình API Key / thông tin đăng nhập của Codex, với khóa được lưu trong thông tin xác thực cục bộ của Codex. Vì vậy bước tiếp theo cấu hình `OPENAI_API_KEY` qua `auth.json`. Nếu dùng phương thức biến môi trường `env_key`, hãy xóa trường này; không trộn hai phương thức.
+   </Callout>
+
 
 3. Tạo tệp `~/.codex/auth.json`, đặt giá trị của `OPENAI_API_KEY` là API Key FishXCode của bạn:
 

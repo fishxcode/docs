@@ -15,7 +15,7 @@ irm https://app.factory.ai/cli/windows | iex
 
 ## Cấu hình mô hình
 
-Mở `~/.factory/settings.json` và thay toàn bộ nội dung bằng đoạn sau:
+Mở `~/.factory/settings.json` và thêm mô hình FishXCode vào `customModels` (nếu tệp đã có cấu hình khác, chỉ hợp nhất mảng này; không ghi đè toàn bộ tệp):
 
 ```json
 {
@@ -33,8 +33,12 @@ Mở `~/.factory/settings.json` và thay toàn bộ nội dung bằng đoạn sa
 ```
 
 <Callout type="warn" title="Quan trọng">
-  Hãy thay `YOUR_FISHXCODE_KEY` bằng API Key FishXCode của bạn.
-  Khóa phải thuộc nhóm Codex có quyền truy cập `gpt-6.2-sol`.
+  - Thay `YOUR_FISHXCODE_KEY` bằng API Key FishXCode của bạn; nhóm của khóa phải bao gồm `gpt-6.2-sol` (nhóm thuộc dòng Codex, ví dụ `codex-plus`).
+  - `maxOutputTokens` là **số token tối đa cho một lần xuất**, không phải cửa sổ ngữ cảnh; đừng đặt bằng kích thước ngữ cảnh. Bạn cũng có thể xóa trường này để dùng giá trị mặc định.
+</Callout>
+
+<Callout type="info" title="Phiên bản Droid cũ">
+  Các phiên bản cũ dùng `~/.factory/config.json` và tên trường kiểu snake_case: `custom_models`, `model_display_name`, `base_url`, `api_key`, `max_tokens`. Nếu cấu hình trên không có hiệu lực, hãy nâng cấp Droid CLI trước rồi làm theo trang này.
 </Callout>
 
 ## Khởi động trực tiếp

@@ -1,12 +1,114 @@
 ---
 title: 在 Amp 中接入 FishXCode
 navTitle: Amp
-description: 瞭解如何在 Amp 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: 透過 Amp 的 Custom URL 連線把模型路由到 FishXCode，支援 Anthropic Messages、Chat Completions 等協定。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **Amp CLI 與 Amp 編輯器擴充功能**（文件更新日期 2026-11-25，無獨立版本號）。Amp 的 **Custom URL** 連線支援 `chat-completions`、`responses`、`anthropic-messages`、`google-genai` 四種格式，FishXCode 至少可用前三種。
+</Callout>
 
-<ClientGuide name="Amp" icon="/img/clients/amp.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？請先完成 [帳戶註冊與儲值](/zh-TW/account)，並在控制台建立對應分組的 API Key。
 
-## 平台說明
+## 一、準備 FishXCode Key
 
-Amp 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立 Key。
+2. 本頁以 Anthropic Messages + `claude-fable-5-2` 為例，分組選擇 `claude` 或 `claudemax`。
+3. 使用 GPT 模型時，改用 Codex 系分組的 Key，並把連線格式改為 `chat-completions` 或 `responses`。
+
+| 模型 | 所需分組 | Custom URL 格式 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `chat-completions` 或 `responses` |
+| `gemini-3.6-flash` | `gemini` | `google-genai` |
+
+## 二、安裝 Amp
+
+```bash tab="macOS / Linux"
+curl -fsSL https://ampcode.com/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://ampcode.com/install.ps1 | iex
+```
+
+也可以從 [ampcode.com](https://ampcode.com) 下載編輯器擴充功能，或使用 `brew install ampcode/tap/ampcode`。
+
+## 三、新增 Custom URL 連線
+
+1. 開啟 Amp 的 **Settings → Model Routing**。
+2. 點擊 **Add Provider**，選擇 **Custom URL**。
+3. 按下表填寫：
+
+| 設定項 | 填寫值 |
+| - | - |
+| Base URL | `https://api.fishxcode.com` |
+| Format | `anthropic-messages` |
+| API Key | 你的 FishXCode Key |
+| Model Mapping | `anthropic/claude-fable-5-2 -> claude-fable-5-2` |
+
+4. 點擊 **Check Access**，Amp 會用目前憑據發起一次真實請求驗證。
+
+<Callout type="warn" title="Base URL 與格式的對應關係">
+  - `anthropic-messages`：Amp 會把請求送到 `<Base URL>/v1/messages`，因此 Base URL 填根網址 `https://api.fishxcode.com`。以 `/v1` 結尾也會被接受，不會重複拼接。
+  - `chat-completions`：Amp 會送到 `<Base URL>/chat/completions`，Base URL 應填 `https://api.fishxcode.com/v1`。
+  - `responses`：Amp 會送到 `<Base URL>/responses`，Base URL 同樣填 `https://api.fishxcode.com/v1`。
+  連線表單會即時顯示最終請求位址，儲存前請核對。
+</Callout>
+
+### 模型對應寫法
+
+Model Mapping 的每一行是「Amp 的模型識別碼 → 發給供應商的模型 ID」：
+
+```text
+anthropic/claude-fable-5-2 -> claude-fable-5-2
+```
+
+使用 GPT 模型時：
+
+```text
+openai/gpt-6.2-sol -> gpt-6.2-sol
+```
+
+<Callout type="idea" title="模型不出現在選擇器裡怎麼辦">
+  Amp 只有在知道模型的 token 上限時才會顯示它。Custom URL 連線會嘗試從 `/v1/models` 或 models.dev 讀取上限；讀不到時，開啟該連線的 **Model Metadata Overrides**，用相同的模型 ID 手動填寫 Input Tokens、Output Tokens，並把 Tools 設為 Yes。Overrides 只能在 Web 設定中配置，CLI 不能設定。
+</Callout>
+
+## 四、啟動並驗證
+
+1. 開啟 Amp，在模型選擇器中找到對應後的模型（可能位於 **Other Models** 下）。
+2. 如果希望它出現在 Top Models，進入 **Settings → Model Selector** 手動新增。
+3. 傳送測試提示：
+
+   ```text
+   請只回覆：Amp 已接入 FishXCode
+   ```
+
+也可以用 CLI 驗證某次請求由哪個連線服務：
+
+```bash
+amp config model-providers check-access --provider-model anthropic/claude-fable-5-2
+```
+
+<Callout type="warn" title="請求從 Amp 伺服器發出">
+  Amp 的模型請求由它的伺服器發起。FishXCode 是公網服務，可以直接存取；如果連線測試失敗，先檢查 Base URL 與格式是否匹配，再檢查 Key 是否有效。
+</Callout>
+
+## 五、切回官方設定
+
+1. 進入 **Settings → Model Routing**，停用或刪除 FishXCode 連線。
+2. 在模型選擇器中重新選擇 Amp 內建模型。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| Check Access 失敗 | Base URL 與 Format 不匹配，或 Key 無效。按第三節的對應關係檢查 |
+| 請求 404 | `anthropic-messages` 誤填了 `/v1` 以外的路徑，或 `chat-completions` 少填 `/v1` |
+| 模型不出現在選擇器 | 缺少 token 上限資訊。在 Web 設定的 Model Metadata Overrides 中補齊 Input/Output Tokens 並開啟 Tools |
+| 403 / 模型無法使用 | Key 分組與模型不匹配。Claude 需要 `claude` / `claudemax`，GPT 需要 Codex 系分組 |
+| 模型能回覆但不會呼叫工具 | 確認 Overrides 中 Tools 設為 Yes，且模型本身支援工具呼叫 |
+| 對應寫對了但請求送給舊模型 | 同一模型同時被多個連線匹配時，按連線優先順序選擇；調整順序或從高優先順序連線的對應中排除該模型 |
+
+官方參考：[Amp：Model Routing](https://ampcode.com/docs/customize/model-routing)。

@@ -1,12 +1,87 @@
 ---
-title: Como usar o FishXCode com ZCode
+title: Integrar o FishXCode ao ZCode
 navTitle: ZCode
-description: Saiba como configurar o FishXCode no ZCode e chamar os modelos disponíveis pela API compatível com OpenAI.
+description: Crie um provedor personalizado nas configurações de modelo do ZCode desktop e conecte o FishXCode pelo protocolo Anthropic Messages ou OpenAI.
 ---
 
+<Callout type="info" title="Escopo">
+  Esta página se aplica ao **ZCode desktop da Z.ai** (versão verificada 4.0.0, em 2026-11-30). O ZCode aceita criar provedores personalizados na interface gráfica, com formatos de API como Anthropic Messages, Chat Completions e Responses. O CLI oficial atualmente precisa ser compilado a partir do código-fonte e não há pacote npm oficial.
+</Callout>
 
-<ClientGuide name="ZCode" icon="/img/clients/zcode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Primeira vez? Conclua primeiro o [registro e a recarga da conta](/pt/account) e crie no console uma API Key do grupo correspondente.
 
-## Notas da plataforma
+## 1. Preparar a API Key do FishXCode
 
-O ZCode se conecta usando o protocolo compatível com OpenAI. Se o cliente oferecer campos personalizados de Base URL / API Key, preencha-os com as informações acima; se ele aceitar apenas endpoints compatíveis com OpenAI, verifique se a URL inclui `/v1`.
+1. Abra a página de [API Keys](https://fishxcode.com/keys) e crie uma Key.
+2. Esta página usa Anthropic Messages + `claude-fable-5-2` como exemplo, com o grupo `claude` ou `claudemax`.
+3. Para usar modelos GPT, troque para uma Key da família Codex e mude o formato de API para Chat Completions ou Responses.
+
+| Modelo | Grupo necessário | Formato de API |
+| - | - | - |
+| `claude-fable-5-2` | `claude` ou `claudemax` | Anthropic Messages |
+| `claude-opus-5-5` | `claudemax` | Anthropic Messages |
+| `gpt-6.2-sol` | Família Codex | Chat Completions / Responses |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | Chat Completions |
+
+## 2. Instalar o ZCode
+
+Baixe o instalador da plataforma correspondente em [zcode.z.ai](https://zcode.z.ai):
+
+- macOS: DMG
+- Windows: instalador x64 / ARM64
+- Linux: AppImage / deb / rpm
+
+Instale e inicie seguindo as instruções do sistema. Os pacotes `zcode-*` do npm não são o CLI oficial; não os use no lugar do cliente oficial.
+
+## 3. Criar um provedor personalizado
+
+1. Abra **Configurações → Configurações de modelo**.
+2. Clique em **Adicionar provedor → Criar provedor personalizado**.
+3. Preencha conforme a tabela:
+
+| Item de configuração | Valor |
+| - | - |
+| Nome do provedor | `FishXCode` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| Formato de API | `Anthropic Messages` |
+| API Key | Sua Key do FishXCode |
+| ID do modelo | `claude-fable-5-2` |
+
+4. Após salvar, clique em **Testar modelo** na linha do modelo dentro da lista. O ZCode dispara uma requisição real; se funcionar, a configuração está válida.
+
+<Callout type="warn" title="A Base URL deve seguir o resultado de “Testar modelo”">
+  O ZCode acrescenta o caminho do protocolo após a Base URL personalizada. Para Anthropic Messages e para Chat Completions / Responses, preencha `https://api.fishxcode.com/v1`: no primeiro caso a requisição final vai para `/v1/messages`, no segundo para `/v1/chat/completions` ou `/v1/responses`.
+</Callout>
+
+<Callout type="idea" title="Onde a configuração é salva">
+  O ZCode grava o provedor em `~/.zcode/v2/provider_config.json`, com campos como `providerRules[].config.api.type`, `baseUrl`, `access.apiKey` e `personalModelIds`. A estrutura do arquivo pode mudar entre versões; prefira alterar pela interface e não edite manualmente. Se precisar editar, faça backup do arquivo antes.
+</Callout>
+
+## 4. Iniciar e validar
+
+1. No seletor de modelos, escolha `claude-fable-5-2` em `FishXCode`.
+2. Crie uma nova sessão e envie um prompt de teste:
+
+   ```text
+   Responda apenas: ZCode integrado ao FishXCode
+   ```
+
+3. Em seguida, peça ao ZCode para ler um arquivo do projeto e confirme que as chamadas de ferramentas funcionam.
+
+## 5. Voltar à configuração oficial
+
+1. Acesse **Configurações → Configurações de modelo** e exclua o provedor personalizado `FishXCode`.
+2. Escolha novamente um modelo oficial da Z.ai.
+
+## 6. Perguntas frequentes
+
+| Sintoma | Causa e solução |
+| - | - |
+| O teste do modelo falha (401) | Key inválida ou copiada de forma incompleta |
+| O teste do modelo falha (404) | Base URL e formato de API não combinam. Anthropic Messages e formatos OpenAI devem usar `https://api.fishxcode.com/v1` |
+| 403 / modelo indisponível | A Key do grupo não inclui o modelo. `claude-fable-5-2` exige `claude` ou `claudemax` |
+| O modelo não aparece na lista | Após salvar o provedor, é preciso atualizar ou reabrir as configurações de modelo |
+| A alteração manual do arquivo de configuração não funciona | A estrutura do arquivo muda entre versões e é relida a cada segundo aproximadamente; restaure o backup e volte a configurar pela interface |
+| Confundir `ZCODE_BASE_URL` com o endereço do modelo | Essa variável é a raiz de download do script de instalação de linha de comando, não o endereço da API de modelos |
+
+Referências oficiais: [site do ZCode](https://zcode.z.ai), [repositório do ZCode no GitHub](https://github.com/zai-org/ZCode).

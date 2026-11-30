@@ -1,12 +1,130 @@
 ---
-title: MiniMax Code で FishXCode を使う
+title: MiniMax Code で FishXCode を使用する
 navTitle: MiniMax Code
-description: MiniMax Code で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: MiniMax Code の custom_provider 設定で、Anthropic Messages または OpenAI 互換プロトコルを使って FishXCode に接続する方法を説明します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **MiniMax Code CLI**（npm パッケージ `@minimax-ai/code`、コマンド `mcode`、確認済みバージョン 0.8.0、日付 2026-11-30）を対象としています。MiniMax Code は `custom_provider` をサポートし、`anthropic-messages`、`openai-completions`、`openai-responses` の 3 種類のプロトコルで FishXCode に接続できます。
+</Callout>
 
-<ClientGuide name="MiniMax Code" icon="/img/clients/micode.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、先に [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 1. FishXCode の Key を準備する
 
-MiniMax Code は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API Key](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは Anthropic Messages + `claude-fable-5-2` を例にし、グループは `claude` または `claudemax` を選択します。
+3. GPT モデルを使う場合は Codex 系グループの Key に切り替え、`api` を `openai-completions` または `openai-responses` に変更します。
+
+| モデル | 必要なグループ | `api` の値 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. MiniMax Code をインストールする
+
+Node.js 22.19、または 24 から 26 が必要です。
+
+```bash
+npm install -g @minimax-ai/code \
+  --allow-scripts=@minimax-ai/code,better-sqlite3 \
+  --registry=https://registry.npmjs.org/
+```
+
+インストール後に確認します。
+
+```bash
+mcode --version
+```
+
+## 3. custom_provider を設定する
+
+`~/.minimax/config.yaml`（インストール方法によってデータディレクトリが異なる場合があります。`mcode` の初回起動時の案内に従ってください）を編集し、以下を追加します。
+
+```yaml tab="Anthropic プロトコル"
+custom_provider:
+  fishxcode:
+    kind: custom
+    enabled: true
+    api: anthropic-messages
+    options:
+      baseURL: https://api.fishxcode.com
+      apiKey: sk-你的FishXCode-Token
+    models:
+      claude-fable-5-2:
+        limit:
+          context: 200000
+          output: 32000
+        tool_call: true
+```
+
+```yaml tab="OpenAI プロトコル"
+custom_provider:
+  fishxcode-openai:
+    kind: custom
+    enabled: true
+    api: openai-completions
+    options:
+      baseURL: https://api.fishxcode.com/v1
+      apiKey: sk-你的FishXCode-Token
+    models:
+      gpt-6.2-sol:
+        limit:
+          context: 128000
+          output: 32000
+        tool_call: true
+```
+
+<Callout type="warn" title="プロトコルが baseURL を決めます">
+  `anthropic-messages` ではルートアドレス `https://api.fishxcode.com` を指定すると、MiniMax Code が `/v1/messages` に正規化します。`openai-completions` / `openai-responses` では `https://api.fishxcode.com/v1` を指定します。両者を混在させないでください。
+</Callout>
+
+<Callout type="warn" title="環境変数参照について">
+  MiniMax Code のバージョンによって、`${ENV}` 形式の変数展開に関するドキュメントの記述が一致していません。設定が反映されない事態を避けるため、本ページでは Key を直接書き込みます。このファイルをバージョン管理に含めず、ファイルの権限を制限してください（例：`chmod 600 ~/.minimax/config.yaml`）。
+</Callout>
+
+<Callout type="idea" title="models は辞書です">
+  `models` の各項目はモデル ID をキーとする辞書であり、配列ではありません。モデル ID は FishXCode が返す ID と完全に一致している必要があります。
+</Callout>
+
+## 4. 起動して確認する
+
+1. まずプロバイダーが利用可能かテストします。
+
+   ```bash
+   mcode provider test fishxcode
+   ```
+
+   対話画面の `/provider` または `/model` からこのプロバイダーを選択してテストすることもできます。
+2. テストに合格したら、コマンドラインでモデルを指定して起動します。
+
+   ```bash
+   cd my-project
+   mcode --model custom_provider:fishxcode/claude-fable-5-2
+   ```
+
+3. テスト用のプロンプトを送信します。
+
+   ```text
+   「MiniMax Code は FishXCode に接続済み」とだけ返してください
+   ```
+
+## 5. 公式設定に戻す
+
+1. `config.yaml` から `custom_provider.fishxcode` ノードを削除します。
+2. `mcode` を再起動し、設定で公式モデルに切り替えます。
+
+## 6. よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| `mcode provider test` が失敗する | `baseURL` と `api` が一致していない、または Key が無効です |
+| 401 | Key のコピーが不完全です。`${ENV}` 参照を使用している場合は、Key を直接書いて再試行してください |
+| 404 | Anthropic プロトコルに誤って `/v1` を付けた、または OpenAI プロトコルで `/v1` を付け忘れています |
+| 403 / モデルが利用不可 | Key のグループにそのモデルが含まれていません。Claude と GPT はそれぞれ Key を作成する必要があります |
+| モデル一覧にカスタムモデルがない | `models` を配列で書いている、またはモデルのキー名が実際の ID と一致していません |
+| ツール呼び出しが異常 | `tool_call: true` を確認し、ツール呼び出しに対応したモデルに切り替えてください |
+
+公式リファレンス：[MiniMax Code ドキュメント](https://agent.minimax.io/docs)。

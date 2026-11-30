@@ -1,12 +1,32 @@
 ---
-title: Roo Code で FishXCode を使う
+title: Roo Code で FishXCode を使用する
 navTitle: Roo Code
-description: Roo Code で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Roo Code は OpenAI Compatible プロバイダーで FishXCode に接続します。詳細な手順は RooCode 接続ページを参照してください。
 ---
 
+<Callout type="info" title="完全なチュートリアルは別ページにあります">
+  Roo Code のインストールとプロバイダー設定は **[RooCode で FishXCode を使用する](/ja/roocode)** にまとめています。本ページはパラメーターの早見表のみを掲載し、2 ページの内容が分岐しないようにしています。
+</Callout>
 
-<ClientGuide name="Roo Code" icon="/img/clients/roo-code.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 接続パラメーター早見表
 
-## プラットフォームの注意点
+| 設定項目 | 入力値 |
+| - | - |
+| Provider | `OpenAI Compatible` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | コンソールで作成した Key |
+| モデル | `gpt-6.2-sol`（Codex 系グループ）または `claude-fable-5-2`（`claude` / `claudemax` グループ） |
 
-Roo Code は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+<Callout type="idea" title="同じ OpenAI 互換エンドポイントで Claude モデルも呼び出せます">
+  FishXCode の `/v1/chat/completions` は Claude モデルにも使用できます。モデル ID を `claude-fable-5-2` に変更し、対応する Claude グループの Key を使うだけで、プロバイダーの種類を切り替える必要はありません。
+</Callout>
+
+<Callout type="warn" title="モデルと Key のグループは一致している必要があります">
+  `gpt-6.2-sol` には Codex 系グループ、`claude-fable-5-2` には `claude` または `claudemax` グループが必要です。モデル ID は [対応モデル](/ja/models) で確認できます。
+</Callout>
+
+## 次のステップ
+
+- 図解付きのインストール手順：[RooCode で FishXCode を使用する](/ja/roocode)
+- 同類のクライアント：[Cline](/ja/cline)、[Kilo Code](/ja/kilo)
+- 料金とグループ：[料金ルールとグループ](/ja/billing-groups)

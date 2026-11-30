@@ -1,12 +1,145 @@
 ---
 title: 在 Reasonix 中接入 FishXCode
 navTitle: Reasonix
-description: 瞭解如何在 Reasonix 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: 透過 Reasonix 的自訂 OpenAI 相容供應商，把 reasonix CLI 指向 FishXCode。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **Reasonix CLI**（npm 套件 `reasonix`，核實版本 2.61.0）。Reasonix 支援自訂 OpenAI 相容與 Anthropic 相容供應商，FishXCode 可以直接作為其中一個供應商接入。Reasonix Studio 桌面端的設定入口在 **Settings → Model → Access → Add model service → Custom provider**。
+</Callout>
 
-<ClientGuide name="Reasonix" icon="/img/clients/generic.svg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+<Callout type="warn" title="專案已封存">
+  Reasonix 的 GitHub 儲存庫已封存（最後更新 2026-11-12，npm 2.61.0 同日停止更新）。現有版本仍可安裝使用，但不再接收功能與相容性更新；新專案建議優先選擇仍在維護的用戶端，如 [Cline](/zh-TW/cline)、[Kilo Code](/zh-TW/kilo) 或 [Pi](/zh-TW/pi)。
+</Callout>
 
-## 平台說明
+> 首次使用？請先完成 [帳戶註冊與充值](/zh-TW/account)，並在控制台建立對應分組的 API 金鑰。
 
-Reasonix 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+## 一、準備 FishXCode 金鑰
+
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立金鑰。
+2. 本教學使用 `gpt-6.2-sol`，分組選擇 **Codex 系**（如 `codex-plus`、`codex-team`）。
+
+| 模型 | 所需分組 | 接入協定 |
+| - | - | - |
+| `gpt-6.2-sol` | Codex 系分組，如 `codex-plus`、`codex-team` | OpenAI 相容 |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | Anthropic 相容或 OpenAI 相容 |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | OpenAI 相容 |
+| `grok-4.7` | `grok` | OpenAI 相容 |
+
+<Callout type="warn" title="一個金鑰只屬於一個分組">
+  `gpt-6.2-sol` 不能使用 Claude 分組的金鑰。需要切換模型類別時，請同時建立對應分組的金鑰，並在 Reasonix 中新增一個供應商項目。
+</Callout>
+
+## 二、安裝 Reasonix CLI
+
+```bash
+npm install -g reasonix
+```
+
+安裝後驗證：
+
+```bash
+reasonix --version
+```
+
+## 三、設定 FishXCode 供應商
+
+Reasonix 的供應商設定只儲存金鑰的環境變數名稱，金鑰本身放在 Reasonix home 的 `.env` 中。
+
+先寫入金鑰：
+
+```bash tab="macOS / Linux"
+mkdir -p ~/.reasonix
+printf 'FISHXCODE_API_KEY=%s\n' 'sk-你的FishXCode-Token' >> ~/.reasonix/.env
+```
+
+```powershell tab="Windows PowerShell"
+New-Item -ItemType Directory -Force "$env:APPDATA\reasonix" | Out-Null
+Add-Content "$env:APPDATA\reasonix\.env" 'FISHXCODE_API_KEY=sk-你的FishXCode-Token'
+```
+
+然後執行互動式設定：
+
+```bash
+reasonix setup
+```
+
+選擇 **Add provider**，依下表填寫：
+
+| 設定項目 | 填寫值 |
+| - | - |
+| Provider name | `fishxcode` |
+| Connection protocol | `OpenAI-compatible` |
+| API address | `https://api.fishxcode.com/v1` |
+| API key environment variable | `FISHXCODE_API_KEY` |
+| Models | `gpt-6.2-sol` |
+| Context window | `128000`（可依實際模型調整） |
+
+<Callout type="idea" title="API 位址怎麼填">
+  Reasonix 會在 API address 後面追加 `/chat/completions`，所以這裡填 `https://api.fishxcode.com/v1`，不要填完整的 `/v1/chat/completions`。只有當你拿到的是完整請求 URL 時，才開啟 **Full URL**。
+</Callout>
+
+也可以直接編輯全域設定檔 `~/.reasonix/config.toml`（Windows 為 `%APPDATA%\reasonix\config.toml`）：
+
+```toml
+default_model = "gpt-6.2-sol"
+
+[[providers]]
+name        = "fishxcode"
+kind        = "openai"
+base_url    = "https://api.fishxcode.com/v1"
+models      = ["gpt-6.2-sol"]
+api_key_env = "FISHXCODE_API_KEY"
+```
+
+<Callout type="warn" title="金鑰放在 Reasonix home 的 .env">
+  `api_key_env` 只寫變數名稱。變數值需要放在 `~/.reasonix/.env`（Windows 為 `%APPDATA%\reasonix\.env`）；專案裡的 `.env` 不會作為供應商金鑰來源。不要把真實金鑰寫進 `config.toml`。
+</Callout>
+
+## 四、啟動並驗證
+
+```bash
+cd my-project
+reasonix
+```
+
+首次啟動會載入 `default_model`。如果模型沒有自動切換，在工作階段中執行：
+
+```text
+/model
+```
+
+選擇 `fishxcode/gpt-6.2-sol`，然後傳送測試提示：
+
+```text
+請只回覆：Reasonix 已接入 FishXCode
+```
+
+也可以使用一次性模式驗證：
+
+```bash
+reasonix run "請只回覆：接入成功"
+```
+
+<Callout type="idea" title="Claude 模型">
+  如果要使用 Claude 模型，在 `reasonix setup` 中新增一個供應商，連線協定選擇 `Anthropic-compatible`，API address 填 `https://api.fishxcode.com`，模型填 `claude-fable-5-2`，並使用 `claude` 或 `claudemax` 分組的金鑰。Anthropic 相容模式不要再追加 `/v1`。
+</Callout>
+
+## 五、切回官方設定
+
+1. 備份 `~/.reasonix/config.toml`。
+2. 刪除 `[[providers]]` 中 `name = "fishxcode"` 的項目，或把 `default_model` 改回官方模型。
+3. 從 `~/.reasonix/.env` 中刪除 `FISHXCODE_API_KEY`。
+4. 重新執行 `reasonix setup`，選擇官方供應商。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| 傳回 401 | `FISHXCODE_API_KEY` 沒有寫入 `~/.reasonix/.env`，或金鑰已失效。確認檔案名稱和環境變數名稱完全一致 |
+| 傳回 403 / 模型無法使用 | 金鑰分組不包含目前模型。`gpt-6.2-sol` 需要 Codex 系分組 |
+| 請求打到 `/v1/v1/chat/completions` | API address 多寫了 `/v1`，或同時開啟了 Full URL。只保留一種寫法 |
+| 模型列表為空 | 手動填寫 `models`，或檢查 `https://api.fishxcode.com/v1/models` 是否能帶金鑰存取 |
+| 設定修改後不生效 | 重新啟動 `reasonix`；`config.toml` 與專案裡的 `reasonix.toml` 同時存在時，專案設定優先 |
+
+官方參考：[Reasonix 自訂供應商](https://github.com/esengine/DeepSeek-Reasonix/blob/studio/docs/GUIDE.md#custom-openai-compatible-providers)、[設定檔路徑](https://github.com/esengine/DeepSeek-Reasonix/blob/studio/docs/CONFIG_PATHS.md)、[CLI 參考](https://github.com/esengine/DeepSeek-Reasonix/blob/studio/docs/CLI.md)。

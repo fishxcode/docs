@@ -1,28 +1,61 @@
 ---
-title: Использование FishXCode с Gemini CLI
+title: Подключение FishXCode в Gemini CLI
 navTitle: Gemini CLI
-description: Подключите Gemini CLI к FishXCode через GEMINI_API_KEY и GOOGLE_GEMINI_BASE_URL с помощью нативного протокола Gemini.
+description: Направьте Gemini CLI на нативный интерфейс Gemini от FishXCode через переменные окружения GEMINI_API_KEY и GOOGLE_GEMINI_BASE_URL.
 ---
 
-## Настройка Gemini CLI
+> Впервые здесь? Сначала завершите [регистрацию аккаунта и пополнение](/ru/account) и создайте в консоли API Key **группы `gemini`** (такие модели Gemini, как `gemini-3.6-flash`, доступны только в этой группе).
 
-Gemini CLI использует нативный протокол Gemini. Задайте `GEMINI_API_KEY`, `GOOGLE_GEMINI_BASE_URL=https://api.fishxcode.com` и `GEMINI_MODEL=gemini-3.6-flash`. Используйте ключ группы `gemini` и не добавляйте `/v1`.
+## 1. Установка Gemini CLI
 
-```bash
-export GEMINI_API_KEY="sk-xxx"
+```bash tab="npm"
+npm install -g @google/gemini-cli
+```
+
+```bash tab="Проверка установки"
+gemini --version
+```
+
+## 2. Настройка переменных окружения
+
+Gemini CLI использует **нативный протокол Gemini**, а не OpenAI-совместимый, поэтому здесь указывается не `https://api.fishxcode.com/v1`, а корневой адрес интерфейса:
+
+```bash tab="macOS / Linux"
+export GEMINI_API_KEY="sk-your-fishxcode-key"
 export GOOGLE_GEMINI_BASE_URL="https://api.fishxcode.com"
 export GEMINI_MODEL="gemini-3.6-flash"
 ```
 
+```powershell tab="Windows PowerShell (постоянная запись, нужен перезапуск терминала)"
+setx GEMINI_API_KEY "sk-your-fishxcode-key"
+setx GOOGLE_GEMINI_BASE_URL "https://api.fishxcode.com"
+setx GEMINI_MODEL "gemini-3.6-flash"
+```
+
+<Callout type="warn" title="Три важных момента">
+  - В `GOOGLE_GEMINI_BASE_URL` указывайте корневой адрес `https://api.fishxcode.com`, **не добавляйте `/v1`**; Gemini CLI сам дописывает нативные пути Gemini.
+  - `GOOGLE_GEMINI_BASE_URL` действует только при аутентификации через `GEMINI_API_KEY`, поэтому все три переменные нужно задавать вместе.
+  - `export` в macOS / Linux действует только в текущем терминале; для постоянного использования добавьте строки в `~/.zshrc` или `~/.bashrc`.
+</Callout>
+
+## 3. Запуск и проверка
+
+```bash
+cd my-project
+gemini
+```
+
+Если при запуске открывается процесс входа в аккаунт Google, значит `GEMINI_API_KEY` не прочитан — проверьте, что переменная действует в текущем терминале (`echo $GEMINI_API_KEY`). После успешной настройки отправьте тестовый запрос: нормальный ответ означает, что подключение завершено.
+
 ## Необязательно: импорт в один клик через CC Switch
 
-Если вы используете несколько каналов Gemini, для быстрого переключения подойдёт [CC Switch](https://github.com/farion1231/cc-switch); если FishXCode — ваш единственный канал, обычно достаточно настройки через переменные окружения выше.
+Если вы поддерживаете несколько каналов Gemini одновременно, для быстрого переключения можно использовать [CC Switch](https://github.com/farion1231/cc-switch); если вы используете только FishXCode, конфигурации переменных окружения выше обычно достаточно.
 
-На странице **API-ключи** консоли FishXCode найдите строку нужного ключа и нажмите **Открыть меню → CC Switch**:
+Откройте страницу **API-ключи** консоли FishXCode, найдите строку нужного ключа и нажмите справа **Открыть меню → CC Switch**:
 
 ![Выбрать «Заполнить в CC Switch» в консоли FishXCode](/img/start/gemini-cli/cc-switch-import-channel.png)
 
-В консоли откроется форма «Заполнить в CC Switch». Выберите `Gemini` в поле **Приложение**, оставьте **Имя** `FishXCode` (легко узнать в списке каналов), выберите `gemini-3.6-flash` как **Основную модель** и нажмите **Открыть CC Switch**:
+В консоли откроется форма «Заполнить в CC Switch»: в поле **Приложение** выберите `Gemini`, в **Имя** рекомендуется указать `FishXCode` (чтобы легко найти в списке каналов), в **Основная модель** выберите `gemini-3.6-flash`, затем нажмите **Открыть CC Switch**:
 
 | Поле | Рекомендуемое значение FishXCode |
 | - | - |
@@ -34,10 +67,10 @@ CC Switch покажет диалог «Подтвердите импорт по
 
 ![Подтвердить импорт FishXCode в CC Switch](/img/start/gemini-cli/cc-switch-select-model.png)
 
-После импорта FishXCode появится в списке поставщиков:
+После успешного импорта FishXCode появится в списке поставщиков:
 
 ![FishXCode импортирован и виден в списке поставщиков](/img/start/gemini-cli/cc-switch-import-success.png)
 
 <Callout type="warn" title="Внимание">
-  Если включено «Сразу переключиться на этого поставщика после импорта», CC Switch перезаписывает локальную конфигурацию Gemini CLI (`~/.gemini/.env`). При возврате на официальный канал снова выберите его в CC Switch, чтобы не отправлять запросы на неожиданный адрес.
+  Если включено «Сразу переключиться на этого поставщика после импорта», CC Switch перезаписывает локальную конфигурацию Gemini CLI (`~/.gemini/.env`). При возврате на официальный канал не забудьте снова выбрать его в CC Switch, чтобы запросы не уходили на неожиданный адрес.
 </Callout>

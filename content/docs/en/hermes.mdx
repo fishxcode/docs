@@ -1,12 +1,13 @@
 ---
-title: Using FishXCode with Hermes
+title: Using FishXCode in Hermes
 navTitle: Hermes
+description: Connect Hermes Agent to FishXCode through a custom OpenAI-compatible endpoint, covering installation, interactive setup, model switching, and troubleshooting.
 ---
 
-<Callout type="info" title="Project Introduction">
-  Hermes Agent is a general-purpose AI agent from Nous Research. It supports CLI chat, tool calling, memory, skills, gateways, and scheduled tasks. It can connect to officially supported cloud services or any OpenAI-compatible endpoint.
+<Callout type="info" title="Project overview">
+  Hermes Agent is a general-purpose AI agent from Nous Research. It supports CLI chat, tool calling, memory, skills, gateways, and scheduled tasks. It can connect to officially supported cloud services or to any OpenAI-compatible endpoint.
 
-  - Official Website: [https://hermes-agent.nousresearch.com](https://hermes-agent.nousresearch.com)
+  - Official website: [https://hermes-agent.nousresearch.com](https://hermes-agent.nousresearch.com)
   - Documentation: [https://hermes-agent.nousresearch.com/docs](https://hermes-agent.nousresearch.com/docs)
   - GitHub: [https://github.com/NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent)
   - Web3Hermes: [https://web3hermes.com](https://web3hermes.com)
@@ -14,21 +15,21 @@ navTitle: Hermes
 
 ## Prerequisites
 
-- FishXCode API Key ([Get from Console](https://fishxcode.com/keys))
+- A FishXCode API key ([get one from the console](https://fishxcode.com/keys))
 - `git` available on your machine
 - `python3` available on your machine
 
 ## Install Hermes
 
-<Callout type="info" title="Environment Requirements">
+<Callout type="info" title="Environment requirements">
   - macOS / Linux / WSL2
-  - Windows can be installed through PowerShell, but WSL2 is still the recommended path
-  - The installer handles Python, Node.js, ripgrep, and ffmpeg automatically
+  - Windows can be installed directly through PowerShell, but WSL2 is still recommended
+  - The installer handles dependencies such as Python, Node.js, ripgrep, and ffmpeg automatically; no manual pre-installation is needed
 </Callout>
 
-### Recommended: Install Web3Hermes
+### Recommended: install Web3Hermes
 
-If you want a desktop-browser UI optimized for users in mainland China, install [Web3Hermes](https://web3hermes.com) first. It is a lightweight web UI based on Hermes Agent. Official README: [Web3CZ/Web3Hermes](https://raw.githubusercontent.com/Web3CZ/Web3Hermes/refs/heads/main/README.md).
+If you would like a desktop browser interface that works better for users in mainland China, we recommend installing [Web3Hermes](https://web3hermes.com) first. It is a lightweight web UI built on Hermes Agent. See the official README: [Web3CZ/Web3Hermes](https://raw.githubusercontent.com/Web3CZ/Web3Hermes/refs/heads/main/README.md).
 
 ```bash
 git clone https://github.com/Web3CZ/Web3Hermes.git
@@ -36,7 +37,7 @@ cd Web3Hermes
 python3 bootstrap.py
 ```
 
-You can also use the startup script from the project directory:
+You can also use the startup script inside the project directory:
 
 ```bash
 ./start.sh
@@ -44,9 +45,13 @@ You can also use the startup script from the project directory:
 
 The service starts at `http://127.0.0.1:8787` by default.
 
-### Install Hermes Agent CLI
+### Install the Hermes Agent CLI
 
-```bash tab="Official Installer"
+```bash tab="Mainland China mirror (recommended)"
+curl -fsSL https://res1.hermesagent.org.cn/install.sh | bash
+```
+
+```bash tab="Official installer"
 curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash
 ```
 
@@ -54,37 +59,41 @@ curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scri
 irm https://res1.hermesagent.org.cn/install.ps1 | iex
 ```
 
-After installation, reload your shell config:
+After installation, reload your shell configuration:
 
 ```bash
 source ~/.zshrc
 ```
 
-If you use `bash`, run:
+If you use `bash`, change it to:
 
 ```bash
 source ~/.bashrc
 ```
 
-If you use Windows PowerShell, just close and reopen the terminal.
+If you use Windows PowerShell, simply close and reopen the terminal.
+
+<Callout type="idea" title="Tip">
+  If you are installing from a network in mainland China, prefer the mirror entry provided by `https://hermesagent.org.cn`; it usually has a higher success rate.
+</Callout>
 
 ## Configure FishXCode
 
-Hermes officially recommends using `hermes model` for interactive setup. For FishXCode, choose **Custom endpoint** because FishXCode provides an OpenAI-compatible API.
+Hermes officially recommends using `hermes model` for interactive configuration. For FishXCode, choose **Custom endpoint**, because FishXCode provides an OpenAI-compatible API.
 
-If you want to complete the full post-install setup in one pass, you can also run:
+If you want to complete initialization in one pass after installation, you can also run:
 
 ```bash
 hermes setup
 ```
 
-If you only want to review or reconfigure tool permissions, run:
+If you only want to add tool permissions, run:
 
 ```bash
 hermes tools
 ```
 
-### Option 1: Interactive setup with `hermes model` (Recommended)
+### Option 1: interactive configuration with `hermes model` (recommended)
 
 Run:
 
@@ -92,23 +101,23 @@ Run:
 hermes model
 ```
 
-Fill in the prompts like this:
+Fill in the following when prompted:
 
 - Provider: `Custom endpoint (self-hosted / VLLM / etc.)`
 - API base URL: `https://api.fishxcode.com/v1`
 - API key: your FishXCode token
 - Model name: `gpt-6.2-sol`
-- Context length: use at least `65536`
+- Context length: at least `65536` is recommended
 
-After setup, Hermes writes the model, provider, and endpoint into `~/.hermes/config.yaml`.
+After configuration, Hermes writes the model, provider, and address into `~/.hermes/config.yaml`.
 
 <Callout type="warn" title="Important">
-  Hermes expects a model with at least `64K` context for real multi-step agent workflows. For custom endpoints, choose a model and context window that meet or exceed that requirement.
+  Hermes has a minimum requirement for a workable model context. With custom endpoints, prefer a model whose context window is at least `64K`; otherwise multi-step tool calls and long-context tasks may be rejected outright or behave abnormally.
 </Callout>
 
-### Option 2: Edit the config file manually
+### Option 2: edit the configuration file manually
 
-Hermes uses `~/.hermes/config.yaml` as its main config file. If the directory does not exist yet, create it first:
+Hermes's main configuration file is `~/.hermes/config.yaml`. If the directory does not exist, create it first:
 
 ```bash
 mkdir -p ~/.hermes
@@ -116,10 +125,10 @@ touch ~/.hermes/config.yaml
 touch ~/.hermes/.env
 ```
 
-Then put your token into `~/.hermes/.env`:
+Then write your token into `~/.hermes/.env`:
 
 ```bash
-OPENAI_API_KEY=sk-your-fishxcode-token
+OPENAI_API_KEY=sk-your-fishxcode-key
 ```
 
 Then write the following into `~/.hermes/config.yaml`:
@@ -132,12 +141,12 @@ model:
 ```
 
 <Callout type="idea" title="Tip">
-  For custom endpoints, Hermes reads `provider`, `default`, and `base_url` from `config.yaml`. The API key can be written directly in `config.yaml`, or placed in `~/.hermes/.env` as `OPENAI_API_KEY` like above. Using `.env` is recommended to avoid storing the key in plain text.
+  For custom endpoints, Hermes reads `provider`, `default`, and `base_url` from `config.yaml` first. The API key can be written directly in `config.yaml`, or placed in `~/.hermes/.env` as `OPENAI_API_KEY` like above. To avoid storing the key in plaintext, using `.env` is recommended.
 </Callout>
 
-## Switch Models
+## Switching models
 
-To use another model supported by FishXCode, just change `model.default` or run `hermes model` again.
+If you want to use another model supported by FishXCode, simply change `model.default` or run `hermes model` again.
 
 For example:
 
@@ -149,28 +158,28 @@ model:
 ```
 
 <Callout type="warn" title="Note">
-  This assumes the model is available through FishXCode's OpenAI-compatible endpoint and meets Hermes' minimum context requirement. If you are not sure about the exact model ID, check the [Supported Models](/en/models) page first, then fill in the `default` field.
+  This assumes the model is accessible through FishXCode's OpenAI-compatible endpoint and that its context window meets Hermes's minimum requirement. If you are unsure of the exact model ID, check the [supported models](/en/models) page first, then fill it into the `default` field.
 </Callout>
 
-## Start Using Hermes
+## Start and use
 
-Start an interactive session:
+Start a conversation directly:
 
 ```bash
 hermes
 ```
 
-Or send a quick test message:
+You can also send a test message directly:
 
 ```bash
 hermes chat -q "Reply in one sentence: FishXCode is connected"
 ```
 
-If the configuration is already working, you can also switch to another configured model inside the session with `/model`.
+If configuration succeeded, you can also use `/model` inside a session to switch to a model you have already connected.
 
-## Verify Configuration
+## Verify the configuration
 
-Run these checks first:
+Run these three checks first:
 
 ```bash
 hermes doctor
@@ -184,28 +193,28 @@ hermes config check
 hermes chat -q "Please reply with ok only" -Q
 ```
 
-If the last command returns a normal response, the FishXCode integration is working.
+If the last command returns content normally, the FishXCode integration is working.
 
 ## FAQ
 
 ### Why choose `Custom endpoint`?
 
-Because Hermes treats any OpenAI-compatible API as `provider: custom`. FishXCode fits that pattern, so you do not need a Hermes-specific adapter.
+Because Hermes officially classifies any OpenAI-compatible API as `provider: custom`. FishXCode's integration matches this pattern, so no Hermes-specific adapter is needed.
 
 ### Why don't `OPENAI_BASE_URL` or `LLM_MODEL` work?
 
-Hermes has removed support for those legacy environment variables. Model, provider, and endpoint settings now come from `~/.hermes/config.yaml`.
+Hermes has officially removed the logic that read these two legacy environment variables. Model, provider, and endpoint address now come from `~/.hermes/config.yaml`; do not rely on the old variables.
 
-### What if the API key is configured but authentication still fails?
+### The key is configured but authentication still fails. What should I do?
 
-Check in this order:
+Troubleshoot in this order:
 
-1. Make sure `base_url` is `https://api.fishxcode.com/v1`
-2. Make sure the token comes from the [FishXCode Console](https://fishxcode.com/keys)
-3. Make sure `model.default` is a valid model ID such as `gpt-6.2-sol`
-4. Make sure the model context is at least `65536`
-5. Run `hermes config check` and `hermes doctor` for the exact error
+1. Confirm `base_url` is `https://api.fishxcode.com/v1`
+2. Confirm the token comes from the [FishXCode console](https://fishxcode.com/keys)
+3. Confirm `model.default` is set to a valid model ID, such as `gpt-6.2-sol`
+4. Confirm the model context is at least `65536`
+5. Run `hermes config check` and `hermes doctor` to see the specific error
 
-### Can I install Hermes directly on Windows?
+### Can I install it directly on Windows?
 
-Yes, PowerShell installation is possible, but WSL2 is still the safer default for compatibility and a smoother Unix-style workflow.
+Yes, you can install through PowerShell, but for stability and compatibility, WSL2 is still recommended. For browser automation, dependency management, and Unix-like workflows, WSL2 is usually more reliable.

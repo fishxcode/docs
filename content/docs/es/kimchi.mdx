@@ -1,12 +1,175 @@
 ---
 title: Usar FishXCode con Kimchi
 navTitle: Kimchi
-description: Aprende a configurar FishXCode en Kimchi y a llamar a los modelos disponibles mediante la API compatible con OpenAI.
+description: Kimchi no tiene una entrada oficial para endpoints personalizados; la versión 0.1.99 puede conectarse al endpoint compatible con OpenAI de FishXCode mediante un models.json local, una capacidad no documentada. Las conclusiones de esta guía solo se aplican a la 0.1.99.
 ---
 
+<Callout type="warn" title="Conclusión">
+  Kimchi (paquete npm `@getkimchi/kimchi`, versión verificada en esta guía: 0.1.99) no ofrece en su documentación oficial una entrada de proveedor con Base URL personalizada compatible con OpenAI / Anthropic, así que **FishXCode no se puede conectar dentro del soporte oficial**. Sin embargo, la 0.1.99 lee proveedores personalizados del `models.json` local: si escribes FishXCode como proveedor, puedes llamarlo directamente. Esta capacidad no aparece en la documentación oficial, **no está dentro del soporte oficial y las conclusiones de esta guía solo se aplican a la 0.1.99**.
+</Callout>
 
-<ClientGuide name="Kimchi" icon="/img/clients/kimchi.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 1. Alcance del soporte oficial
 
-## Notas de la plataforma
+La autenticación y la selección de modelos de Kimchi se rigen por la documentación oficial:
 
-Kimchi se conecta mediante el protocolo compatible con OpenAI. Si el cliente ofrece campos personalizados de Base URL / API Key, complétalos con los datos anteriores; si solo admite endpoints compatibles con OpenAI, comprueba que la URL incluya `/v1`.
+- La variable de entorno `KIMCHI_API_KEY`, o `api_key` en `~/.config/kimchi/config.json`
+- El CAST AI SSO de `kimchi login`
+- Los proveedores a nivel de cuenta registrados en Consola → **Models → External Providers**: OpenAI, Anthropic, Azure, Bedrock, Databricks, GitHub Copilot, etc.
+
+Los proveedores OpenAI y Anthropic de External Providers solo aceptan API Keys de cuentas oficiales y no tienen un campo de «Base URL arbitraria»; las URL de Azure / Databricks también corresponden solo a sus respectivas plataformas. Por lo tanto, un intermediario como FishXCode no se puede conectar a través de la Consola oficial.
+
+| Ruta | ¿Puede conectarse a FishXCode? |
+| - | - |
+| Consola → External Providers | No: no hay entrada para una Base URL personalizada |
+| `models.json` local con un proveedor personalizado | Sí, pero es una capacidad no documentada (ruta de esta guía) |
+
+## 2. Requisitos previos
+
+| Elemento | Requisito |
+| - | - |
+| Kimchi | 0.1.99 (compruébalo con `kimchi --version`) |
+| Node.js | 18 o superior (instalación mediante npm) |
+| Clave de FishXCode | Elige un grupo de la familia codex: uno de `codex-team`, `codex-officially`, `codex-ultrafast`, `codex-plus`, `codex-pro` |
+| Modelo | `gpt-6.2-sol` (solo disponible en los grupos codex anteriores) |
+
+Una clave pertenece a un solo grupo. Si llamas a `gpt-6.2-sol` con la clave de un grupo Claude o de otro grupo, obtendrás 403 / modelo no disponible.
+
+## 3. Instalar Kimchi 0.1.99
+
+Se recomienda usar npm con la versión fijada:
+
+```bash
+npm install -g @getkimchi/kimchi@0.1.99
+kimchi --version
+```
+
+Confirma que la salida incluye `0.1.99`. El script de instalación oficial instala la última versión, que no está cubierta por la verificación de esta guía; usa la versión fijada de npm indicada arriba.
+
+## 4. Escribir el proveedor personalizado
+
+Kimchi 0.1.99 lee el `models.json` del directorio del usuario:
+
+```bash tab="macOS / Linux"
+~/.config/kimchi/harness/models.json
+```
+
+```powershell tab="Windows PowerShell"
+%USERPROFILE%\.config\kimchi\harness\models.json
+```
+
+Si el directorio no existe, créalo primero:
+
+```bash tab="macOS / Linux"
+mkdir -p ~/.config/kimchi/harness
+```
+
+```powershell tab="Windows PowerShell"
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.config\kimchi\harness"
+```
+
+Escribe el contenido siguiente (sustituye `sk-your-fishxcode-key` por tu clave):
+
+```json
+{
+  "providers": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "sk-your-fishxcode-key",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "reasoning": false,
+          "input": ["text"],
+          "contextWindow": 128000,
+          "maxTokens": 16384
+        }
+      ]
+    }
+  }
+}
+```
+
+Descripción de los campos:
+
+- `baseUrl` debe incluir `/v1`; Kimchi solicitará `<baseUrl>/chat/completions`.
+- `api` es fijo: `openai-completions`, que usa el protocolo OpenAI Chat Completions.
+- `apiKey` se rellena directamente con la clave de FishXCode, sin el prefijo `Bearer `.
+- En `models`, solo `id` es obligatorio; los campos omitidos usan los valores predeterminados: `reasoning` es `false`, `input` es `["text"]`, `contextWindow` es `128000`, `maxTokens` es `16384` y el coste es 0.
+- No elimines ni modifiques el proveedor `kimchi-dev`; Kimchi lo gestiona y lo reconstruye automáticamente al actualizar los modelos, mientras que los demás proveedores se conservan.
+
+<Callout type="warn" title="Por qué es una ruta no oficial">
+  - Esta estructura no aparece en la documentación oficial; es un detalle de implementación del código fuente. Tras actualizar, vuelve a comprobarla con el código de la nueva versión y no reutilices las conclusiones de esta guía.
+  - La clave de FishXCode se guarda en texto plano en `models.json`. No confirmes este archivo en un repositorio ni lo pegues en capturas, registros o historiales de chat.
+  - El código de la 0.1.99 omite la comprobación de inicio de sesión de Kimchi cuando hay un modelo no Kimchi disponible, pero esto no es una garantía de compatibilidad oficial.
+  - El soporte oficial no puede ayudarte si surge un problema; en producción, usa un cliente que admita explícitamente endpoints personalizados.
+</Callout>
+
+## 5. Iniciar y verificar
+
+`--provider` no se puede usar solo; debe pasarse junto con `--model`.
+
+Si tras la primera instalación inicias de forma interactiva, Kimchi entrará en el asistente de configuración inicial y pedirá una clave API de Kimchi o iniciar sesión. El proveedor personalizado no depende de una cuenta de Kimchi, así que puedes ejecutar Kimchi una vez en modo no interactivo: esto omite el asistente, escribe el estado de inicialización de skills y comprobaciones de migración, y a partir de entonces el inicio interactivo ya no entra en el setup; además, verifica el endpoint:
+
+```bash
+kimchi --print "Responde solo OK" --provider fishxcode --model gpt-6.2-sol
+```
+
+Si la salida incluye `OK`, la llamada se ha realizado correctamente. Después, inicia de forma interactiva:
+
+```bash
+kimchi --provider fishxcode --model gpt-6.2-sol
+```
+
+Envía en el cuadro de entrada:
+
+```text
+Responde solo: Kimchi ya está conectado a FishXCode
+```
+
+También puedes verificar directamente el endpoint de FishXCode:
+
+```bash
+export FISHXCODE_API_KEY="sk-your-fishxcode-key"
+curl -sS https://api.fishxcode.com/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $FISHXCODE_API_KEY" \
+  -d '{
+    "model": "gpt-6.2-sol",
+    "messages": [
+      { "role": "user", "content": "Responde solo OK" }
+    ]
+  }'
+```
+
+Si devuelve 200 y `choices[0].message.content` no está vacío, el endpoint, la clave y el grupo son correctos.
+
+## 6. Preguntas frecuentes
+
+| Síntoma | Causa y solución |
+| - | - |
+| 401 | La clave de FishXCode es incorrecta o ha caducado; genera una clave nueva y actualiza `apiKey` en `models.json` |
+| 403 / modelo no disponible | El grupo de la clave no incluye `gpt-6.2-sol`; crea una clave nueva con un grupo de la familia codex |
+| 404 / model not found | A `baseUrl` le falta `/v1`, o el ID del modelo no es `gpt-6.2-sol` |
+| El inicio interactivo sigue mostrando la configuración inicial de Kimchi | Ejecuta primero una vez con `--print` como en la sección 5; revisa también que el JSON de `models.json` sea sintácticamente válido, la ruta y que `providers.fishxcode.models` tenga al menos un modelo |
+| Tras iniciar, no se usa FishXCode | El comando de inicio debe incluir a la vez `--provider fishxcode --model gpt-6.2-sol`; si solo pasas `--provider`, se rechaza |
+| Deja de funcionar tras actualizar Kimchi | El proveedor personalizado es una capacidad no documentada; tras actualizar, vuelve a comprobar el esquema de `models.json` con el código de la nueva versión y no reutilices esta configuración |
+| ¿Se puede rellenar FishXCode en External Providers de la Consola? | No: los proveedores OpenAI / Anthropic solo aceptan claves de cuentas oficiales y no tienen un campo de Base URL personalizada |
+
+## 7. Rutas alternativas recomendadas
+
+| Objetivo | Recomendación |
+| - | - |
+| Usar los modelos Claude de FishXCode | Usa clientes que admitan endpoints personalizados, como [Claude Code](/es/start), [Cline](/es/cline), etc. |
+| Usar los modelos GPT de FishXCode | Usa [Codex](/es/codex), [Cline](/es/cline), [Crush](/es/crush) |
+| Seguir usando la interfaz de Kimchi | Sigue usando los modelos integrados de Kimchi; cuando necesites FishXCode, abre otra sesión de CLI |
+
+<Callout type="idea" title="Relación entre Kimchi y Claude Code / Codex">
+  El script de instalación de Kimchi instala un plugin de «informe de trabajo» en el Claude Code y el Codex ya presentes en la máquina, para contabilizar el coste de esas sesiones. La documentación oficial aclara que estos plugins **no cambian** la configuración de razonamiento de Claude Code / Codex. Por lo tanto, para configurar FishXCode en Claude Code / Codex hay que seguir sus respectivas guías, no hacerlo dentro de Kimchi.
+</Callout>
+
+Si quieres que Kimchi admita oficialmente endpoints personalizados, puedes seguir las actualizaciones del repositorio oficial o enviar una solicitud a CAST AI.
+
+Referencias oficiales: [repositorio de GitHub de Kimchi](https://github.com/getkimchi/kimchi), [documentación de Kimchi](https://docs.kimchi.dev), [Supported Providers](https://docs.kimchi.dev/docs/supported-providers).

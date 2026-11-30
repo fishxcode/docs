@@ -1,12 +1,113 @@
 ---
 title: 在 Zed Agent 中接入 FishXCode
 navTitle: Zed Agent
-description: 瞭解如何在 Zed Agent 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: 在 Zed 的 Agent Panel 中新增 OpenAI-compatible 或 Anthropic-compatible 自訂供應商，指向 FishXCode。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **Zed 編輯器內建的 Agent Panel**（核實版本 1.30.2，日期 2026-11-30）。Zed 支援 `openai_compatible` 與 `anthropic_compatible` 兩類自訂供應商，FishXCode 兩種協定都能接入。
+</Callout>
 
-<ClientGuide name="Zed Agent" icon="/img/clients/zed.webp" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？請先完成 [帳戶註冊與儲值](/zh-TW/account)，並在控制台建立對應分組的 API Key。
 
-## 平台說明
+## 一、準備 FishXCode Key
 
-Zed Agent 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立 Key。
+2. 本頁以 OpenAI-compatible 為例，使用 `gpt-6.2-sol`，分組選擇 Codex 系列（如 `codex-plus`、`codex-team`）。
+3. 如果要使用 Claude 模型，改用 `claude` 或 `claudemax` 分組的 Key，並選擇本頁第二節的 Anthropic-compatible 設定。
+
+| 模型 | 所需分組 | Zed 供應商類型 |
+| - | - | - |
+| `gpt-6.2-sol` | Codex 系列 | `openai_compatible` |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `anthropic_compatible` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai_compatible` |
+
+## 二、設定自訂供應商
+
+開啟 `settings.json`（macOS / Linux 為 `~/.config/zed/settings.json`，Windows 為 `%APPDATA%\Zed\settings.json`），或使用命令面板執行 `agent: open settings` 開啟 Agent 設定介面。
+
+### 方式 A：OpenAI-compatible（GPT 模型）
+
+```json tab="settings.json"
+{
+  "language_models": {
+    "openai_compatible": {
+      "fishxcode": {
+        "api_url": "https://api.fishxcode.com/v1",
+        "available_models": [
+          {
+            "name": "gpt-6.2-sol",
+            "display_name": "GPT-6.2 Sol",
+            "max_tokens": 128000,
+            "max_output_tokens": 32000
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+### 方式 B：Anthropic-compatible（Claude 模型）
+
+```json tab="settings.json"
+{
+  "language_models": {
+    "anthropic_compatible": {
+      "fishxcode-anthropic": {
+        "api_url": "https://api.fishxcode.com",
+        "available_models": [
+          {
+            "name": "claude-fable-5-2",
+            "display_name": "Claude Fable 5.2",
+            "max_tokens": 200000,
+            "max_output_tokens": 32000
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+### 填寫 API Key
+
+**不要把 Key 寫進 `settings.json`。** 用以下任一方式寫入：
+
+- 在 Agent 設定介面（`agent: open settings`）的 **LLM Providers** 中點選 **Add Provider**，選擇對應類型後填入 Provider Name、API URL、Model ID、Context Window 與 API Key。
+- 或設定環境變數 `FISHXCODE_API_KEY`（Zed 會依供應商名稱產生環境變數名稱，具體名稱以設定介面提示為準）。
+
+<Callout type="warn" title="兩種協定的位址不同">
+  `openai_compatible` 的 `api_url` 填 `https://api.fishxcode.com/v1`；`anthropic_compatible` 的 `api_url` 填根位址 `https://api.fishxcode.com`，Zed 會自行請求 `/v1/messages`。
+</Callout>
+
+## 三、啟動並驗證
+
+1. 儲存 `settings.json`，Zed 會自動重新載入。
+2. 開啟右側 Agent Panel，點選模型選擇器，確認出現 `GPT-6.2 Sol`（或 `Claude Fable 5.2`）。
+3. 選擇該模型並傳送測試提示：
+
+   ```text
+   請只回覆：Zed Agent 已接入 FishXCode
+   ```
+
+4. 再讓 Agent 讀取一個檔案，確認工具呼叫正常。
+
+## 四、切回官方設定
+
+1. 從 `settings.json` 中刪除對應節點：`language_models.openai_compatible.fishxcode` 或 `language_models.anthropic_compatible.fishxcode-anthropic`。
+2. 在 Agent 設定介面中刪除對應 Provider。
+3. 取消為 Provider 設定的環境變數（具體名稱以 Agent 設定介面的提示為準），重新在模型選擇器中選擇官方模型。
+
+## 五、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| 模型選擇器裡沒有自訂模型 | `settings.json` 的 JSON 語法錯誤，或修改後沒有儲存。用 Zed 的 JSON 驗證提示檢查 |
+| 401 / missing api key | 沒有在 Agent 設定介面填 Key，環境變數也沒有生效 |
+| 404 | 協定與位址不相符。OpenAI 用 `/v1`，Anthropic 用根位址 |
+| 模型出現但請求報錯 | `name` 必須是 FishXCode 的精確模型 ID（區分大小寫與點號） |
+| Agent 無法呼叫工具 | 自訂模型預設不在 Zed 的已知能力表中。確認使用 `gpt-6.2-sol` 或 Claude 模型，並在模型設定中開啟工具能力 |
+| 想同時用兩類模型 | 同時設定 `openai_compatible` 與 `anthropic_compatible` 兩個節點，分別使用對應分組的 Key（Zed 同一供應商只讀取一個 Key，建議拆成兩個供應商名稱） |
+
+官方參考：[Zed：Use API Access](https://zed.dev/docs/ai/use-api-access)、[Zed：LLM Providers](https://zed.dev/docs/ai/llm-providers)。

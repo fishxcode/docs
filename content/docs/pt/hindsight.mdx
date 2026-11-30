@@ -1,12 +1,85 @@
 ---
-title: Como usar o FishXCode com Hindsight
+title: Configurar o FishXCode como backend LLM do Hindsight
 navTitle: Hindsight
-description: Saiba como configurar o FishXCode no Hindsight e chamar os modelos disponíveis pela API compatível com OpenAI.
+description: O Hindsight é um sistema de memória, não um cliente de chat; use variáveis de ambiente para apontar as chamadas LLM dele para o endpoint compatível com OpenAI do FishXCode.
 ---
 
+<Callout type="warn" title="Primeiro, entenda a proposta do produto">
+  O Hindsight (da Vectorize, versão verificada 1.3.0, em 2026-11-30) é um **serviço de memória de longo prazo para agentes**, não um cliente de programação. Ele não tem interface de chat nem página de "configurações de provedor"; este artigo trata de apontar as chamadas LLM internas do Hindsight para o FishXCode, para uso pelo seu agente existente.
+</Callout>
 
-<ClientGuide name="Hindsight" icon="/img/clients/hindsight.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 1. Como o Hindsight usa modelos
 
-## Notas da plataforma
+Ao gravar/consultar memórias, o Hindsight precisa de um LLM para extração e sumarização. O servidor escolhe o provedor de modelos por variáveis de ambiente:
 
-O Hindsight se conecta usando o protocolo compatível com OpenAI. Se o cliente oferecer campos personalizados de Base URL / API Key, preencha-os com as informações acima; se ele aceitar apenas endpoints compatíveis com OpenAI, verifique se a URL inclui `/v1`.
+| Variável de ambiente | Valor |
+| - | - |
+| `HINDSIGHT_API_LLM_PROVIDER` | `openai` |
+| `HINDSIGHT_API_LLM_BASE_URL` | `https://api.fishxcode.com/v1` |
+| `HINDSIGHT_API_LLM_API_KEY` | A sua Key do FishXCode |
+| `HINDSIGHT_API_LLM_MODEL` | `glm-5.3-flash` (ou `gpt-6.2-sol`) |
+
+Sugestões de escolha de modelo:
+
+| Modelo | Grupo necessário | Cenário indicado |
+| - | - | - |
+| `glm-5.3-flash` | `china` | Chamadas frequentes e simples, como extração de memória, com custo menor |
+| `deepseek-v4-flash` | `china` | Idem, com bom desempenho em cenários em chinês |
+| `gpt-6.2-sol` | Família Codex | Quando for necessário maior capacidade de sumarização |
+
+## 2. Implantar o Hindsight
+
+### Docker
+
+```bash
+docker run -d --name hindsight \
+  -e HINDSIGHT_API_LLM_PROVIDER=openai \
+  -e HINDSIGHT_API_LLM_BASE_URL=https://api.fishxcode.com/v1 \
+  -e HINDSIGHT_API_LLM_API_KEY=sk-你的FishXCode-Token \
+  -e HINDSIGHT_API_LLM_MODEL=glm-5.3-flash \
+  ghcr.io/vectorize-io/hindsight:latest
+```
+
+Mapeamento de portas, volumes de dados e conexão com banco devem seguir a documentação oficial do Docker; o comando acima demonstra apenas as variáveis relacionadas ao modelo.
+
+### Pacote Python
+
+```bash
+pip install hindsight-api hindsight-client
+```
+
+Antes de iniciar o serviço de API, exporte as mesmas variáveis acima.
+
+<Callout type="idea" title="base_url precisa incluir /v1">
+  O provedor `openai` do Hindsight chama pelo protocolo OpenAI Chat Completions; `HINDSIGHT_API_LLM_BASE_URL` deve incluir `/v1`, ou seja, `https://api.fishxcode.com/v1`.
+</Callout>
+
+## 3. Validar
+
+1. Inicie o serviço do Hindsight e confirme que os logs não mostram erros 401/404 nas chamadas de modelo.
+2. Conforme a documentação oficial, use o `hindsight-client` ou a API HTTP para gravar uma memória e consultá-la:
+
+   ```text
+   Gravar: o endereço compatível com OpenAI do FishXCode é https://api.fishxcode.com/v1
+   Consultar: endereço do FishXCode
+   ```
+
+   Os nomes de método e caminhos de requisição seguem a documentação oficial do cliente.
+
+3. No **Console → Logs de uso** do FishXCode, confirme que há registro de chamada do modelo correspondente; se houver, o Hindsight já está usando o FishXCode.
+
+## 4. Voltar à configuração oficial
+
+Basta restaurar as variáveis `HINDSIGHT_API_LLM_*` para os valores do provedor oficial e reiniciar o serviço; o Hindsight não salva a configuração de modelo localmente.
+
+## 5. Perguntas frequentes
+
+| Sintoma | Causa e solução |
+| - | - |
+| O log de inicialização mostra 401 | `HINDSIGHT_API_LLM_API_KEY` inválida ou não passada ao contêiner |
+| Requisição 404 | `HINDSIGHT_API_LLM_BASE_URL` sem `/v1` |
+| Extração de memória falha ou fica lenta | Troque para um modelo mais estável, ou verifique se o grupo da Key inclui o modelo |
+| Embedding / rerank também passam pelo FishXCode? | A documentação oficial só afirma que o provedor LLM pode apontar para endpoints compatíveis com OpenAI; se embedding e rerank têm configuração própria depende da documentação oficial, não verificado |
+| Posso usar o Hindsight como cliente de chat? | Não. Ele só oferece API de memória e precisa ser usado junto com clientes como Claude Code e Codex |
+
+Referências oficiais: [Hindsight: Models](https://hindsight.vectorize.io/developer/models), [repositório do Hindsight no GitHub](https://github.com/vectorize-io/hindsight).

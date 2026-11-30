@@ -1,28 +1,61 @@
 ---
 title: Gemini CLI で FishXCode を使う
 navTitle: Gemini CLI
-description: GEMINI_API_KEY と GOOGLE_GEMINI_BASE_URL を使い、Gemini ネイティブプロトコルで Gemini CLI を FishXCode に接続します。
+description: GEMINI_API_KEY と GOOGLE_GEMINI_BASE_URL 環境変数で、Gemini CLI を FishXCode の Gemini ネイティブ API に向けます。
 ---
 
-## Gemini CLI を設定する
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで **`gemini` グループ**の API Key を作成してください（`gemini-3.6-flash` などの Gemini モデルはこのグループでのみ利用できます）。
 
-Gemini CLI は Gemini ネイティブプロトコルを使います。`GEMINI_API_KEY`、`GOOGLE_GEMINI_BASE_URL=https://api.fishxcode.com`、`GEMINI_MODEL=gemini-3.6-flash` を設定します。`gemini` グループのキーを使い、`/v1` は追加しません。
+## 1. Gemini CLI のインストール
 
-```bash
-export GEMINI_API_KEY="sk-xxx"
+```bash tab="npm"
+npm install -g @google/gemini-cli
+```
+
+```bash tab="インストールの確認"
+gemini --version
+```
+
+## 2. 環境変数の設定
+
+Gemini CLI は **Gemini ネイティブプロトコル**を使い、OpenAI 互換プロトコルではありません。そのためここでは `https://api.fishxcode.com/v1` ではなく、API のルートアドレスを入力します：
+
+```bash tab="macOS / Linux"
+export GEMINI_API_KEY="sk-你的FishXCode-Token"
 export GOOGLE_GEMINI_BASE_URL="https://api.fishxcode.com"
 export GEMINI_MODEL="gemini-3.6-flash"
 ```
 
-## 任意：CC Switch でワンクリック取り込む
+```powershell tab="Windows PowerShell（恒久的に書き込み、ターミナルの再起動が必要）"
+setx GEMINI_API_KEY "sk-你的FishXCode-Token"
+setx GOOGLE_GEMINI_BASE_URL "https://api.fishxcode.com"
+setx GEMINI_MODEL "gemini-3.6-flash"
+```
 
-複数の Gemini チャンネルを切り替えて使う場合は [CC Switch](https://github.com/farion1231/cc-switch) で素早く切り替えられます。FishXCode が唯一のチャンネルなら、上の環境変数による設定だけで通常は十分です。
+<Callout type="warn" title="3 つの注意点">
+  - `GOOGLE_GEMINI_BASE_URL` にはルートアドレス `https://api.fishxcode.com` を入力し、**`/v1` を付けないでください**。Gemini CLI が Gemini ネイティブのパスを自分で結合します。
+  - `GOOGLE_GEMINI_BASE_URL` は `GEMINI_API_KEY` 認証方式でのみ有効なため、3 つの変数をまとめて設定する必要があります。
+  - macOS / Linux の `export` は現在のターミナルでのみ有効です。長期的に使う場合は `~/.zshrc` または `~/.bashrc` に書き込んでください。
+</Callout>
+
+## 3. 起動と確認
+
+```bash
+cd my-project
+gemini
+```
+
+起動時に Google アカウントのログインフローに入った場合は、`GEMINI_API_KEY` が読み取られていません。環境変数が現在のターミナルで有効になっているか確認してください（`echo $GEMINI_API_KEY`）。設定が成功していれば、テストプロンプトを 1 つ送信し、正常に返れば接続完了です。
+
+## 任意：CC Switch でワンクリック取り込み
+
+複数の Gemini チャンネルを併用している場合は、[CC Switch](https://github.com/farion1231/cc-switch) で素早く切り替えられます。FishXCode だけを使う場合は、上記の環境変数設定で通常は十分です。
 
 FishXCode コンソールの **API キー** ページで対象キーの行を見つけ、右側の **メニューを開く → CC Switch** をクリックします：
 
 ![FishXCode コンソールで「CC Switch に入力」を選ぶ](/img/start/gemini-cli/cc-switch-import-channel.png)
 
-コンソールに「CC Switch に入力」フォームが表示されます。**アプリ**は `Gemini` を選び、**名前**は `FishXCode` のまま（チャンネル一覧で識別しやすい）、**メインモデル**は `gemini-3.6-flash` を選んで **CC Switch を開く** をクリックします：
+コンソールに「CC Switch に入力」フォームが表示されます。**アプリ**は `Gemini` を選び、**名前**は `FishXCode` を推奨（チャンネル一覧で識別しやすい）、**メインモデル**は `gemini-3.6-flash` を選んでから **CC Switch を開く** をクリックします：
 
 | 項目 | FishXCode 推奨値 |
 | - | - |
@@ -30,7 +63,7 @@ FishXCode コンソールの **API キー** ページで対象キーの行を見
 | 名前 | `FishXCode` |
 | メインモデル | `gemini-3.6-flash` |
 
-CC Switch に「プロバイダー設定のインポート確認」ダイアログが表示されます。API エンドポイントが `https://fishxcode.com`、モデルが `gemini-3.6-flash` であることを確認して **インポート** をクリックします：
+CC Switch に「プロバイダー設定のインポート確認」が表示されます。API エンドポイントが `https://fishxcode.com`、モデルが `gemini-3.6-flash` であることを確認して **インポート** をクリックします：
 
 ![CC Switch で FishXCode のインポートを確認](/img/start/gemini-cli/cc-switch-select-model.png)
 
@@ -39,5 +72,5 @@ CC Switch に「プロバイダー設定のインポート確認」ダイアロ�
 ![FishXCode がインポートされプロバイダー一覧に表示される](/img/start/gemini-cli/cc-switch-import-success.png)
 
 <Callout type="warn" title="注意">
-  「インポート後すぐにこのプロバイダーへ切り替える」が有効な場合、CC Switch は Gemini CLI のローカル設定（`~/.gemini/.env`）を書き換えます。公式チャンネルへ戻すときは、CC Switch で再度選び直して、想定外のアドレスへリクエストが送られないようにしてください。
+  「インポート後すぐにこのプロバイダーへ切り替える」が有効な場合、CC Switch は Gemini CLI のローカル設定（`~/.gemini/.env`）を書き換えます。公式チャンネルに戻すときは、CC Switch で選び直し、想定外のアドレスにリクエストが送られないようにしてください。
 </Callout>

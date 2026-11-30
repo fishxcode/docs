@@ -1,12 +1,145 @@
 ---
-title: Reasonix で FishXCode を使う
+title: Reasonix で FishXCode を使用する
 navTitle: Reasonix
-description: Reasonix で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Reasonix のカスタム OpenAI 互換プロバイダーを使って、reasonix CLI を FishXCode に向ける方法を説明します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Reasonix CLI**（npm パッケージ `reasonix`、確認済みバージョン 2.61.0）を対象としています。Reasonix はカスタムの OpenAI 互換プロバイダーと Anthropic 互換プロバイダーをサポートしており、FishXCode をそのうちの 1 つのプロバイダーとして直接接続できます。Reasonix Studio デスクトップ版の設定入口は **Settings → Model → Access → Add model service → Custom provider** です。
+</Callout>
 
-<ClientGuide name="Reasonix" icon="/img/clients/generic.svg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+<Callout type="warn" title="プロジェクトはアーカイブ済み">
+  Reasonix の GitHub リポジトリはアーカイブされています（最終更新 2026-11-12、npm 2.61.0 も同日に更新停止）。既存バージョンは引き続きインストールして使用できますが、機能および互換性の更新は受けられません。新しいプロジェクトでは、メンテナンスが続いている [Cline](/ja/cline)、[Kilo Code](/ja/kilo)、[Pi](/ja/pi) などのクライアントを優先してください。
+</Callout>
 
-## プラットフォームの注意点
+> 初めてご利用の方は、先に [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-Reasonix は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+## 1. FishXCode の Key を準備する
+
+1. [API Key](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本チュートリアルでは `gpt-6.2-sol` を使用し、グループは **Codex 系**（`codex-plus`、`codex-team` など）を選択します。
+
+| モデル | 必要なグループ | 接続プロトコル |
+| - | - | - |
+| `gpt-6.2-sol` | Codex 系グループ（`codex-plus`、`codex-team` など） | OpenAI 互換 |
+| `claude-fable-5-2` | `claude` または `claudemax` | Anthropic 互換または OpenAI 互換 |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | OpenAI 互換 |
+| `grok-4.7` | `grok` | OpenAI 互換 |
+
+<Callout type="warn" title="1 つの Key は 1 つのグループにのみ属します">
+  `gpt-6.2-sol` に Claude グループの Key は使用できません。モデルの種類を切り替える場合は、対応するグループの Key を新たに作成し、Reasonix にプロバイダー項目を追加してください。
+</Callout>
+
+## 2. Reasonix CLI をインストールする
+
+```bash
+npm install -g reasonix
+```
+
+インストール後に確認します。
+
+```bash
+reasonix --version
+```
+
+## 3. FishXCode プロバイダーを設定する
+
+Reasonix のプロバイダー設定にはキーの環境変数名だけが保存され、キー本体は Reasonix home の `.env` に置きます。
+
+まずキーを書き込みます。
+
+```bash tab="macOS / Linux"
+mkdir -p ~/.reasonix
+printf 'FISHXCODE_API_KEY=%s\n' 'sk-你的FishXCode-Token' >> ~/.reasonix/.env
+```
+
+```powershell tab="Windows PowerShell"
+New-Item -ItemType Directory -Force "$env:APPDATA\reasonix" | Out-Null
+Add-Content "$env:APPDATA\reasonix\.env" 'FISHXCODE_API_KEY=sk-你的FishXCode-Token'
+```
+
+続いて対話式の設定を実行します。
+
+```bash
+reasonix setup
+```
+
+**Add provider** を選択し、以下のとおり入力します。
+
+| 設定項目 | 入力値 |
+| - | - |
+| Provider name | `fishxcode` |
+| Connection protocol | `OpenAI-compatible` |
+| API address | `https://api.fishxcode.com/v1` |
+| API key environment variable | `FISHXCODE_API_KEY` |
+| Models | `gpt-6.2-sol` |
+| Context window | `128000`（実際のモデルに合わせて調整可能） |
+
+<Callout type="idea" title="API アドレスの書き方">
+  Reasonix は API address の後ろに `/chat/completions` を追加します。そのためここには `https://api.fishxcode.com/v1` を入力し、`/v1/chat/completions` 全体は入力しないでください。完全なリクエスト URL を渡された場合に限り **Full URL** をオンにします。
+</Callout>
+
+グローバル設定ファイル `~/.reasonix/config.toml`（Windows では `%APPDATA%\reasonix\config.toml`）を直接編集することもできます。
+
+```toml
+default_model = "gpt-6.2-sol"
+
+[[providers]]
+name        = "fishxcode"
+kind        = "openai"
+base_url    = "https://api.fishxcode.com/v1"
+models      = ["gpt-6.2-sol"]
+api_key_env = "FISHXCODE_API_KEY"
+```
+
+<Callout type="warn" title="キーは Reasonix home の .env に置く">
+  `api_key_env` には変数名だけを書きます。変数の値は `~/.reasonix/.env`（Windows では `%APPDATA%\reasonix\.env`）に置く必要があり、プロジェクト内の `.env` はプロバイダーキーの取得元として使われません。実際の Key を `config.toml` に書き込まないでください。
+</Callout>
+
+## 4. 起動して確認する
+
+```bash
+cd my-project
+reasonix
+```
+
+初回起動時に `default_model` が読み込まれます。モデルが自動的に切り替わらない場合は、セッション内で次を実行します。
+
+```text
+/model
+```
+
+`fishxcode/gpt-6.2-sol` を選択し、テスト用のプロンプトを送信します。
+
+```text
+「Reasonix は FishXCode に接続済み」とだけ返してください
+```
+
+ワンショットモードで確認することもできます。
+
+```bash
+reasonix run "「接続に成功しました」とだけ返してください"
+```
+
+<Callout type="idea" title="Claude モデル">
+  Claude モデルを使用する場合は、`reasonix setup` でプロバイダーを新規追加し、接続プロトコルに `Anthropic-compatible`、API address に `https://api.fishxcode.com`、モデルに `claude-fable-5-2` を指定し、`claude` または `claudemax` グループの Key を使用します。Anthropic 互換モードでは `/v1` を追加しないでください。
+</Callout>
+
+## 5. 公式設定に戻す
+
+1. `~/.reasonix/config.toml` をバックアップします。
+2. `[[providers]]` から `name = "fishxcode"` の項目を削除するか、`default_model` を公式モデルに戻します。
+3. `~/.reasonix/.env` から `FISHXCODE_API_KEY` を削除します。
+4. `reasonix setup` を再実行し、公式プロバイダーを選択します。
+
+## 6. よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| 401 が返る | `FISHXCODE_API_KEY` が `~/.reasonix/.env` に書き込まれていない、または Key が無効になっています。ファイル名と環境変数名が完全に一致しているか確認してください |
+| 403 / モデルが利用不可 | Key のグループに現在のモデルが含まれていません。`gpt-6.2-sol` には Codex 系グループが必要です |
+| リクエストが `/v1/v1/chat/completions` に送られる | API address に `/v1` を余分に書いた、または Full URL を同時に有効にしています。どちらか一方の書き方だけにしてください |
+| モデル一覧が空 | `models` を手動で入力するか、`https://api.fishxcode.com/v1/models` に Key 付きでアクセスできるか確認してください |
+| 設定を変更しても反映されない | `reasonix` を再起動してください。`config.toml` とプロジェクト内の `reasonix.toml` が同時に存在する場合、プロジェクト設定が優先されます |
+
+公式リファレンス：[Reasonix カスタムプロバイダー](https://github.com/esengine/DeepSeek-Reasonix/blob/studio/docs/GUIDE.md#custom-openai-compatible-providers)、[設定ファイルのパス](https://github.com/esengine/DeepSeek-Reasonix/blob/studio/docs/CONFIG_PATHS.md)、[CLI リファレンス](https://github.com/esengine/DeepSeek-Reasonix/blob/studio/docs/CLI.md)。

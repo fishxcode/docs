@@ -219,8 +219,13 @@ Depois de salvar, **feche e reabra o VSCode**; o plugin passará a se conectar n
 
 ### Erro 403
 
-Saldo insuficiente; recarregue no console e tente novamente.
+Um 403 geralmente indica que o upstream recusou o acesso. A causa comum é **o grupo da chave atual não incluir o modelo selecionado**, ou o modelo ter acesso restrito — não saldo insuficiente. Verifique na seguinte ordem:
 
+1. Confirme o grupo da chave no console: modelos Claude exigem o grupo `claude` ou `claudemax`. Consulte [Regras de cobrança e grupos](/pt/billing-groups).
+2. Confirme se o modelo selecionado em `/model` está disponível nesse grupo.
+3. Acesse **Console → Logs de uso → Logs de erros** para ver o erro específico desta requisição; se necessário, informe o `request_id` ao contatar o suporte.
+
+Para a descrição completa dos códigos de erro, consulte [Logs de erros](/pt/error-logs).
 
 ### Problemas de conexão ou erros 400/401 no Windows
 

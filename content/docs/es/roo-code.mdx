@@ -1,12 +1,32 @@
 ---
 title: Usar FishXCode con Roo Code
 navTitle: Roo Code
-description: Aprende a configurar FishXCode en Roo Code y a llamar a los modelos disponibles mediante la API compatible con OpenAI.
+description: Roo Code se conecta a FishXCode mediante el proveedor OpenAI Compatible; los pasos completos con capturas están en la página de RooCode.
 ---
 
+<Callout type="info" title="El tutorial completo está en otra página">
+  La instalación y la configuración del proveedor de Roo Code están recogidas en **[Usar FishXCode en RooCode](/es/roocode)**. Esta página solo ofrece una referencia rápida de parámetros para evitar que ambas páginas se desvíen.
+</Callout>
 
-<ClientGuide name="Roo Code" icon="/img/clients/roo-code.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Referencia rápida de parámetros
 
-## Notas de la plataforma
+| Elemento | Valor |
+| - | - |
+| Provider | `OpenAI Compatible` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | La clave creada en la consola |
+| Modelo | `gpt-6.2-sol` (grupo de la familia Codex) o `claude-fable-5-2` (grupos `claude` / `claudemax`) |
 
-Roo Code se conecta mediante el protocolo compatible con OpenAI. Si el cliente ofrece campos personalizados de Base URL / API Key, complétalos con los datos anteriores; si solo admite endpoints compatibles con OpenAI, comprueba que la URL incluya `/v1`.
+<Callout type="idea" title="El mismo endpoint compatible con OpenAI también llama a modelos Claude">
+  El `/v1/chat/completions` de FishXCode también sirve para modelos Claude. Solo hay que cambiar el ID del modelo a `claude-fable-5-2` y usar una clave del grupo Claude correspondiente; no hace falta cambiar el tipo de proveedor.
+</Callout>
+
+<Callout type="warn" title="El modelo y el grupo de la clave deben coincidir">
+  `gpt-6.2-sol` requiere un grupo de la familia Codex, y `claude-fable-5-2` requiere los grupos `claude` o `claudemax`. Los IDs de modelo se pueden consultar en los [modelos compatibles](/es/models).
+</Callout>
+
+## Siguientes pasos
+
+- Pasos de instalación con capturas: [Usar FishXCode en RooCode](/es/roocode)
+- Clientes similares: [Cline](/es/cline), [Kilo Code](/es/kilo)
+- Facturación y grupos: [Reglas de facturación y grupos](/es/billing-groups)

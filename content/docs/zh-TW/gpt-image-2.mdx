@@ -8,13 +8,18 @@ navTitle: GPT-Image-2 繪圖
 在開始前，你需要先準備好：
 
 1. 一個 FishXCode 帳號
-2. API 金鑰必須屬於 `fishxlab` 分組，其他分組無法存取 `gpt-image-2`。
+2. 一個 **`fishxlab` 分組**的 API Token
+3. 帳戶內有可用餘額
 
-獲取 Token：
+取得 Token：
 
-- 控制台地址：[https://fishxcode.com/keys](https://fishxcode.com/keys)
+1. 打開主控台 [API 金鑰](https://fishxcode.com/keys) 頁面，點擊 **建立 API 金鑰**。
+2. **分組必須選擇 `fishxlab`**（圖像、影片、音訊生成分組）。`gpt-image-2` 目前只在該分組下可用，其他分組的 Key 呼叫會回報模型無法使用。
+3. 儲存後複製 `sk-xxx` 形式的 Token。
 
-
+<Callout type="idea" title="提示">
+  如果你已有其他分組（如 `claude`、`codex-plus`）的 Key，不能直接拿來呼叫 `gpt-image-2`，需要另外建立一個 `fishxlab` 分組的 Key。分組與模型的對應關係請見 [計費規則與分組](/zh-TW/billing-groups)。
+</Callout>
 
 ## 開源視覺化工具
 

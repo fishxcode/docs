@@ -15,7 +15,7 @@ irm https://app.factory.ai/cli/windows | iex
 
 ## モデルを設定する
 
-`~/.factory/settings.json` を編集し、内容を次のように書き換えます。
+`~/.factory/settings.json` を編集し、`customModels` に FishXCode のモデルを追加します（既に他の設定がある場合は、この配列だけをマージし、ファイル全体を上書きしないでください）：
 
 ```json
 {
@@ -33,8 +33,12 @@ irm https://app.factory.ai/cli/windows | iex
 ```
 
 <Callout type="warn" title="重要">
-  `YOUR_FISHXCODE_KEY` は、ご自身の FishXCode の API Key に置き換えてください。
-  キーは `gpt-6.2-sol` にアクセスできる Codex 系グループのものを使います。
+  - `YOUR_FISHXCODE_KEY` を FishXCode の API Key に置き換えてください。キーのグループには `gpt-6.2-sol` が含まれている必要があります（`codex-plus` などの Codex 系グループ）。
+  - `maxOutputTokens` は**1 回の出力の最大トークン数**であり、コンテキストウィンドウではありません。コンテキストサイズを設定しないでください。このフィールドを削除して既定値を使うこともできます。
+</Callout>
+
+<Callout type="info" title="旧バージョンの Droid">
+  旧バージョンでは `~/.factory/config.json` とスネークケースのフィールド名（`custom_models`、`model_display_name`、`base_url`、`api_key`、`max_tokens`）を使用します。上記の設定が反映されない場合は、先に Droid CLI をアップグレードしてから、このページの設定に従ってください。
 </Callout>
 
 ## そのまま起動して使う

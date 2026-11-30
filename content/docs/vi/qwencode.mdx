@@ -1,50 +1,163 @@
 ---
-title: Dùng FishXCode trong Qwen Code
+title: Kết nối FishXCode trong Qwen Code
 navTitle: Qwen Code
+description: Cấu hình modelProviders trong ~/.qwen/settings.json để trỏ Qwen Code tới endpoint tương thích OpenAI của FishXCode.
 ---
 
-## Cài đặt Qwen Code
+Qwen Code khai báo model qua `modelProviders` trong `~/.qwen/settings.json`, và dùng `security.auth.selectedType` để chỉ định giao thức khi khởi động. Ở một số phiên bản, chỉ đặt biến môi trường sẽ không tự chuyển phương thức xác thực; nên dùng trực tiếp cấu hình một tệp dưới đây.
 
-```bash tab="pnpm"
-pnpm install -g @qwen-code/qwen-code
+## 1. Chuẩn bị Key FishXCode
+
+1. Hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account).
+2. Tạo Key tại trang [Khóa API](https://fishxcode.com/keys).
+3. Hướng dẫn này dùng `gpt-6.2-sol`, chọn nhóm **họ Codex** (như `codex-plus`, `codex-team`).
+
+<Callout type="warn" title="Model và nhóm phải khớp">
+  `gpt-6.2-sol` chỉ dùng được ở nhóm họ Codex; model Claude cần `claude` / `claudemax`, Gemini cần `gemini`, GLM / DeepSeek cần `china`. Xem chi tiết tại [Quy tắc tính phí và nhóm](/vi/billing-groups).
+</Callout>
+
+## 2. Cài đặt Qwen Code
+
+```bash tab="macOS / Linux (khuyến nghị)"
+curl -fsSL https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.sh | bash
 ```
 
-```bash tab="npm"
+```powershell tab="Windows PowerShell (khuyến nghị)"
+irm https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.ps1 | iex
+```
+
+```bash tab="npm (dự phòng, cần Node.js 22+)"
 npm install -g @qwen-code/qwen-code
 ```
 
-```bash tab="yarn"
-yarn global add @qwen-code/qwen-code
+Sau khi cài, mở lại terminal và kiểm tra:
+
+```bash
+qwen --version
 ```
 
-```bash tab="bunx"
-bunx --global @qwen-code/qwen-code
-```
+## 3. Cấu hình provider model
 
-## Cấu hình Qwen Code
-
-Tạo hoặc chỉnh sửa `~/.qwen/settings.json` với `modelProviders.openai`, `security.auth.selectedType: "openai"` và `model.name: "gpt-6.2-sol"`. Dùng `https://api.fishxcode.com/v1` và khóa thuộc nhóm Codex.
+Tạo hoặc chỉnh sửa `~/.qwen/settings.json` (nếu tệp đã có cấu hình khác, chỉ hợp nhất các trường dưới đây):
 
 ```json
 {
   "modelProviders": {
-    "openai": [{
-      "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-6.2 Sol",
-      "baseUrl": "https://api.fishxcode.com/v1",
-      "envKey": "FISHXCODE_API_KEY"
-    }]
+    "openai": [
+      {
+        "id": "gpt-6.2-sol",
+        "name": "FishXCode GPT-6.2 Sol",
+        "baseUrl": "https://api.fishxcode.com/v1",
+        "description": "Nhóm Codex của FishXCode",
+        "envKey": "FISHXCODE_API_KEY"
+      }
+    ]
   },
   "env": {
-    "FISHXCODE_API_KEY": "sk-xxx"
+    "FISHXCODE_API_KEY": "sk-your-fishxcode-key"
   },
-  "security": { "auth": { "selectedType": "openai" } },
-  "model": { "name": "gpt-6.2-sol" }
+  "security": {
+    "auth": {
+      "selectedType": "openai"
+    }
+  },
+  "model": {
+    "name": "gpt-6.2-sol"
+  }
 }
 ```
 
-## Khởi động nhanh
+Vai trò của từng trường:
+
+| Trường | Mô tả |
+| - | - |
+| `modelProviders.openai` | Khai báo một model tương thích OpenAI; tên khóa `openai` đại diện cho loại giao thức |
+| `id` | Model ID thật gửi tới FishXCode, phải khớp với [các model được hỗ trợ](/vi/models) |
+| `baseUrl` | Địa chỉ tương thích OpenAI của FishXCode, cần có `/v1` |
+| `envKey` | Tên biến môi trường chứa khóa, tương ứng với `env` bên dưới |
+| `security.auth.selectedType` | Giao thức dùng khi khởi động; thiếu mục này sẽ vào `/auth` tương tác |
+| `model.name` | Model mặc định khi khởi động, phải bằng một `id` nào đó |
+
+<Callout type="idea" title="Đặt khóa ở đâu an toàn hơn">
+  `env` trong `settings.json` là văn bản thuần, phù hợp để kiểm tra nhanh trên máy. Dùng lâu dài nên đặt khóa trong `~/.qwen/.env` (ưu tiên hơn `settings.json`), hoặc `export FISHXCODE_API_KEY` trong shell (ưu tiên cao nhất), rồi xóa cặp khóa tương ứng khỏi `env` trong cấu hình.
+</Callout>
+
+## 4. Khởi động và kiểm chứng
 
 ```bash
+cd my-project
 qwen
 ```
+
+Vào rồi kiểm tra phương thức xác thực và model:
+
+```text
+/auth
+/model
+```
+
+Bạn sẽ thấy `gpt-6.2-sol` dưới giao thức `openai`. Cũng có thể kiểm tra trạng thái hiện tại:
+
+```text
+/doctor
+```
+
+Sau đó gửi:
+
+```text
+Chỉ trả lời: Qwen Code đã kết nối FishXCode
+```
+
+## 5. Tùy chọn: Kết nối Claude hoặc Gemini
+
+Qwen Code hỗ trợ đa giao thức, nhưng các model thuộc nhóm FishXCode khác nhau, cần tạo Key riêng cho từng nhóm:
+
+```json
+{
+  "modelProviders": {
+    "anthropic": [
+      {
+        "id": "claude-fable-5-2",
+        "name": "FishXCode Claude Fable 5.2",
+        "baseUrl": "https://api.fishxcode.com",
+        "envKey": "FISHXCODE_CLAUDE_KEY"
+      }
+    ],
+    "gemini": [
+      {
+        "id": "gemini-3.6-flash",
+        "name": "FishXCode Gemini 3.6 Flash",
+        "baseUrl": "https://api.fishxcode.com",
+        "envKey": "FISHXCODE_GEMINI_KEY"
+      }
+    ]
+  },
+  "env": {
+    "FISHXCODE_CLAUDE_KEY": "sk-your-claude-group-key",
+    "FISHXCODE_GEMINI_KEY": "sk-your-gemini-group-key"
+  },
+  "security": {
+    "auth": {
+      "selectedType": "openai"
+    }
+  },
+  "model": {
+    "name": "gpt-6.2-sol"
+  }
+}
+```
+
+Sau khi cấu hình nhiều giao thức, dùng `/model` để chuyển giữa các nhóm giao thức; nếu sau khi chuyển báo model không khả dụng, hãy kiểm tra nhóm của Key tương ứng trước.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Khởi động vẫn yêu cầu chọn phương thức đăng nhập | `security.auth.selectedType` chưa đặt hoặc giá trị không phải `openai` |
+| Không thấy model đã cấu hình trong `/model` | Cấu trúc `modelProviders` sai, hoặc `id` không khớp `model.name` |
+| Báo model không tồn tại / 403 | Nhóm của Key không bao gồm model đó; `gpt-6.2-sol` cần nhóm họ Codex |
+| Trả về 401 | Biến mà `envKey` trỏ tới chưa được đặt, hoặc Key đã hết hiệu lực |
+| Sửa cấu hình không có hiệu lực | Xác nhận đã sửa đúng `~/.qwen/settings.json`; cấu hình cấp dự án và cấp người dùng khi hợp nhất có thể xung đột |
+| Đặt đồng thời biến shell và `env` | Shell có độ ưu tiên cao hơn, giá trị trong shell mới là giá trị thực tế được dùng |
+
+Tham khảo chính thức: [Qwen Code: Xác thực](https://qwenlm.github.io/qwen-code-docs/zh/users/configuration/auth/), [Tổng quan Qwen Code](https://qwenlm.github.io/qwen-code-docs/zh/users/overview/).

@@ -1,12 +1,112 @@
 ---
 title: Paseo で FishXCode を使う
 navTitle: Paseo
-description: Paseo で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: ~/.paseo/config.json で Claude provider を拡張し、Anthropic 互換の環境変数を通じて Paseo の Agent を FishXCode に向けます。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Paseo デスクトップ版と CLI** を対象としています（確認バージョン 0.18.1 / CLI 0.18.2、日付 2026-11-30）。Paseo はマルチ Agent オーケストレーターで、内部では Claude Code などの CLI を介して動作します。カスタム provider の本質は、基盤となる CLI に `ANTHROPIC_BASE_URL` などの環境変数を注入することです。
+</Callout>
 
-<ClientGuide name="Paseo" icon="/img/clients/paseo.svg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 一、FishXCode Key の準備
 
-Paseo は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは `claude-fable-5-2` を使用し、グループは `claude` または `claudemax` を選択します。
+
+| モデル | 必要なグループ |
+| - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` |
+| `claude-opus-5-5` | `claudemax` |
+| `claude-sonnet-4-6` | `claude` / `claudemax` / `kiro-svip` |
+
+## 二、Paseo のインストール
+
+デスクトップ版は [paseo.sh](https://paseo.sh) からダウンロードします。CLI は npm でインストールできます：
+
+```bash
+npm install -g @getpaseo/cli
+```
+
+インストール後の確認：
+
+```bash
+paseo --version
+```
+
+## 三、カスタム provider の設定
+
+`~/.paseo/config.json` を編集し、`agents.providers` の下に Claude ベースの provider を追加します：
+
+```json tab="Claude モデル"
+{
+  "agents": {
+    "providers": {
+      "fishxcode": {
+        "extends": "claude",
+        "label": "FishXCode",
+        "env": {
+          "ANTHROPIC_AUTH_TOKEN": "sk-你的FishXCode-Token",
+          "ANTHROPIC_BASE_URL": "https://api.fishxcode.com",
+          "API_TIMEOUT_MS": "3000000"
+        },
+        "disallowedTools": ["WebSearch"],
+        "models": [
+          {
+            "id": "claude-fable-5-2",
+            "label": "Claude Fable 5.2",
+            "isDefault": true
+          },
+          {
+            "id": "claude-sonnet-4-6",
+            "label": "Claude Sonnet 4.6"
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+保存後に設定を再読み込みします：
+
+```bash
+paseo reload
+```
+
+<Callout type="warn" title="Base URL はルートアドレスを入力">
+  `ANTHROPIC_BASE_URL` には `https://api.fishxcode.com` を入力します。Claude Code が自動的に `/v1/messages` を要求します。`/v1` を書くとパスが重複します。
+</Callout>
+
+<Callout type="idea" title="WebSearch を無効にする理由">
+  サードパーティの Anthropic 互換エンドポイントは、通常 Anthropic サーバー側の WebSearch ツールに対応していません。Paseo の公式例では、サードパーティエンドポイントに対して一律に `disallowedTools: ["WebSearch"]` を設定し、呼び出し時のエラーを避けています。
+</Callout>
+
+## 四、起動と検証
+
+この provider を使って 1 回実行します：
+
+```bash
+paseo run --provider fishxcode "「Paseo は FishXCode に接続済み」とだけ返信してください"
+```
+
+デスクトップ版を開き、Agent セレクターで **FishXCode** を選択することもできます。テストプロンプトを送信した後、さらに Agent にファイルを 1 つ読み取らせ、ツール呼び出しが正常に機能することを確認してください。
+
+## 五、公式設定に戻す
+
+1. `~/.paseo/config.json` から `fishxcode` provider を削除します。
+2. `paseo reload` を実行し、アプリで公式 Claude provider を選択します。
+
+## 六、よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| 新しい provider が表示されない | `config.json` の構文エラー、または `paseo reload` を実行していません |
+| 401 | `ANTHROPIC_AUTH_TOKEN` が誤っています。`ANTHROPIC_API_KEY` に切り替えて試すこともできます（両者は意味が異なります） |
+| 404 | `ANTHROPIC_BASE_URL` に誤って `/v1` または完全な `/v1/messages` を入力しています |
+| 403 / モデル利用不可 | Key のグループにそのモデルが含まれていません |
+| WebSearch でエラーになる | `disallowedTools: ["WebSearch"]` を維持してください |
+| Paseo だけを使い、Claude Code をインストールしない | Paseo の `extends: "claude"` はローカルの Claude Code に依存します。先に [Claude Code チュートリアル](/ja/start) に従ってインストールしてください |
+
+公式リファレンス：[Paseo：Custom providers](https://paseo.sh/docs/custom-providers)、[Paseo GitHub リポジトリ](https://github.com/getpaseo/paseo)。

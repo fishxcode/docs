@@ -1,12 +1,87 @@
 ---
 title: Cline で FishXCode を使う
 navTitle: Cline
-description: Cline で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Cline の OpenAI Compatible プロバイダーに FishXCode の Base URL、API Key、モデル ID を入力し、接続を確認します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Cline の VS Code / Cursor / Windsurf / VSCodium 拡張**（検証日 2026-11-30、マーケットプレイスの最新版を基準）を対象とします。Cline の `OpenAI Compatible` プロバイダーは FishXCode の OpenAI 互換 API に直接接続できます。
+</Callout>
 
-<ClientGuide name="Cline" icon="/img/clients/cline.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで対応するグループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 1. FishXCode Key の準備
 
-Cline は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本チュートリアルでは `gpt-6.2-sol` を使用するため、グループは **Codex 系**（`codex-plus`、`codex-team` など）を選択します。
+
+| モデル | 必要なグループ |
+| - | - |
+| `gpt-6.2-sol` | Codex 系グループ（`codex-plus`、`codex-team` など） |
+| `claude-fable-5-2` | `claude` または `claudemax` |
+| `gemini-3.6-flash` | `gemini` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` |
+| `grok-4.7` | `grok` |
+
+<Callout type="warn" title="Key のグループが使えるモデルを決める">
+  Cline でモデルを切り替えるときは、Key のグループも同時に一致させる必要があります。`gpt-6.2-sol` に Claude グループの Key は使えません。複数種別のモデルを同時に使う場合は、それぞれ Key を作成し、複数の Cline プロバイダーを設定してください。
+</Callout>
+
+## 2. Cline のインストール
+
+1. VS Code（または Cursor、Windsurf、VSCodium）の拡張マーケットプレイスを開きます。
+2. **Cline** を検索し、発行元が Cline の拡張を選んでインストールします。
+3. インストール完了後、サイドバーから Cline を開きます。
+
+## 3. OpenAI Compatible プロバイダーの設定
+
+1. Cline パネル右上の **設定（歯車）アイコン** をクリックします。
+2. **API Provider** のドロップダウンで **OpenAI Compatible** を選択します。
+3. 以下の表に従って入力します：
+
+| 設定項目 | 入力値 |
+| - | - |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | あなたの FishXCode Key |
+| Model ID | `gpt-6.2-sol` |
+
+4. **Model Configuration** を展開し、必要に応じて入力します：
+
+| 設定項目 | 推奨値 | 説明 |
+| - | - | - |
+| Max Output Tokens | `32000` | 1 回の出力上限。モデルの能力に合わせて調整する |
+| Context Window | `128000` | クライアント側のコンテキスト予算 |
+| Image Support | モデルに応じて有効化 | 画像を読む場合に有効化する。不要ならオフでよい |
+| Computer Use | 有効化 | ツール呼び出しを使う Agent タスクに必要 |
+| Input / Output Price | 空欄 | FishXCode はグループ倍率で課金するため、Cline のローカル概算は表示用にすぎない |
+
+5. **Verify** をクリックします。Cline は現在の設定でテストリクエストを 1 回送信します。接続成功と表示されれば完了です。
+
+<Callout type="idea" title="Base URL には /v1 が必須">
+  FishXCode の OpenAI 互換アドレスは `https://api.fishxcode.com/v1` です。Cline の Base URL はこの `/v1` までを入力し、完全な `/v1/chat/completions` は入力しないでください。
+</Callout>
+
+## 4. 起動と確認
+
+1. VS Code でプロジェクトを開きます。
+2. Cline パネルで新しいタスクを作成します。
+3. テストプロンプトを送信します：
+
+   ```text
+   「Cline は FishXCode に接続済み」とだけ返してください
+   ```
+
+4. 正常な応答を受け取ったら、さらに Cline にファイルを読ませるか小さなタスクを実行させ、ツール呼び出しが正常に動くことを確認します。
+
+## 5. よくある質問
+
+| 症状 | 原因と対処 |
+| - | - |
+| Verify で Invalid API Key が出る | Key のコピーが不完全、削除済み、または別のプロバイダーの入力欄に入力している。Key をコピーし直してから再度 Verify する |
+| Model Not Found | Model ID の綴りが誤っている、または Key のグループにそのモデルが含まれていない。`gpt-6.2-sol` には Codex 系グループが必要 |
+| 403 が返る | 残高よりグループとモデルの権限を先に確認する。コンソールのエラーログで具体的な原因を確認できる |
+| Connection Errors | Base URL が `https://api.fishxcode.com/v1` か、本機のネットワークからそのドメインにアクセスできるかを確認する |
+| 会話はできるがファイルを変更できない | Computer Use やツール呼び出しをオフにすると Agent が操作を実行できない。Model Configuration で Computer Use を有効にする |
+| Claude モデルに切り替えたい | `claude` または `claudemax` グループの Key を新規作成し、Cline に OpenAI Compatible プロバイダーを追加して、Model ID に `claude-fable-5-2` を入力する |
+
+公式リファレンス：[Cline：OpenAI Compatible プロバイダー](https://docs.cline.bot/provider-config/openai-compatible)。

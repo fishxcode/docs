@@ -1,12 +1,138 @@
 ---
 title: 在 Grok Build 中接入 FishXCode
 navTitle: Grok Build
-description: 了解如何在 Grok Build 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: 在 ~/.grok/config.toml 中添加自定义模型，通过 Anthropic Messages 或 OpenAI 协议调用 FishXCode。
 ---
 
+<Callout type="info" title="适用范围">
+  本页适用于 **xAI 推出的 Grok Build CLI**（命令 `grok`，npm 包 `@xai-official/grok` 1.0.92，核实日期 2026-11-30）。Grok Build 的自定义模型支持 `chat_completions`、`responses`、`messages` 三种后端，FishXCode 均可接入。
+</Callout>
 
-<ClientGuide name="Grok Build" icon="/img/clients/grok.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？请先完成 [账户注册与充值](/account)，并在控制台创建对应分组的 API Key。
 
-## 平台说明
+## 一、准备 FishXCode Key
 
-Grok Build 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+1. 打开 [API 密钥](https://fishxcode.com/keys) 页面创建 Key。
+2. 本页以 Anthropic Messages + `claude-fable-5-2` 为例，分组选择 `claude` 或 `claudemax`。
+3. 使用 GPT 模型时，改用 Codex 系分组的 Key，并选择 `chat_completions` 或 `responses` 后端。
+
+| 模型 | 所需分组 | `api_backend` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `messages` |
+| `claude-opus-5-5` | `claudemax` | `messages` |
+| `gpt-6.2-sol` | Codex 系 | `chat_completions` / `responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `chat_completions` |
+
+## 二、安装 Grok Build
+
+```bash tab="macOS / Linux / Git Bash"
+curl -fsSL https://x.ai/cli/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://x.ai/cli/install.ps1 | iex
+```
+
+安装后验证：
+
+```bash
+grok --version
+```
+
+首次启动会打开浏览器进行 xAI 账号登录。使用自定义模型时，登录不是必需的，但保留登录不会影响 FishXCode 配置。
+
+## 三、配置自定义模型
+
+编辑 `~/.grok/config.toml`，加入模型段落：
+
+```toml tab="Anthropic Messages（Claude 模型）"
+[model.fishxcode-claude]
+model = "claude-fable-5-2"
+name = "FishXCode Claude Fable 5.2"
+base_url = "https://api.fishxcode.com/v1"
+api_backend = "messages"
+context_window = 200000
+max_completion_tokens = 32000
+extra_headers = { "x-api-key" = "sk-你的FishXCode-Token", "anthropic-version" = "2023-06-01" }
+
+[models]
+default = "fishxcode-claude"
+```
+
+```toml tab="OpenAI Chat Completions（GPT 模型）"
+[model.fishxcode-gpt]
+model = "gpt-6.2-sol"
+name = "FishXCode GPT-6.2 Sol"
+base_url = "https://api.fishxcode.com/v1"
+api_backend = "chat_completions"
+env_key = "FISHXCODE_API_KEY"
+context_window = 128000
+max_completion_tokens = 32000
+
+[models]
+default = "fishxcode-gpt"
+```
+
+使用 OpenAI 协议时设置环境变量：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永久写入，需重开终端）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="messages 后端的鉴权方式不同">
+  Anthropic Messages 使用 `x-api-key` 请求头，而不是 `Authorization: Bearer`。因此 `messages` 后端应把 Key 放进 `extra_headers`，并同时带上 `anthropic-version = "2023-06-01"`。`chat_completions` / `responses` 后端才使用 `api_key` 或 `env_key`。
+</Callout>
+
+<Callout type="idea" title="base_url 的写法">
+  `api_backend = "messages"` 时 Grok 会请求 `<base_url>/messages`，因此 `base_url` 要写到 `/v1`（`https://api.fishxcode.com/v1`），最终请求 `https://api.fishxcode.com/v1/messages`。OpenAI 后端同理。
+</Callout>
+
+## 四、启动并验证
+
+列出已加载的模型：
+
+```bash
+grok models
+```
+
+能看到 `fishxcode-claude` 后，启动交互界面：
+
+```bash
+cd my-project
+grok
+```
+
+在 `/model` 中选择该模型，或直接用默认模型发送测试提示：
+
+```text
+请只回复：Grok Build 已接入 FishXCode
+```
+
+也可以不进入 TUI，直接跑一次：
+
+```bash
+grok -p "请只回复 OK" -m fishxcode-claude
+```
+
+## 五、切回官方配置
+
+1. 删除 `config.toml` 中的 `[model.fishxcode-*]` 段落，并把 `[models] default` 改回官方模型。
+2. 取消 `FISHXCODE_API_KEY` 环境变量（如果使用了 `env_key`）。
+3. 重新启动 `grok`。
+
+## 六、常见问题
+
+| 现象 | 原因与处理 |
+| - | - |
+| `grok models` 不显示自定义模型 | `config.toml` 的 TOML 语法错误，或段落名不是 `[model.<名称>]` |
+| 401 | `messages` 后端没有把 Key 放进 `extra_headers`，或 `env_key` 指向的环境变量为空 |
+| 404 | `base_url` 少了 `/v1`；`messages` 后端应由 Grok 追加 `/messages` |
+| 403 / 模型不可用 | Key 分组不包含该模型。Claude 需要 `claude` / `claudemax` 分组 |
+| 长对话过早触发压缩 | `context_window` 设置偏小，按模型实际上下文调大 |
+| 模型能回复但工具调用异常 | 换用 `claude-fable-5-2` 或 `gpt-6.2-sol` 重试；部分模型不支持完整的工具调用 |
+
+官方参考：[Grok Build：Custom Models](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/11-custom-models.md)、[Grok Build 文档](https://docs.x.ai/build/overview)。

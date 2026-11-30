@@ -1,15 +1,47 @@
 ---
-title: Qwen と Qwen Code
+title: Qwen と Qwen Code の違い
 navTitle: Qwen
-description: Qwen のチャットサイトとアプリはカスタム endpoint に対応しません。FishXCode には Qwen Code を使います。
+description: Qwen のチャット画面はカスタムエンドポイントアドレスに対応していません。FishXCode に接続するには Qwen Code を使用してください。
 ---
 
-Qwen Code は OpenAI、Anthropic、Gemini 互換 endpoint に対応します。Qwen のサイトとアプリには一般的な Base URL や API key の入力欄がありません。
-
-## Qwen Code を使う
-
-~/.qwen/settings.json に modelProviders を設定し、security.auth.selectedType でプロトコルを選びます。gpt-6.2-sol には Codex 系キーと https://api.fishxcode.com/v1 を使います。詳しい手順は Qwen Code ガイドを参照してください。
-
-<Callout type="warn" title="注意">
-  キーグループはモデルと一致させます。Claude は claude/claudemax、Gemini は gemini、GLM/DeepSeek は china です。
+<Callout type="warn" title="Qwen チャット画面は FishXCode に接続できません">
+  Qwen の Web 版、デスクトップチャット版、スマートフォン App は Alibaba Cloud のアカウント体系を使用しており、汎用的なカスタム Base URL / API Key の入力口が**ありません**。リクエストを `https://api.fishxcode.com` に向けることはできません。
 </Callout>
+
+## どの記事を参照すべきか
+
+| 使用している製品 | 接続可否 | 対応チュートリアル |
+| - | - | - |
+| Qwen Code（ターミナルコマンド `qwen`） | 可能。OpenAI / Anthropic / Gemini 互換エンドポイントに対応 | [Qwen Code で FishXCode を使う](/ja/qwencode) |
+| Qwen Code Companion（VS Code 拡張） | 可能。Qwen Code の `~/.qwen/settings.json` を共用 | [Qwen Code で FishXCode を使う](/ja/qwencode) |
+| Qwen Web 版 / App | カスタムエンドポイント非対応 | なし |
+
+## Qwen Code の最小設定
+
+```json
+{
+  "modelProviders": {
+    "openai": [
+      {
+        "id": "gpt-6.2-sol",
+        "name": "FishXCode GPT-6.2 Sol",
+        "baseUrl": "https://api.fishxcode.com/v1",
+        "envKey": "FISHXCODE_API_KEY"
+      }
+    ]
+  },
+  "env": {
+    "FISHXCODE_API_KEY": "sk-你的FishXCode-Token"
+  },
+  "security": {
+    "auth": {
+      "selectedType": "openai"
+    }
+  },
+  "model": {
+    "name": "gpt-6.2-sol"
+  }
+}
+```
+
+`~/.qwen/settings.json` に書き込んだ後 `qwen` を実行し、`/model` でモデルを確認してからテスト用のプロンプトを 1 文送信します。完全な手順、グループ要件、トラブルシューティングは [Qwen Code 接続チュートリアル](/ja/qwencode) を参照してください。

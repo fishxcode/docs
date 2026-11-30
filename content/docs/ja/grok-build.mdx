@@ -1,12 +1,138 @@
 ---
-title: Grok Build で FishXCode を使う
+title: Grok Build で FishXCode を使用する
 navTitle: Grok Build
-description: Grok Build で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: ~/.grok/config.toml にカスタムモデルを追加し、Anthropic Messages または OpenAI プロトコルで FishXCode を呼び出す方法を説明します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **xAI が提供する Grok Build CLI**（コマンド `grok`、npm パッケージ `@xai-official/grok` 1.0.92、確認日 2026-11-30）を対象としています。Grok Build のカスタムモデルは `chat_completions`、`responses`、`messages` の 3 種類のバックエンドをサポートしており、FishXCode はいずれにも接続できます。
+</Callout>
 
-<ClientGuide name="Grok Build" icon="/img/clients/grok.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、先に [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 1. FishXCode の Key を準備する
 
-Grok Build は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API Key](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは Anthropic Messages + `claude-fable-5-2` を例にし、グループは `claude` または `claudemax` を選択します。
+3. GPT モデルを使う場合は Codex 系グループの Key に切り替え、`chat_completions` または `responses` バックエンドを選択します。
+
+| モデル | 必要なグループ | `api_backend` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | `messages` |
+| `claude-opus-5-5` | `claudemax` | `messages` |
+| `gpt-6.2-sol` | Codex 系 | `chat_completions` / `responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `chat_completions` |
+
+## 2. Grok Build をインストールする
+
+```bash tab="macOS / Linux / Git Bash"
+curl -fsSL https://x.ai/cli/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://x.ai/cli/install.ps1 | iex
+```
+
+インストール後に確認します。
+
+```bash
+grok --version
+```
+
+初回起動時はブラウザーが開き、xAI アカウントへのログインが求められます。カスタムモデルを使用する場合、ログインは必須ではありませんが、ログインしたままでも FishXCode の設定には影響しません。
+
+## 3. カスタムモデルを設定する
+
+`~/.grok/config.toml` を編集し、モデルのセクションを追加します。
+
+```toml tab="Anthropic Messages（Claude モデル）"
+[model.fishxcode-claude]
+model = "claude-fable-5-2"
+name = "FishXCode Claude Fable 5.2"
+base_url = "https://api.fishxcode.com/v1"
+api_backend = "messages"
+context_window = 200000
+max_completion_tokens = 32000
+extra_headers = { "x-api-key" = "sk-你的FishXCode-Token", "anthropic-version" = "2023-06-01" }
+
+[models]
+default = "fishxcode-claude"
+```
+
+```toml tab="OpenAI Chat Completions（GPT モデル）"
+[model.fishxcode-gpt]
+model = "gpt-6.2-sol"
+name = "FishXCode GPT-6.2 Sol"
+base_url = "https://api.fishxcode.com/v1"
+api_backend = "chat_completions"
+env_key = "FISHXCODE_API_KEY"
+context_window = 128000
+max_completion_tokens = 32000
+
+[models]
+default = "fishxcode-gpt"
+```
+
+OpenAI プロトコルを使う場合は環境変数を設定します。
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永続化のためターミナルの再起動が必要）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="messages バックエンドは認証方式が異なります">
+  Anthropic Messages は `Authorization: Bearer` ではなく `x-api-key` リクエストヘッダーを使用します。そのため `messages` バックエンドでは Key を `extra_headers` に入れ、同時に `anthropic-version = "2023-06-01"` も指定してください。`api_key` または `env_key` を使うのは `chat_completions` / `responses` バックエンドです。
+</Callout>
+
+<Callout type="idea" title="base_url の書き方">
+  `api_backend = "messages"` のとき、Grok は `<base_url>/messages` をリクエストします。そのため `base_url` は `/v1` まで含めて `https://api.fishxcode.com/v1` と書き、最終的なリクエストは `https://api.fishxcode.com/v1/messages` になります。OpenAI バックエンドも同様です。
+</Callout>
+
+## 4. 起動して確認する
+
+読み込まれているモデルを一覧表示します。
+
+```bash
+grok models
+```
+
+`fishxcode-claude` が表示されたら、対話画面を起動します。
+
+```bash
+cd my-project
+grok
+```
+
+`/model` でこのモデルを選択するか、デフォルトモデルのままテスト用のプロンプトを送信します。
+
+```text
+「Grok Build は FishXCode に接続済み」とだけ返してください
+```
+
+TUI に入らずに 1 回だけ実行することもできます。
+
+```bash
+grok -p "OK とだけ返してください" -m fishxcode-claude
+```
+
+## 5. 公式設定に戻す
+
+1. `config.toml` から `[model.fishxcode-*]` セクションを削除し、`[models] default` を公式モデルに戻します。
+2. `env_key` を使用していた場合は `FISHXCODE_API_KEY` 環境変数を解除します。
+3. `grok` を再起動します。
+
+## 6. よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| `grok models` にカスタムモデルが表示されない | `config.toml` の TOML 構文エラー、またはセクション名が `[model.<名前>]` になっていません |
+| 401 | `messages` バックエンドで Key を `extra_headers` に入れていない、または `env_key` が指す環境変数が空です |
+| 404 | `base_url` に `/v1` が足りません。`messages` バックエンドでは Grok が `/messages` を追加します |
+| 403 / モデルが利用不可 | Key のグループにそのモデルが含まれていません。Claude には `claude` / `claudemax` グループが必要です |
+| 長い会話で早すぎる圧縮が発生する | `context_window` の設定が小さすぎます。モデルの実際のコンテキストに合わせて大きくしてください |
+| 応答は返るがツール呼び出しが異常 | `claude-fable-5-2` または `gpt-6.2-sol` に切り替えて再試行してください。一部のモデルは完全なツール呼び出しに対応していません |
+
+公式リファレンス：[Grok Build：Custom Models](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/11-custom-models.md)、[Grok Build ドキュメント](https://docs.x.ai/build/overview)。

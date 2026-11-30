@@ -1,12 +1,135 @@
 ---
-title: Usar FishXCode con Copilot
+title: Usar FishXCode con GitHub Copilot CLI
 navTitle: Copilot
-description: Aprende a configurar FishXCode en Copilot y a llamar a los modelos disponibles mediante la API compatible con OpenAI.
+description: Añade un proveedor de FishXCode en ~/.copilot/providers.json y usa BYOK para que Copilot CLI llame a modelos Claude o GPT.
 ---
 
+<Callout type="info" title="Alcance">
+  Esta página se aplica a **GitHub Copilot CLI** (versión verificada 1.0.117, fecha 2026-11-30), no al panel de chat de Copilot en VS Code. Copilot CLI permite conectar proveedores personalizados de tres tipos mediante `providers.json`: OpenAI, Azure y Anthropic; los de tipo OpenAI y Anthropic sirven para FishXCode.
+</Callout>
 
-<ClientGuide name="Copilot" icon="/img/clients/copilot.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> ¿Es tu primera vez? Completa antes el [registro de cuenta y la recarga](/es/account) y crea en la consola una API Key del grupo correspondiente.
 
-## Notas de la plataforma
+## 1. Prepara una clave de FishXCode
 
-Copilot se conecta mediante el protocolo compatible con OpenAI. Si el cliente ofrece campos personalizados de Base URL / API Key, complétalos con los datos anteriores; si solo admite endpoints compatibles con OpenAI, comprueba que la URL incluya `/v1`.
+1. Abre la página de [API Keys](https://fishxcode.com/keys) y crea una clave.
+2. Esta página usa Anthropic con `claude-fable-5-2` como ejemplo; elige el grupo `claude` o `claudemax`.
+3. Si usas modelos GPT, cambia a una clave de un grupo de la familia Codex y pon `openai` como `type` del proveedor.
+
+| Modelo | Grupo necesario | `type` del proveedor |
+| - | - | - |
+| `claude-fable-5-2` | `claude` o `claudemax` | `anthropic` |
+| `claude-opus-5-5` | `claudemax` | `anthropic` |
+| `gpt-6.2-sol` | Familia Codex | `openai` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai` |
+
+## 2. Instala Copilot CLI
+
+```bash tab="macOS / Linux"
+curl -fsSL https://gh.io/copilot-install | bash
+```
+
+```bash tab="Homebrew"
+brew install copilot-cli
+```
+
+```powershell tab="Windows (Winget)"
+winget install GitHub.Copilot
+```
+
+```bash tab="npm"
+npm install -g @github/copilot
+```
+
+Verifica la instalación:
+
+```bash
+copilot --version
+```
+
+## 3. Configura providers.json
+
+Edita `~/.copilot/providers.json` (puedes indicar otra ruta con `COPILOT_PROVIDERS_CONFIG`):
+
+```jsonc tab="Anthropic (modelos Claude)"
+{
+  "providers": [
+    {
+      "name": "fishxcode",
+      "type": "anthropic",
+      "baseUrl": "https://api.fishxcode.com",
+      "apiKey": "sk-你的FishXCode-Token"
+    }
+  ],
+  "models": [
+    {
+      "id": "claude-fable-5-2",
+      "provider": "fishxcode"
+    }
+  ]
+}
+```
+
+```jsonc tab="OpenAI (modelos GPT)"
+{
+  "providers": [
+    {
+      "name": "fishxcode-openai",
+      "type": "openai",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "apiKey": "sk-你的FishXCode-Token"
+    }
+  ],
+  "models": [
+    {
+      "id": "gpt-6.2-sol",
+      "provider": "fishxcode-openai"
+    }
+  ]
+}
+```
+
+<Callout type="warn" title="Las credenciales están en texto plano y no expanden variables de entorno">
+  El `apiKey` de `providers.json` se guarda en texto plano; expresiones como `$MY_API_KEY` se tratan como cadenas literales y no leen variables de entorno. Restringe los permisos del archivo a tu usuario (por ejemplo, `chmod 600 ~/.copilot/providers.json`) y no lo subas a ningún repositorio.
+</Callout>
+
+<Callout type="warn" title="El provider de cada modelo debe coincidir con el name del proveedor">
+  `models[].provider` debe coincidir exactamente con `providers[].name`. Para añadir varios modelos a un mismo proveedor, basta con repetir entradas en `models`.
+</Callout>
+
+## 4. Inicia y verifica
+
+Inicia indicando el modelo con `nombre-del-proveedor/ID-del-modelo`:
+
+```bash
+cd my-project
+copilot --model fishxcode/claude-fable-5-2
+```
+
+También puedes cambiar de modelo dentro de la sesión con `/model`. Envía un mensaje de prueba:
+
+```text
+Responde solo: Copilot CLI ya está conectado a FishXCode
+```
+
+<Callout type="idea" title="BYOK y suscripción">
+  BYOK no requiere una suscripción de Copilot ni consume GitHub AI Credits. El modelo debe admitir **llamadas a herramientas y salida en streaming**; si al usarlo por primera vez sigue siendo necesario iniciar sesión con GitHub para habilitar el CLI, guíate por lo que indique el cliente.
+</Callout>
+
+## 5. Volver a la configuración oficial
+
+1. Elimina de `providers.json` la entrada del proveedor de FishXCode y las entradas de modelos correspondientes.
+2. Reinicia `copilot` y usa `/model --global` para elegir un modelo propio de GitHub.
+
+## 6. Preguntas frecuentes
+
+| Síntoma | Causa y solución |
+| - | - |
+| El selector de modelos no muestra los modelos de FishXCode | `models[].provider` no coincide con el `name` del proveedor, o hay un error de sintaxis JSON |
+| 401 | `apiKey` incorrecta. Ten en cuenta que no se puede hacer referencia a variables de entorno con `$VAR` |
+| 404 | `baseUrl` y `type` no coinciden. `anthropic` usa la dirección raíz; `openai` usa `/v1` |
+| 403 o el modelo no está disponible | El grupo de la clave no incluye ese modelo. Claude requiere `claude` / `claudemax` |
+| La respuesta se corta o hay errores de contexto | Define `maxPromptTokens` y `maxOutputTokens` en la entrada del modelo, de acuerdo con la capacidad real del modelo |
+| Fallan las solicitudes a modelos GPT | Si el endpoint solo admite la Responses API, añade `"wireApi": "responses"` al proveedor |
+
+Referencia oficial: [GitHub Docs: Add LLM models to Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-llm-models).

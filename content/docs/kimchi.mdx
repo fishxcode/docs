@@ -1,12 +1,175 @@
 ---
-title: 在 Kimchi 中接入 FishXCode
+title: 在 Kimchi 中配合 FishXCode 使用
 navTitle: Kimchi
-description: 了解如何在 Kimchi 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: Kimchi 官方没有自定义端点入口；0.1.99 可通过本地 models.json 接入 FishXCode 的 OpenAI 兼容端点，属于未文档化能力，本文结论仅对应 0.1.99。
 ---
 
+<Callout type="warn" title="先说结论">
+  Kimchi（npm 包 `@getkimchi/kimchi`，本文核实版本 0.1.99）官方文档没有提供自定义 OpenAI / Anthropic 兼容 Base URL 的供应商入口，**官方支持范围内不能接入 FishXCode**。但 0.1.99 会读取本地 `models.json` 中的自定义 provider，把 FishXCode 写成 provider 后即可直接调用；该能力未出现在官方文档中，**不属于官方支持范围，本文结论仅对应 0.1.99**。
+</Callout>
 
-<ClientGuide name="Kimchi" icon="/img/clients/kimchi.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 一、官方支持范围
 
-## 平台说明
+Kimchi 的认证与模型选择以官方文档为准：
 
-Kimchi 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+- `KIMCHI_API_KEY` 环境变量，或 `~/.config/kimchi/config.json` 的 `api_key`
+- `kimchi login` 的 CAST AI SSO
+- Console → **Models → External Providers** 注册的账号级 provider：OpenAI、Anthropic、Azure、Bedrock、Databricks、GitHub Copilot 等
+
+External Providers 里的 OpenAI 和 Anthropic 只接收官方账号的 API Key，没有“任意 Base URL”字段；Azure / Databricks 的 URL 也只对应各自平台。因此 FishXCode 这类中转站不能通过官方 Console 接入。
+
+| 路径 | 能否接 FishXCode |
+| - | - |
+| Console → External Providers | 不能：没有自定义 Base URL 入口 |
+| 本地 `models.json` 自定义 provider | 可以，但属于未文档化能力（本文路径） |
+
+## 二、前置条件
+
+| 项目 | 要求 |
+| - | - |
+| Kimchi | 0.1.99（`kimchi --version` 核对） |
+| Node.js | 18 及以上（npm 安装方式） |
+| FishXCode Key | 选择 codex 系分组：`codex-team`、`codex-officially`、`codex-ultrafast`、`codex-plus`、`codex-pro` 之一 |
+| 模型 | `gpt-6.2-sol`（仅在上述 codex 分组可用） |
+
+一个 Key 只属于一个分组。用 Claude 分组或其他分组的 Key 调用 `gpt-6.2-sol` 会返回 403 / 模型不可用。
+
+## 三、安装 Kimchi 0.1.99
+
+推荐用 npm 固定版本：
+
+```bash
+npm install -g @getkimchi/kimchi@0.1.99
+kimchi --version
+```
+
+确认输出包含 `0.1.99`。官方安装脚本会安装最新版，不在本文核实范围内，请使用上面的 npm 固定版本。
+
+## 四、写入自定义 provider
+
+Kimchi 0.1.99 读取用户目录下的 `models.json`：
+
+```bash tab="macOS / Linux"
+~/.config/kimchi/harness/models.json
+```
+
+```powershell tab="Windows PowerShell"
+%USERPROFILE%\.config\kimchi\harness\models.json
+```
+
+如果目录不存在，先创建：
+
+```bash tab="macOS / Linux"
+mkdir -p ~/.config/kimchi/harness
+```
+
+```powershell tab="Windows PowerShell"
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.config\kimchi\harness"
+```
+
+写入下面的内容（把 `sk-你的FishXCode-Key` 换成你的 Key）：
+
+```json
+{
+  "providers": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "sk-你的FishXCode-Key",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "reasoning": false,
+          "input": ["text"],
+          "contextWindow": 128000,
+          "maxTokens": 16384
+        }
+      ]
+    }
+  }
+}
+```
+
+字段说明：
+
+- `baseUrl` 必须带 `/v1`，Kimchi 会请求 `<baseUrl>/chat/completions`。
+- `api` 固定为 `openai-completions`，走 OpenAI Chat Completions 协议。
+- `apiKey` 直接填 FishXCode 的 Key，不要加 `Bearer ` 前缀。
+- `models` 中只有 `id` 必填；省略的字段按默认值处理：`reasoning` 为 `false`、`input` 为 `["text"]`、`contextWindow` 为 `128000`、`maxTokens` 为 `16384`、费用为 0。
+- 不要删除或改写 `kimchi-dev` provider；Kimchi 管理该块，并在刷新模型时自动重建，其他 provider 会被保留。
+
+<Callout type="warn" title="为什么这是非官方路径">
+  - 该结构未出现在官方文档中，属于源码实现细节。升级后按新版本源码重新核对，不要沿用本文结论。
+  - `models.json` 中的 FishXCode Key 以明文保存。不要把该文件提交到仓库，也不要粘贴到截图、日志或聊天记录中。
+  - 0.1.99 源码在有可用非 Kimchi 模型时会跳过 Kimchi 登录检查，但这不是官方承诺的兼容性保证。
+  - 遇到问题时官方支持无法协助，生产环境请使用明确支持自定义端点的客户端。
+</Callout>
+
+## 五、启动并验证
+
+`--provider` 不能单独使用，必须和 `--model` 同时传入。
+
+首次安装后如果直接交互启动，Kimchi 会进入首次设置向导并要求 Kimchi API Key 或登录。自定义 provider 不依赖 Kimchi 账号，可以先用非交互模式跑一次：这会跳过向导，写入 skills 与迁移检查的初始化状态，之后交互启动不再进入 setup，同时验证端点：
+
+```bash
+kimchi --print "请只回复 OK" --provider fishxcode --model gpt-6.2-sol
+```
+
+输出包含 `OK` 即说明调用成功。之后再交互启动：
+
+```bash
+kimchi --provider fishxcode --model gpt-6.2-sol
+```
+
+在输入框发送：
+
+```text
+请只回复：Kimchi 已接入 FishXCode
+```
+
+也可以先直接验证 FishXCode 端点：
+
+```bash
+export FISHXCODE_API_KEY="sk-你的FishXCode-Key"
+curl -sS https://api.fishxcode.com/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $FISHXCODE_API_KEY" \
+  -d '{
+    "model": "gpt-6.2-sol",
+    "messages": [
+      { "role": "user", "content": "请只回复 OK" }
+    ]
+  }'
+```
+
+返回 200 且 `choices[0].message.content` 非空，说明端点、Key 与分组都正确。
+
+## 六、常见问题
+
+| 现象 | 原因与处理 |
+| - | - |
+| 401 | FishXCode Key 错误或已失效；重新生成 Key 后更新 `models.json` 的 `apiKey` |
+| 403 / 模型不可用 | Key 所属分组不包含 `gpt-6.2-sol`；用 codex 系分组重新创建 Key |
+| 404 / model not found | `baseUrl` 少了 `/v1`，或模型 ID 不是 `gpt-6.2-sol` |
+| 交互启动仍弹出 Kimchi 首次设置 | 先按第五节用 `--print` 跑一次；同时检查 `models.json` 的 JSON 语法、路径以及 `providers.fishxcode.models` 是否至少有一条模型 |
+| 启动后没有使用 FishXCode | 启动命令必须同时带 `--provider fishxcode --model gpt-6.2-sol`；只传 `--provider` 会被拒绝 |
+| 升级 Kimchi 后失效 | 自定义 provider 属于未文档化能力；升级后按新版本源码重新核对 `models.json` schema，不要沿用本文配置 |
+| 能否在 Console 的 External Providers 里填 FishXCode | 不能：OpenAI / Anthropic provider 只接收官方账号 Key，没有自定义 Base URL 字段 |
+
+## 七、推荐的替代路径
+
+| 目标 | 建议 |
+| - | - |
+| 使用 FishXCode 的 Claude 模型 | 用 [Claude Code](/start)、[Cline](/cline) 等支持自定义端点的客户端 |
+| 使用 FishXCode 的 GPT 模型 | 用 [Codex](/codex)、[Cline](/cline)、[Crush](/crush) |
+| 继续使用 Kimchi 的界面 | 在 Kimchi 中继续使用它自带的模型；需要 FishXCode 时另开一个 CLI 会话 |
+
+<Callout type="idea" title="Kimchi 与 Claude Code / Codex 的关系">
+  Kimchi 的安装脚本会给本机已有的 Claude Code 和 Codex 安装“工作报告”插件，用来统计这些会话的成本。官方明确说明这些插件**不会改变** Claude Code / Codex 的推理设置。因此，给 Claude Code / Codex 配置 FishXCode 需要按它们各自的教程操作，而不是在 Kimchi 里配置。
+</Callout>
+
+如果你希望 Kimchi 正式支持自定义端点，可以关注官方仓库更新，或向 CAST AI 提交需求。
+
+官方参考：[Kimchi GitHub 仓库](https://github.com/getkimchi/kimchi)、[Kimchi 文档](https://docs.kimchi.dev)、[Supported Providers](https://docs.kimchi.dev/docs/supported-providers)。

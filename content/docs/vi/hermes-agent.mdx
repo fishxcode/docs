@@ -1,12 +1,51 @@
 ---
-title: Sử dụng FishXCode với Hermes Agent
+title: Kết nối FishXCode trong Hermes Agent
 navTitle: Hermes Agent
-description: Tìm hiểu cách cấu hình FishXCode trong Hermes Agent và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Hermes Agent kết nối FishXCode qua Custom endpoint; các bước cài đặt và cấu hình đầy đủ xem ở trang kết nối Hermes.
 ---
 
+<Callout type="info" title="Hướng dẫn đầy đủ ở trang khác">
+  Việc cài đặt Hermes Agent (gồm Web3Hermes), cấu hình tương tác `hermes model` và xử lý sự cố đã được tổng hợp tại **[Sử dụng FishXCode trong Hermes](/vi/hermes)**. Trang này chỉ đưa ra bảng tra cứu tham số nhanh.
+</Callout>
 
-<ClientGuide name="Hermes Agent" icon="/img/clients/hermes.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Bảng tra cứu tham số kết nối
 
-## Ghi chú về nền tảng
+| Mục cấu hình | Giá trị |
+| - | - |
+| Provider | `Custom endpoint` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | Key tạo trong bảng điều khiển |
+| Model ví dụ | `gpt-6.2-sol` (nhóm họ Codex) |
+| Ngữ cảnh tối thiểu | Khuyến nghị từ 64K trở lên |
 
-Hermes Agent kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+Các trường chính trong `~/.hermes/config.yaml`:
+
+```yaml
+model:
+  default: gpt-6.2-sol
+  provider: custom
+  base_url: https://api.fishxcode.com/v1
+```
+
+Key đặt trong `~/.hermes/.env`:
+
+```bash
+OPENAI_API_KEY=sk-your-fishxcode-key
+```
+
+Sau đó chạy:
+
+```bash
+hermes config check
+hermes
+```
+
+<Callout type="warn" title="Lấy config.yaml làm chuẩn">
+  Khi `model.provider` là `custom`, Hermes vẫn đọc `OPENAI_BASE_URL` trong `.env`; hướng dẫn này thống nhất chỉ định endpoint trong `model.base_url` của `~/.hermes/config.yaml`, tránh xung đột cấu hình ở hai nơi. `LLM_MODEL` là biến do script cài đặt cũ dùng; phiên bản mới lấy `config.yaml` làm nguồn model và không còn phụ thuộc biến này. `OPENAI_API_KEY` vẫn đặt trong `~/.hermes/.env`.
+</Callout>
+
+## Bước tiếp theo
+
+- Cài đặt và cấu hình đầy đủ: [Sử dụng FishXCode trong Hermes](/vi/hermes)
+- Model và nhóm: [Các model được hỗ trợ](/vi/models), [Quy tắc tính phí và nhóm](/vi/billing-groups)
+- Agent thông dụng khác: [Paseo](/vi/paseo), [Orca](/vi/orca)

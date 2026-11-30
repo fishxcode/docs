@@ -219,8 +219,13 @@ Tras guardar, **cierra y vuelve a abrir VSCode**; el complemento podrá conectar
 
 ### Error 403
 
-Saldo insuficiente: recarga en la consola y reintenta.
+Un 403 suele indicar que el upstream rechazó el acceso. La causa habitual es que **el grupo de la clave actual no incluye el modelo seleccionado**, o que el modelo tiene acceso restringido, no que falte saldo. Realice la comprobación en este orden:
 
+1. Confirme el grupo de la clave en la consola: los modelos Claude requieren el grupo `claude` o `claudemax`. Consulte [Reglas de facturación y grupos](/es/billing-groups).
+2. Confirme que el modelo seleccionado con `/model` está disponible en ese grupo.
+3. Vaya a **Consola → Registros de uso → Registros de errores** para ver el error concreto de esta solicitud; si contacta con soporte, incluya el `request_id`.
+
+Para ver la explicación completa de los códigos de error, consulte [Registros de errores](/es/error-logs).
 
 ### Problemas de conexión o errores 400/401 en Windows
 

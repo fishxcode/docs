@@ -1,50 +1,163 @@
 ---
 title: Qwen Code で FishXCode を使う
 navTitle: Qwen Code
+description: ~/.qwen/settings.json の modelProviders 設定で、Qwen Code を FishXCode の OpenAI 互換 API に向けます。
 ---
 
-## Qwen Code をインストールする
+Qwen Code は `~/.qwen/settings.json` の `modelProviders` でモデルを宣言し、`security.auth.selectedType` で起動時に使うプロトコルを指定します。環境変数を設定するだけでは認証方式が自動で切り替わらないバージョンもあるため、以下の単一ファイル設定をそのまま使うことを推奨します。
 
-```bash tab="pnpm"
-pnpm install -g @qwen-code/qwen-code
+## 1. FishXCode Key の準備
+
+1. [アカウント登録とチャージ](/ja/account) を完了します。
+2. [API キー](https://fishxcode.com/keys) ページで Key を作成します。
+3. 本チュートリアルでは `gpt-6.2-sol` を使用するため、グループは **Codex 系**（`codex-plus`、`codex-team` など）を選択します。
+
+<Callout type="warn" title="モデルとグループは必ず一致させる">
+  `gpt-6.2-sol` は Codex 系グループでのみ利用できます。Claude モデルには `claude` / `claudemax`、Gemini には `gemini`、GLM / DeepSeek には `china` が必要です。詳細は [課金ルールとグループ](/ja/billing-groups) を参照してください。
+</Callout>
+
+## 2. Qwen Code のインストール
+
+```bash tab="macOS / Linux（推奨）"
+curl -fsSL https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.sh | bash
 ```
 
-```bash tab="npm"
+```powershell tab="Windows PowerShell（推奨）"
+irm https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.ps1 | iex
+```
+
+```bash tab="npm（代替、Node.js 22 以上が必要）"
 npm install -g @qwen-code/qwen-code
 ```
 
-```bash tab="yarn"
-yarn global add @qwen-code/qwen-code
+インストール後にターミナルを開き直して確認します：
+
+```bash
+qwen --version
 ```
 
-```bash tab="bunx"
-bunx --global @qwen-code/qwen-code
-```
+## 3. モデルプロバイダーの設定
 
-## Qwen Code を設定する
-
-`modelProviders.openai`、`security.auth.selectedType: "openai"`、`model.name: "gpt-6.2-sol"` を含む `~/.qwen/settings.json` を作成または編集します。`https://api.fishxcode.com/v1` と Codex 系のキーを使います。
+`~/.qwen/settings.json` を作成または編集します（既に他の設定がある場合は、以下のフィールドだけをマージしてください）：
 
 ```json
 {
   "modelProviders": {
-    "openai": [{
-      "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-6.2 Sol",
-      "baseUrl": "https://api.fishxcode.com/v1",
-      "envKey": "FISHXCODE_API_KEY"
-    }]
+    "openai": [
+      {
+        "id": "gpt-6.2-sol",
+        "name": "FishXCode GPT-6.2 Sol",
+        "baseUrl": "https://api.fishxcode.com/v1",
+        "description": "FishXCode Codex グループ",
+        "envKey": "FISHXCODE_API_KEY"
+      }
+    ]
   },
   "env": {
-    "FISHXCODE_API_KEY": "sk-xxx"
+    "FISHXCODE_API_KEY": "sk-你的FishXCode-Token"
   },
-  "security": { "auth": { "selectedType": "openai" } },
-  "model": { "name": "gpt-6.2-sol" }
+  "security": {
+    "auth": {
+      "selectedType": "openai"
+    }
+  },
+  "model": {
+    "name": "gpt-6.2-sol"
+  }
 }
 ```
 
-## すぐに起動する
+各フィールドの役割：
+
+| フィールド | 説明 |
+| - | - |
+| `modelProviders.openai` | OpenAI 互換モデルを宣言する。キー名 `openai` はプロトコル種別を表す |
+| `id` | FishXCode に送信する実際のモデル ID。[対応モデル](/ja/models) と一致させる |
+| `baseUrl` | FishXCode の OpenAI 互換アドレス。`/v1` を含める |
+| `envKey` | キーを格納する環境変数名。下の `env` と対応する |
+| `security.auth.selectedType` | 起動時に使うプロトコル。この項目がないと対話式の `/auth` に入る |
+| `model.name` | 起動時に既定で使うモデル。いずれかの `id` と一致させる |
+
+<Callout type="idea" title="キーをどこに置くと安全か">
+  `settings.json` の `env` は平文で、本機での簡単な検証に向いています。長期的に使う場合は、キーを `~/.qwen/.env` に置く（`settings.json` より優先）、またはシェルで `export FISHXCODE_API_KEY` する（最優先）ことを推奨します。その後、設定の `env` から該当するキーと値を削除してください。
+</Callout>
+
+## 4. 起動と確認
 
 ```bash
+cd my-project
 qwen
 ```
+
+起動後、まず認証方式とモデルを確認します：
+
+```text
+/auth
+/model
+```
+
+`openai` プロトコル下の `gpt-6.2-sol` が見えるはずです。現在の状態を直接確認することもできます：
+
+```text
+/doctor
+```
+
+その後、送信します：
+
+```text
+「Qwen Code は FishXCode に接続済み」とだけ返してください
+```
+
+## 5. 任意：Claude または Gemini への接続
+
+Qwen Code は複数プロトコルをサポートしますが、モデルごとに FishXCode のグループが異なるため、それぞれ Key を作成する必要があります：
+
+```json
+{
+  "modelProviders": {
+    "anthropic": [
+      {
+        "id": "claude-fable-5-2",
+        "name": "FishXCode Claude Fable 5.2",
+        "baseUrl": "https://api.fishxcode.com",
+        "envKey": "FISHXCODE_CLAUDE_KEY"
+      }
+    ],
+    "gemini": [
+      {
+        "id": "gemini-3.6-flash",
+        "name": "FishXCode Gemini 3.6 Flash",
+        "baseUrl": "https://api.fishxcode.com",
+        "envKey": "FISHXCODE_GEMINI_KEY"
+      }
+    ]
+  },
+  "env": {
+    "FISHXCODE_CLAUDE_KEY": "sk-你的Claude分组Key",
+    "FISHXCODE_GEMINI_KEY": "sk-你的Gemini分组Key"
+  },
+  "security": {
+    "auth": {
+      "selectedType": "openai"
+    }
+  },
+  "model": {
+    "name": "gpt-6.2-sol"
+  }
+}
+```
+
+複数プロトコルを設定した後は、`/model` でプロトコルグループを切り替えます。切り替え後にモデル利用不可が出た場合は、まず対応する Key のグループを確認してください。
+
+## 6. よくある質問
+
+| 症状 | 原因と対処 |
+| - | - |
+| 起動時に依然としてログイン方式の選択を求められる | `security.auth.selectedType` が未設定、または値が `openai` ではない |
+| `/model` に設定したモデルが表示されない | `modelProviders` の構造が誤っている、または `id` と `model.name` が一致していない |
+| モデル不存在 / 403 が表示される | Key のグループにそのモデルが含まれていない。`gpt-6.2-sol` には Codex 系グループが必要 |
+| 401 が返る | `envKey` が指す変数が未設定、または Key が無効 |
+| 設定変更が反映されない | 変更したのが `~/.qwen/settings.json` か確認する。プロジェクト設定とユーザー設定のマージ時に競合する可能性がある |
+| shell 変数と `env` を同時に設定した | shell が優先され、実際には shell の値が使われる |
+
+公式リファレンス：[Qwen Code：認証](https://qwenlm.github.io/qwen-code-docs/zh/users/configuration/auth/)、[Qwen Code 概要](https://qwenlm.github.io/qwen-code-docs/zh/users/overview/)。

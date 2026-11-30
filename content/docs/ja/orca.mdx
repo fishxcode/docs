@@ -1,12 +1,78 @@
 ---
-title: Orca で FishXCode を使う
+title: Orca で FishXCode を使用する
 navTitle: Orca
-description: Orca で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Orca は Agent IDE であり、自身にモデルエンドポイントの設定はありません。基盤となる Claude Code / Codex に FishXCode を設定すると、Orca が自動的に再利用します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Orca Agent IDE**（確認済みバージョン 1.4.283、日付 2026-11-30）を対象としています。Orca 自身にはモデルの API Key や Base URL の設定がありません。本機の CLI Agent（Claude Code、Codex など）を実行し、モデル設定はそれら CLI 自身の設定ファイルから取得します。
+</Callout>
 
-<ClientGuide name="Orca" icon="/img/clients/orca.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、先に [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 1. Orca のモデルはどこから来るのか
 
-Orca は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+Orca は **Agent IDE / ターミナルシェル**です。ワークスペース、セッション、マルチ Agent の編成を担当し、推論リクエストは基盤の CLI が送信します。公式説明によると Orca はモデルアクセスを内包も再販もしていません。そのため次のようになります。
+
+| Orca で使いたいモデル | 実際に設定する場所 |
+| - | - |
+| Claude モデル | 本機の Claude Code の設定（Orca は `~/.claude` を自動で読み取ります） |
+| GPT モデル | 本機の Codex の `~/.codex/config.toml` |
+| その他の CLI Agent | その CLI 自身のプロバイダー設定 |
+
+## 2. Orca をインストールする
+
+[orca.dev/download](https://orca.dev/download) からお使いのプラットフォーム向けのインストーラーをダウンロードするか、次のコマンドを実行します。
+
+```bash
+brew install --cask stablyai/orca/orca
+```
+
+## 3. 基盤の CLI を設定する
+
+### Claude Code（Orca が自動的に再利用）
+
+[Claude Code 接続チュートリアル](/ja/start) に従って設定を完了します。核心は `~/.claude/settings.json` の `env` です。
+
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://api.fishxcode.com",
+    "ANTHROPIC_AUTH_TOKEN": "sk-你的FishXCode-Token"
+  }
+}
+```
+
+保存後、まず通常のターミナルで Claude Code が正常に会話できることを確認してから、Orca に戻ってください。
+
+### Codex
+
+[Codex 接続チュートリアル](/ja/codex) に従って `~/.codex/config.toml` を編集し、`model_provider` を FishXCode に向け、モデルには `gpt-6.2-sol` を指定します。
+
+## 4. Orca で Agent を起動する
+
+1. Orca を開き、基盤の CLI が含まれるワークスペースを選択します。
+2. 新しいセッションを作成するときに Claude Code または Codex Agent を選択します。
+3. テスト用のプロンプトを送信します。
+
+   ```text
+   「Orca は FishXCode に接続済み」とだけ返してください
+   ```
+
+リクエストは基盤の CLI から送信されるため、FishXCode の使用量はコンソールの **使用ログ** で Key ごとに確認できます。
+
+## 5. 公式設定に戻す
+
+`~/.claude/settings.json` の `ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN` を削除または元に戻し、Codex の設定も元に戻します。Orca 側で個別に切り替える必要はありません。
+
+## 6. よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| Orca の設定に API Key がない | Orca はモデルに直接接続しません。設定は基盤の CLI に置く必要があります |
+| Orca 内で 401 が発生する | 基盤の CLI の設定が有効になっていません。まず通常のターミナルでその CLI を実行して確認してください |
+| 設定を変更しても Orca が古い値を使う | Orca と基盤 CLI のセッションを終了して開き直し、設定を再読み込みさせてください |
+| 403 / モデルが利用不可 | 基盤の CLI が使う Key のグループにそのモデルが含まれていません |
+| 複数の Agent で同じ Key を共有する | Orca ではワークスペースごとに異なる CLI 設定を使えますが、Key の権限は FishXCode のグループによって決まります |
+
+公式リファレンス：[Orca がサポートする Agent](https://orca.dev/docs/agents/supported)、[Orca ドキュメント](https://orca.dev/docs/)。

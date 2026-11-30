@@ -1,15 +1,29 @@
 ---
 title: Utiliser FishXCode avec Antigravity CLI
 navTitle: Antigravity CLI
-description: Connectez Antigravity CLI avec une clé Gemini et GOOGLE_GEMINI_BASE_URL.
+description: Antigravity CLI se connecte à FishXCode via l'authentification par clé API Gemini et l'endpoint personnalisé GOOGLE_GEMINI_BASE_URL.
 ---
 
-Antigravity CLI utilise le protocole Gemini natif, et non l’endpoint compatible OpenAI /v1.
+Antigravity CLI (commande `agy`) peut se connecter à FishXCode, mais utilise le **protocole natif Gemini**, et non le protocole compatible OpenAI.
 
-## Configurer et lancer
+Pour l'installation complète, la configuration, la vérification et le retour au compte officiel, consultez [Utiliser FishXCode avec Antigravity](/fr/antigravity).
 
-Définissez modelProvider sur gemini dans ~/.gemini/antigravity-cli/settings.json, exportez GEMINI_API_KEY et GOOGLE_GEMINI_BASE_URL=https://api.fishxcode.com, puis lancez agy. Utilisez une clé du groupe gemini.
+La configuration essentielle est la suivante :
 
-<Callout type="warn" title="注意">
-  Utilisez l’URL racine sans /v1 et consultez le guide Antigravity complet pour l’installation et le dépannage.
+Écrivez dans `~/.gemini/antigravity-cli/settings.json` :
+
+```json
+{
+  "modelProvider": "gemini"
+}
+```
+
+```bash
+export GEMINI_API_KEY="sk-你的FishXCode-Token"
+export GOOGLE_GEMINI_BASE_URL="https://api.fishxcode.com"
+agy
+```
+
+<Callout type="warn" title="Attention">
+  La clé API doit appartenir au groupe `gemini` ; `GOOGLE_GEMINI_BASE_URL` doit contenir l'adresse racine, sans ajouter `/v1`.
 </Callout>

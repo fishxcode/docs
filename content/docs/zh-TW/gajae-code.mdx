@@ -1,12 +1,146 @@
 ---
 title: 在 Gajae Code 中接入 FishXCode
 navTitle: Gajae Code
-description: 瞭解如何在 Gajae Code 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: 透過 Gajae Code CLI 的 models.yml 自訂供應商設定，把 gjc 指向 FishXCode 的 OpenAI 相容介面。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **Gajae Code CLI**（終端機指令 `gjc`，npm 套件 `gajae-code`，核實版本 0.22.3）。Gajae Code 透過 `~/.gjc/agent/models.yml` 宣告自訂供應商，可直接接入 FishXCode 的 OpenAI 相容介面。
+</Callout>
 
-<ClientGuide name="Gajae Code" icon="/img/clients/generic.svg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？請先完成 [帳戶註冊與儲值](/zh-TW/account)，並在控制台建立對應分組的 API Key。
 
-## 平台說明
+## 一、準備 FishXCode Key
 
-Gajae Code 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立 Key。
+2. 依本教學要使用的模型選擇分組。Gajae Code 的同一個工作階段只能使用一個分組的 Key，切換模型類別時要同時切換 Key。
+
+| 模型 | 所需分組 | 接入協定 |
+| - | - | - |
+| `gpt-6.2-sol` | Codex 系列分組，如 `codex-plus`、`codex-team` | OpenAI 相容 |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | OpenAI 相容或 Anthropic 相容 |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | OpenAI 相容 |
+| `grok-4.7` | `grok` | OpenAI 相容 |
+
+<Callout type="warn" title="一個 Key 只屬於一個分組">
+  FishXCode 的 Key 建立後分組不可混用。`gpt-6.2-sol` 不能使用 Claude 分組 Key，反之亦然。需要同時使用多類模型時，請分別建立 Key 並在 `models.yml` 中設定多個供應商項目。
+</Callout>
+
+## 二、安裝 Gajae Code
+
+```bash tab="macOS / Linux（官方指令碼，推薦）"
+curl -fsSL https://raw.githubusercontent.com/Yeachan-Heo/gajae-code/main/scripts/install.sh -o gjc-install.sh
+sh gjc-install.sh
+```
+
+```powershell tab="Windows PowerShell（官方指令碼，推薦）"
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/Yeachan-Heo/gajae-code/main/scripts/install.ps1 -OutFile gjc-install.ps1
+powershell -File gjc-install.ps1
+```
+
+```bash tab="npm（需要已安裝 Bun ≥ 1.4）"
+npm install -g gajae-code
+```
+
+<Callout type="warn" title="npm 套件只是 Bun 啟動器">
+  `gajae-code` 的 npm 套件版本為 0.22.3，`bin` 是 Bun 指令碼，`engines` 要求 Bun ≥ 1.4.0。沒有安裝 Bun 時請使用上方的官方指令碼，指令碼自帶執行環境。
+</Callout>
+
+安裝後重開終端機並驗證：
+
+```bash
+gjc --version
+```
+
+## 三、設定 FishXCode 供應商
+
+先在目前終端機設定金鑰。`models.yml` 只保存環境變數名稱，不保存明文 Key：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永久寫入，需重開終端機）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+建立或編輯 `~/.gjc/agent/models.yml`。以下範例使用 `gpt-6.2-sol`，因此 Key 必須屬於 Codex 系列分組：
+
+```yaml
+providers:
+  fishxcode:
+    baseUrl: https://api.fishxcode.com/v1
+    api: openai-completions
+    apiKeyEnv: FISHXCODE_API_KEY
+    models:
+      - id: gpt-6.2-sol
+        name: FishXCode GPT-6.2 Sol
+        contextWindow: 128000
+        maxTokens: 32000
+```
+
+欄位說明：
+
+| 欄位 | 說明 |
+| - | - |
+| `baseUrl` | FishXCode 的 OpenAI 相容位址，必須包含 `/v1` |
+| `api` | 使用 `openai-completions`（Chat Completions 協定） |
+| `apiKeyEnv` | 保存金鑰的環境變數名稱，不要直接寫 `sk-...` |
+| `id` | 傳送給 FishXCode 的真實模型 ID，必須與 [支援的模型](/zh-TW/models) 一致 |
+| `contextWindow` / `maxTokens` | 用戶端預算，依實際模型能力調整，不代表伺服器端承諾相同大小 |
+
+<Callout type="idea" title="想讓模型選擇器自動取得清單？">
+  可以在供應商下加入 `discovery`，讓 Gajae Code 呼叫 FishXCode 的 `/v1/models`：
+
+  ```yaml
+  discovery:
+    type: openai-models-list
+  ```
+
+  如果發現清單取得失敗，或出現目前 Key 無法使用的模型，請刪除 `discovery`，只保留 `models` 中的明確項目即可。
+</Callout>
+
+如果檔案中已有其他供應商，只合併 `providers.fishxcode` 這一段，不要整體覆寫。Gajae Code 啟動時會驗證設定，未知的 `provider` / `model` 欄位會直接報錯。
+
+## 四、啟動並驗證
+
+進入專案目錄啟動：
+
+```bash
+cd my-project
+gjc
+```
+
+在工作階段中執行：
+
+```text
+/model
+```
+
+在模型選擇器中選擇 `fishxcode/gpt-6.2-sol`。設定正確時不需要額外 `/login`；金鑰來自 `FISHXCODE_API_KEY`。選擇後傳送測試提示：
+
+```text
+請只回覆：Gajae Code 已接入 FishXCode
+```
+
+收到正常回覆即接入成功。也可以用 `gjc --tmux` 啟動 tmux 工作階段，模型選擇方式相同。
+
+## 五、切回官方設定
+
+1. 備份 `~/.gjc/agent/models.yml`。
+2. 刪除 `providers.fishxcode` 這一段；如果檔案只為 FishXCode 建立，也可以把整個檔案移走。
+3. 取消 `FISHXCODE_API_KEY` 環境變數（臨時設定可執行 `unset FISHXCODE_API_KEY`）。
+4. 重新執行 `gjc`，用 `/login` 選擇官方供應商，再用 `/model` 切換模型。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| 返回 401 | `FISHXCODE_API_KEY` 沒有在目前終端機生效，或 Key 已刪除、停用。用 `echo $FISHXCODE_API_KEY` 確認後重新啟動 `gjc` |
+| 返回 403 / 模型無法使用 | Key 的分組不包含所選模型。`gpt-6.2-sol` 需要 Codex 系列分組，`claude-*` 需要 `claude` 或 `claudemax` |
+| 啟動時報未知 provider / model | YAML 縮排或欄位名稱錯誤。`providers` 下是供應商鍵，`models` 下是模型清單，`id` 必須是真實模型 ID |
+| 模型選擇器裡找不到 FishXCode | 先確認 `models.yml` 路徑是 `~/.gjc/agent/models.yml`；刪除 `discovery` 後重試；重新啟動 `gjc` 再開啟 `/model` |
+| 修改設定後不生效 | macOS / Windows 不做設定熱重載，需要結束並重新執行 `gjc`；Linux 下儲存後會在下一次請求前生效 |
+| 同一工作階段想換 Claude 模型 | 新建一個 `claude` 或 `claudemax` 分組的 Key，在 `models.yml` 中新增第二個供應商項目，再在 `/model` 中切換 |
+
+官方參考：[Gajae Code 自訂供應商與多帳號](https://github.com/Yeachan-Heo/gajae-code/blob/main/docs/custom-providers-and-multi-account.md)、[models.yml 欄位參考](https://github.com/Yeachan-Heo/gajae-code/blob/main/docs/models.md)、[GitHub 儲存庫](https://github.com/Yeachan-Heo/gajae-code)。

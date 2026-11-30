@@ -1,12 +1,130 @@
 ---
-title: Использование FishXCode с MiniMax Code
+title: Использование FishXCode в MiniMax Code
 navTitle: MiniMax Code
-description: Узнайте, как настроить FishXCode в MiniMax Code и вызывать доступные модели через API, совместимый с OpenAI.
+description: Через конфигурацию custom_provider в MiniMax Code подключите FishXCode по протоколу Anthropic Messages или OpenAI-совместимому протоколу.
 ---
 
+<Callout type="info" title="Область применения">
+  Эта страница относится к **MiniMax Code CLI** (npm-пакет `@minimax-ai/code`, команда `mcode`, проверенная версия 0.8.0, дата 2026-11-30). MiniMax Code поддерживает `custom_provider`, поэтому FishXCode можно подключить по одному из трёх протоколов: `anthropic-messages`, `openai-completions` или `openai-responses`.
+</Callout>
 
-<ClientGuide name="MiniMax Code" icon="/img/clients/micode.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Впервые здесь? Сначала пройдите [регистрацию и пополнение аккаунта](/ru/account) и создайте в консоли API Key нужной группы.
 
-## Особенности платформы
+## 1. Подготовка ключа FishXCode
 
-MiniMax Code подключается через протокол, совместимый с OpenAI. Если клиент поддерживает собственные поля Base URL / API Key, заполните их данными выше; если он работает только с эндпоинтами, совместимыми с OpenAI, убедитесь, что адрес содержит `/v1`.
+1. Откройте страницу [Ключи](https://fishxcode.com/keys) и создайте ключ.
+2. На этой странице в качестве примера используется Anthropic Messages + `claude-fable-5-2`, группа — `claude` или `claudemax`.
+3. Если нужны модели GPT, используйте ключ группы семейства Codex и укажите в `api` значение `openai-completions` или `openai-responses`.
+
+| Модель | Требуемая группа | Значение `api` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` или `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Семейство Codex | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. Установка MiniMax Code
+
+Требуется Node.js 22.19 или версии с 24 по 26:
+
+```bash
+npm install -g @minimax-ai/code \
+  --allow-scripts=@minimax-ai/code,better-sqlite3 \
+  --registry=https://registry.npmjs.org/
+```
+
+Проверка после установки:
+
+```bash
+mcode --version
+```
+
+## 3. Настройка custom_provider
+
+Отредактируйте `~/.minimax/config.yaml` (каталог данных может отличаться в зависимости от способа установки; ориентируйтесь на подсказку при первом запуске `mcode`) и добавьте:
+
+```yaml tab="Протокол Anthropic"
+custom_provider:
+  fishxcode:
+    kind: custom
+    enabled: true
+    api: anthropic-messages
+    options:
+      baseURL: https://api.fishxcode.com
+      apiKey: sk-你的FishXCode-Token
+    models:
+      claude-fable-5-2:
+        limit:
+          context: 200000
+          output: 32000
+        tool_call: true
+```
+
+```yaml tab="Протокол OpenAI"
+custom_provider:
+  fishxcode-openai:
+    kind: custom
+    enabled: true
+    api: openai-completions
+    options:
+      baseURL: https://api.fishxcode.com/v1
+      apiKey: sk-你的FishXCode-Token
+    models:
+      gpt-6.2-sol:
+        limit:
+          context: 128000
+          output: 32000
+        tool_call: true
+```
+
+<Callout type="warn" title="baseURL определяется протоколом">
+  Для `anthropic-messages` указывается корневой адрес `https://api.fishxcode.com`, и MiniMax Code нормализует его до `/v1/messages`; для `openai-completions` / `openai-responses` указывается `https://api.fishxcode.com/v1`. Смешивать эти варианты нельзя.
+</Callout>
+
+<Callout type="warn" title="О ссылках на переменные окружения">
+  Документация разных версий MiniMax Code неодинаково описывает раскрытие переменных вида `${ENV}`. Чтобы конфигурация гарантированно работала, на этой странице ключ записывается буквально; следите, чтобы файл не попал в систему контроля версий, и ограничьте права на файл (например, `chmod 600 ~/.minimax/config.yaml`).
+</Callout>
+
+<Callout type="idea" title="models — это словарь">
+  Каждый элемент внутри `models` имеет ключом ID модели и не является массивом. ID модели должен полностью совпадать с ID, который возвращает FishXCode.
+</Callout>
+
+## 4. Запуск и проверка
+
+1. Сначала проверьте доступность провайдера:
+
+   ```bash
+   mcode provider test fishxcode
+   ```
+
+   То же можно сделать в интерактивном интерфейсе, выбрав провайдера в `/provider` или `/model`.
+2. После успешной проверки запустите с указанием модели в командной строке:
+
+   ```bash
+   cd my-project
+   mcode --model custom_provider:fishxcode/claude-fable-5-2
+   ```
+
+3. Отправьте тестовый запрос:
+
+   ```text
+   Ответь только: MiniMax Code подключён к FishXCode
+   ```
+
+## 5. Возврат к официальной конфигурации
+
+1. Удалите узел `custom_provider.fishxcode` из `config.yaml`.
+2. Перезапустите `mcode` и верните официальную модель в настройках.
+
+## 6. Частые вопросы
+
+| Симптом | Причина и решение |
+| - | - |
+| `mcode provider test` завершается ошибкой | `baseURL` не соответствует `api` или ключ недействителен |
+| 401 | Ключ скопирован не полностью; если использовалась ссылка `${ENV}`, попробуйте записать ключ буквально |
+| 404 | Для протокола Anthropic ошибочно указан `/v1`, или для протокола OpenAI пропущен `/v1` |
+| 403 / модель недоступна | Группа ключа не содержит эту модель. Для Claude и GPT нужно отдельно создавать ключи |
+| В списке моделей нет пользовательской модели | `models` записан как массив или имя ключа модели не совпадает с реальным ID |
+| Ошибка вызова инструментов | Убедитесь, что указано `tool_call: true`, и используйте модель с поддержкой вызова инструментов |
+
+Официальные материалы: [документация MiniMax Code](https://agent.minimax.io/docs).

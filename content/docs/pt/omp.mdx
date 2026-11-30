@@ -1,12 +1,131 @@
 ---
-title: Como usar o FishXCode com Oh My Pi
+title: Usar o FishXCode no Oh My Pi
 navTitle: Oh My Pi
-description: Saiba como configurar o FishXCode no Oh My Pi e chamar os modelos disponíveis pela API compatível com OpenAI.
+description: Declare o provedor FishXCode em ~/.omp/agent/models.yml e use o Oh My Pi com os protocolos Anthropic Messages ou OpenAI.
 ---
 
+<Callout type="info" title="Escopo">
+  Esta página se aplica ao **Oh My Pi (`omp`)** (pacote npm `@oh-my-pi/pi-coding-agent`, versão verificada 19.3.0, em 2026-11-30). É um fork do Pi mantido pela Stencil Labs, com suporte a endpoints personalizados como `anthropic-messages`, `openai-completions` e `openai-responses`.
+</Callout>
 
-<ClientGuide name="Oh My Pi" icon="/img/clients/omp.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Primeira vez aqui? Conclua primeiro o [cadastro da conta e recarga](/pt/account) e crie no Console a API Key do grupo correspondente.
 
-## Notas da plataforma
+## 1. Preparar a Key do FishXCode
 
-O Oh My Pi se conecta usando o protocolo compatível com OpenAI. Se o cliente oferecer campos personalizados de Base URL / API Key, preencha-os com as informações acima; se ele aceitar apenas endpoints compatíveis com OpenAI, verifique se a URL inclui `/v1`.
+1. Abra a página [Chaves de API](https://fishxcode.com/keys) e crie uma Key.
+2. Esta página usa Anthropic Messages + `claude-fable-5-2` como exemplo; selecione o grupo `claude` ou `claudemax`.
+3. Para modelos GPT, use uma Key de um grupo da família Codex e mude `api` para `openai-completions` ou `openai-responses`.
+
+| Modelo | Grupo necessário | Valor de `api` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` ou `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Família Codex | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. Instalar o Oh My Pi
+
+```bash tab="macOS / Linux"
+curl -fsSL https://omp.sh/install | sh
+```
+
+```powershell tab="Windows PowerShell"
+irm https://omp.sh/install.ps1 | iex
+```
+
+```bash tab="Homebrew"
+brew install can1357/tap/omp
+```
+
+Também é possível instalar com Bun (Bun ≥ 1.4.4): `bun install -g @oh-my-pi/pi-coding-agent`. Verifique após a instalação:
+
+```bash
+omp --version
+```
+
+## 3. Configurar o models.yml
+
+Edite `~/.omp/agent/models.yml` (`.yaml` também é aceito) e adicione:
+
+```yaml tab="Anthropic Messages (modelos Claude)"
+providers:
+  fishxcode:
+    baseUrl: https://api.fishxcode.com
+    api: anthropic-messages
+    apiKey: FISHXCODE_API_KEY
+    models:
+      - id: claude-fable-5-2
+        name: Claude Fable 5.2
+        contextWindow: 200000
+        maxTokens: 32000
+```
+
+```yaml tab="OpenAI Chat Completions (modelos GPT)"
+providers:
+  fishxcode-openai:
+    baseUrl: https://api.fishxcode.com/v1
+    api: openai-completions
+    apiKey: FISHXCODE_API_KEY
+    models:
+      - id: gpt-6.2-sol
+        name: GPT-6.2 Sol
+        contextWindow: 128000
+        maxTokens: 32000
+```
+
+Defina a variável de ambiente da chave:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell (grava permanentemente, reabra o terminal)"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="Prefira o nome da variável de ambiente">
+  O `apiKey` em `models.yml` é resolvido por padrão como **nome de variável de ambiente**, então escreva `FISHXCODE_API_KEY` e coloque o valor real da Key na variável. Também é possível escrever o literal `sk-...`, mas nunca o envie ao controle de versão.
+</Callout>
+
+<Callout type="warn" title="baseUrl e protocolo precisam combinar">
+  `anthropic-messages` usa o endereço raiz `https://api.fishxcode.com`; `openai-completions` / `openai-responses` usam `https://api.fishxcode.com/v1`.
+</Callout>
+
+<Callout type="idea" title="Quando o schema de ferramentas é rejeitado">
+  Alguns endpoints compatíveis com Anthropic rejeitam o campo `strict` de ferramentas na requisição. Se o modelo Claude conversar mas a chamada de ferramentas retornar 400, adicione `disableStrictTools: true` ao provedor e tente de novo.
+</Callout>
+
+## 4. Iniciar e validar
+
+Primeiro confirme que o provedor foi carregado:
+
+```bash
+omp models fishxcode
+```
+
+Se não aparecer, verifique a indentação YAML e o caminho do arquivo. Depois execute uma requisição não interativa:
+
+```bash
+omp -p --model fishxcode/claude-fable-5-2 "Responda apenas: Oh My Pi conectado ao FishXCode"
+```
+
+No modo interativo, inicie `omp` e escolha `fishxcode/claude-fable-5-2` com `/model`.
+
+## 5. Voltar à configuração oficial
+
+1. Remova o nó do provedor `fishxcode` do `models.yml`.
+2. Cancele a variável de ambiente `FISHXCODE_API_KEY`.
+3. Reinicie o `omp` e escolha um modelo oficial com `/model`.
+
+## 6. Perguntas frequentes
+
+| Sintoma | Causa e solução |
+| - | - |
+| O provedor não aparece | Indentação YAML incorreta, ou arquivo fora de `~/.omp/agent/models.yml` |
+| 401 | A variável de ambiente apontada por `apiKey` não existe e não há literal utilizável, ou a própria Key é inválida. O recomendado é colocar a Key na variável de ambiente e escrever o nome dela em `apiKey` |
+| 404 | `baseUrl` e `api` não combinam. Anthropic usa o endereço raiz; OpenAI usa `/v1` |
+| 403 / modelo indisponível | O grupo da Key não inclui o modelo. Claude requer `claude` / `claudemax` |
+| Chamada de ferramentas retorna 400 (protocolo Anthropic) | Adicione `disableStrictTools: true` |
+| Compactação de contexto cedo demais | Aumente `contextWindow`, ou defina `maxContextWindow` e use contexto estendido |
+
+Referências oficiais: [Oh My Pi: Model and Provider Configuration](https://github.com/can1357/oh-my-pi/blob/main/docs/models.md), [site oficial do Oh My Pi](https://omp.sh).

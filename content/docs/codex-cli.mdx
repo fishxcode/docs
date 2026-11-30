@@ -1,12 +1,53 @@
 ---
 title: 在 Codex CLI 中接入 FishXCode
 navTitle: Codex CLI
-description: 了解如何在 Codex CLI 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: Codex CLI 通过 OpenAI 兼容协议接入 FishXCode；完整安装与配置步骤见 Codex 上手教程。
 ---
 
+<Callout type="info" title="完整教程在另一页">
+  Codex CLI 的安装、`config.toml` 完整配置与常见问题，已整理在 **[在 Codex 中使用 FishXCode](/codex)**。本页只给出接入参数速查。
+</Callout>
 
-<ClientGuide name="Codex CLI" icon="/img/clients/codex.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 接入参数速查
 
-## 平台说明
+| 配置项 | 填写值 |
+| - | - |
+| 协议 | OpenAI（Chat Completions / Responses） |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | 控制台创建的 Key，需 Codex 系分组（如 `codex-plus`、`codex-team`） |
+| 示例模型 | `gpt-6.2-sol` |
 
-Codex CLI 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+核心配置（`~/.codex/config.toml`）：
+
+```toml
+model_provider = "fishxcode"
+model = "gpt-6.2-sol"
+
+[model_providers.fishxcode]
+name = "FishXCode"
+base_url = "https://api.fishxcode.com/v1"
+wire_api = "responses"
+requires_openai_auth = true
+```
+
+再把 Key 写入 `~/.codex/auth.json`：
+
+```json
+{
+  "OPENAI_API_KEY": "sk-你的FishXCode-Token"
+}
+```
+
+```bash
+codex
+```
+
+<Callout type="warn" title="Key 分组必须是 Codex 系">
+  `gpt-6.2-sol` 只能使用 Codex 系分组的 Key；Claude 分组或 `china` 分组的 Key 调用会报模型不可用。
+</Callout>
+
+## 下一步
+
+- 首次安装与完整配置：[在 Codex 中使用 FishXCode](/codex)
+- 模型与分组对照：[支持的模型](/models)、[计费规则与分组](/billing-groups)
+- 用 Claude 模型：[Claude Code](/start)、[Cline](/cline)

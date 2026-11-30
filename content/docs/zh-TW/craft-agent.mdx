@@ -1,12 +1,99 @@
 ---
-title: 在 Craft Agent 中接入 FishXCode
-navTitle: Craft Agent
-description: 瞭解如何在 Craft Agent 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+title: 在 Craft Agents 中接入 FishXCode
+navTitle: Craft Agents
+description: 在 Craft Agents 的連線設定中新增自訂 API 端點，用 Anthropic Messages 或 OpenAI 協定接入 FishXCode。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **Craft Agents 桌面端與 `craft-cli`**（核實版本 0.16.2，日期 2026-11-30）。Craft Agents 的連線支援自訂 Base URL，協定可選 `anthropic-messages` 或 `openai-completions`。
+</Callout>
 
-<ClientGuide name="Craft Agent" icon="/img/clients/craft-agent.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？請先完成 [帳戶註冊與儲值](/zh-TW/account)，並在控制台建立對應分組的 API Key。
 
-## 平台說明
+## 一、準備 FishXCode Key
 
-Craft Agent 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立 Key。
+2. 本頁以 Anthropic Messages + `claude-fable-5-2` 為例，分組選擇 `claude` 或 `claudemax`。
+3. 使用 GPT 模型時，改用 Codex 系分組的 Key，並把協定改為 OpenAI 相容。
+
+| 模型 | 所需分組 | 協定 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `openai-completions` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 二、安裝 Craft Agents
+
+```bash tab="macOS / Linux"
+curl -fsSL https://thecraftagents.com/install-app.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://thecraftagents.com/install-app.ps1 | iex
+```
+
+安裝後啟動應用程式。`craft-cli` 是獨立的 CLI 客戶端，需按官方儲存庫說明從原始碼建置或安裝；桌面端的一鍵安裝指令碼只負責安裝應用程式，不保證同時提供 `craft-cli`。
+
+## 三、新增自訂連線
+
+1. 開啟 **Settings → Connections → Add Connection**。
+2. 選擇 **Claude / Anthropic API Key**（或對應的 OpenAI 連線類型），把驗證方式切換為 **Custom**。
+3. 按下表填寫：
+
+| 設定項 | 填寫值 |
+| - | - |
+| Provider Type | `anthropic`（或 `openai`） |
+| Base URL | `https://api.fishxcode.com`（OpenAI 填 `https://api.fishxcode.com/v1`） |
+| API Key | 你的 FishXCode Key |
+| API 協定 | `anthropic-messages`（或 `openai-completions`） |
+| Models | `claude-fable-5-2` |
+
+4. 儲存後，在工作階段的模型選擇器中選擇該連線。
+
+設定會寫入 `~/.craft-agent/config.json`，憑據儲存在同目錄的 `credentials.enc`。
+
+<Callout type="warn" title="協定決定 Base URL">
+  `anthropic-messages` 填根網址 `https://api.fishxcode.com`；`openai-completions` 填 `https://api.fishxcode.com/v1`。兩者不能混用。
+</Callout>
+
+### 用 CLI 快速驗證
+
+```bash
+craft-cli run \
+  --provider anthropic \
+  --model claude-fable-5-2 \
+  --api-key "sk-你的FishXCode-Token" \
+  --base-url https://api.fishxcode.com \
+  "請只回覆：Craft Agents 已接入 FishXCode"
+```
+
+OpenAI 協定則把 `--provider` 改為 `openai`，`--base-url` 改為 `https://api.fishxcode.com/v1`。
+
+## 四、啟動並驗證
+
+1. 在桌面端新建工作階段，選擇 FishXCode 連線與 `claude-fable-5-2`。
+2. 傳送測試提示：
+
+   ```text
+   請只回覆：Craft Agents 已接入 FishXCode
+   ```
+
+3. 再讓 Agent 讀取一個檔案，確認工具呼叫正常。
+
+## 五、切回官方設定
+
+1. 進入 **Settings → Connections**，刪除 FishXCode 自訂連線。
+2. 重新選擇官方供應商連線。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| 連線測試失敗（401） | Key 錯誤，或 CLI 參數中的 `--api-key` 未傳入 |
+| 404 | Base URL 與協定不匹配。Anthropic 用根網址，OpenAI 用 `/v1` |
+| 403 / 模型無法使用 | Key 分組不包含該模型 |
+| 桌面端連線正常、CLI 失敗 | CLI 需要明確傳入 `--base-url` 與 `--api-key`，不會自動沿用桌面端連線 |
+| 想修改憑據但儲存失敗 | 檢查 `~/.craft-agent/` 的寫入權限；憑據在 `credentials.enc` 中加密儲存 |
+
+官方參考：[Craft Agents GitHub 儲存庫](https://github.com/craft-ai-agents/craft-agents-oss)、[Craft Agents CLI 文件](https://github.com/craft-ai-agents/craft-agents-oss/blob/main/docs/cli.md)。

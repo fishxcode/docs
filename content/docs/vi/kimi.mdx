@@ -1,15 +1,114 @@
 ---
-title: Dùng FishXCode với Kimi Code CLI
+title: Kết nối FishXCode trong Kimi Code CLI
 navTitle: Kimi Code
-description: Cấu hình provider và model của Kimi Code CLI để gửi yêu cầu Anthropic tới FishXCode.
+description: Dùng cấu hình providers và models của Kimi Code CLI để trỏ yêu cầu giao thức Anthropic tới FishXCode.
 ---
 
-Trang này dành cho Kimi Code CLI (lệnh kimi), không dành cho web hay ứng dụng di động Kimi. Ví dụ dùng Anthropic Messages với Claude.
-
-## Cài đặt và cấu hình Kimi Code CLI
-
-Cài Kimi Code CLI rồi thêm provider fishxcode kiểu anthropic trong ~/.kimi-code/config.toml. Dùng https://api.fishxcode.com, model claude-fable-5-2 và khóa nhóm claude hoặc claudemax. Chạy kimi và kiểm tra bằng /model.
-
-<Callout type="warn" title="注意">
-  Với model OpenAI hoặc Gemini, tạo provider dùng protocol và nhóm khóa tương ứng.
+<Callout type="info" title="Phân biệt sản phẩm trước">
+  Trang này áp dụng cho **Kimi Code CLI** (lệnh terminal `kimi`), không phải Kimi bản web hay ứng dụng di động. Bản trò chuyện Kimi không có mục nhập Base URL bên thứ ba thông dụng, không thể áp dụng trực tiếp hướng dẫn này.
 </Callout>
+
+Kimi Code CLI hỗ trợ sẵn các loại nhà cung cấp `anthropic`, `openai`, `openai_responses`, `google-genai`, v.v. Dưới đây lấy **Anthropic Messages + mô hình Claude** làm ví dụ để hoàn tất kết nối.
+
+## 1. Chuẩn bị FishXCode Key
+
+1. Hoàn tất [Đăng ký tài khoản và nạp tiền](/vi/account).
+2. Tạo Key trên trang [API Key](https://fishxcode.com/keys).
+3. Chọn nhóm `claude` hoặc `claudemax`, hướng dẫn này dùng mô hình `claude-fable-5-2`.
+
+## 2. Cài đặt Kimi Code CLI
+
+```bash tab="macOS / Linux"
+curl -LsSf https://code.kimi.com/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+Invoke-RestMethod https://code.kimi.com/install.ps1 | Invoke-Expression
+```
+
+```bash tab="Đã cài qua uv (tùy chọn)"
+uv tool install --python 3.13 kimi-cli
+```
+
+Sau khi cài, mở lại terminal và xác minh:
+
+```bash
+kimi --version
+```
+
+## 3. Cấu hình nhà cung cấp và mô hình
+
+Sửa `~/.kimi-code/config.toml` (tự động tạo sau lần chạy `kimi` đầu tiên), thêm cấu hình sau:
+
+```toml
+default_model = "fishxcode/claude-fable-5-2"
+
+[providers.fishxcode]
+type = "anthropic"
+base_url = "https://api.fishxcode.com"
+api_key = "sk-你的FishXCode-Token"
+
+[models."fishxcode/claude-fable-5-2"]
+provider = "fishxcode"
+model = "claude-fable-5-2"
+max_context_size = 200000
+display_name = "FishXCode Claude Fable 5.2"
+```
+
+<Callout type="warn" title="Lưu ý khi cấu hình">
+  - Thay `api_key` bằng Key thực tế; nó được lưu dạng văn bản thuần trong cấu hình cục bộ, đừng commit lên Git.
+  - `base_url` điền `https://api.fishxcode.com`, Anthropic SDK sẽ tự gửi `/v1/messages`, không nối thêm `/v1`.
+  - Khóa của `models` là bí danh cục bộ, `model` mới là ID mô hình thực gửi tới FishXCode; đừng viết ngược hai trường.
+  - `max_context_size` là ngân sách ngữ cảnh phía client, có thể điều chỉnh theo năng lực thực tế của mô hình, không có nghĩa máy chủ chắc chắn cung cấp cửa sổ tương đương.
+</Callout>
+
+Khi không muốn ghi trực tiếp khóa vào tệp cấu hình, có thể đổi `api_key` thành:
+
+```toml
+api_key_env = "FISHXCODE_API_KEY"
+```
+
+Sau đó đặt `FISHXCODE_API_KEY` trong shell. `api_key` và `api_key_env` chỉ được giữ một cái.
+
+## 4. Khởi chạy và xác minh
+
+```bash
+cd my-project
+kimi
+```
+
+Lần đầu vào dự án, xác nhận tin cậy thư mục và quyền công cụ theo lời nhắc. Vì đã đặt `default_model`, bình thường sẽ dùng thẳng mô hình FishXCode; cũng có thể xác nhận mô hình hiện tại bằng `/model` trong TUI.
+
+Gửi câu lệnh thử nghiệm:
+
+```text
+Chỉ trả lời: Kimi Code đã kết nối FishXCode
+```
+
+Cũng có thể xác minh bằng chế độ không tương tác:
+
+```bash
+kimi -p "Chỉ trả lời: kết nối thành công"
+```
+
+## 5. Dùng mô hình của giao thức khác
+
+Các mô hình khác nhau của FishXCode thuộc các nhóm khác nhau, không thể chỉ đổi tên mô hình mà tiếp tục dùng Key nhóm Claude:
+
+- **OpenAI Chat Completions**: nhà cung cấp dùng `type = "openai"`, `base_url = "https://api.fishxcode.com/v1"`.
+- **OpenAI Responses**: nhà cung cấp dùng `type = "openai_responses"`, địa chỉ cũng có `/v1`.
+- **Gemini**: nhà cung cấp dùng `type = "google-genai"`, `base_url = "https://api.fishxcode.com"`, và dùng Key nhóm `gemini`.
+
+Mỗi lần đổi mô hình, phải đồng thời thêm Key của nhóm tương ứng, mục nhà cung cấp và mục mô hình.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Cách xử lý |
+| - | - |
+| Khởi động báo thiếu thông tin đăng nhập nhà cung cấp | Kiểm tra `[providers.fishxcode]` có tồn tại không, và `api_key` / `api_key_env` đã cấu hình chưa; chỉ `export KIMI_API_KEY` sẽ không tự cấp khóa cho nhà cung cấp tùy chỉnh |
+| Báo mô hình hoặc nhà cung cấp chưa định nghĩa | Kiểm tra `default_model` có bằng bí danh trong `models` không, `provider` có bằng khóa nhà cung cấp không |
+| Trả về 401 | Kiểm tra Key có đầy đủ và hợp lệ không |
+| Trả về mô hình không khả dụng / 403 | Kiểm tra Key có thuộc nhóm `claude` hoặc `claudemax` không, và xem nhật ký lỗi trong bảng điều khiển |
+| Sửa cấu hình xong vẫn dùng mô hình cũ | Khởi động lại CLI, hoặc chọn lại bằng `/model`; kiểm tra xem có sửa nhầm tệp cấu hình khác do `KIMI_CODE_HOME` trỏ tới không |
+
+Tham khảo chính thức: [Kimi Code: Nền tảng và mô hình](https://www.kimi.com/code/docs/kimi-code-cli/configuration/providers.html), [Tệp cấu hình](https://www.kimi.com/code/docs/kimi-code-cli/configuration/config-files.html).

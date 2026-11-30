@@ -1,43 +1,76 @@
 ---
 title: Usar FishXCode con Gemini CLI
 navTitle: Gemini CLI
-description: Conecta Gemini CLI a FishXCode mediante GEMINI_API_KEY y GOOGLE_GEMINI_BASE_URL usando el protocolo Gemini nativo.
+description: Apunta Gemini CLI a la interfaz nativa de Gemini de FishXCode mediante las variables de entorno GEMINI_API_KEY y GOOGLE_GEMINI_BASE_URL.
 ---
 
-## Configurar Gemini CLI
+> ¿Es tu primera vez? Completa antes el [registro de cuenta y la recarga](/es/account) y crea en la consola una API Key del **grupo `gemini`** (los modelos Gemini como `gemini-3.6-flash` solo están disponibles en ese grupo).
 
-Gemini CLI usa el protocolo Gemini nativo. Configura `GEMINI_API_KEY`, `GOOGLE_GEMINI_BASE_URL=https://api.fishxcode.com` y `GEMINI_MODEL=gemini-3.6-flash`. Usa una clave del grupo `gemini` y no añadas `/v1`.
+## 1. Instala Gemini CLI
 
-```bash
-export GEMINI_API_KEY="sk-xxx"
+```bash tab="npm"
+npm install -g @google/gemini-cli
+```
+
+```bash tab="Verificar instalación"
+gemini --version
+```
+
+## 2. Configura las variables de entorno
+
+Gemini CLI usa el **protocolo nativo de Gemini**, no el protocolo compatible con OpenAI; por eso aquí no se pone `https://api.fishxcode.com/v1`, sino la dirección raíz de la interfaz:
+
+```bash tab="macOS / Linux"
+export GEMINI_API_KEY="sk-你的FishXCode-Token"
 export GOOGLE_GEMINI_BASE_URL="https://api.fishxcode.com"
 export GEMINI_MODEL="gemini-3.6-flash"
 ```
 
-## Opcional: Importación de un clic con CC Switch
+```powershell tab="Windows PowerShell (escritura permanente, requiere reabrir la terminal)"
+setx GEMINI_API_KEY "sk-你的FishXCode-Token"
+setx GOOGLE_GEMINI_BASE_URL "https://api.fishxcode.com"
+setx GEMINI_MODEL "gemini-3.6-flash"
+```
 
-Si mantienes varios canales de Gemini, puedes usar [CC Switch](https://github.com/farion1231/cc-switch) para cambiar rápidamente; si solo usas FishXCode, la configuración por variables de entorno de arriba suele ser suficiente.
+<Callout type="warn" title="Tres puntos a tener en cuenta">
+  - `GOOGLE_GEMINI_BASE_URL` debe ser la dirección raíz `https://api.fishxcode.com`, **sin `/v1`**; Gemini CLI añade por su cuenta las rutas nativas de Gemini.
+  - `GOOGLE_GEMINI_BASE_URL` solo surte efecto con el método de autenticación `GEMINI_API_KEY`, así que las tres variables deben definirse juntas.
+  - En macOS / Linux, `export` solo afecta a la terminal actual; para uso prolongado, añade las líneas a `~/.zshrc` o `~/.bashrc`.
+</Callout>
 
-En la página **Claves API** de la consola de FishXCode, busca la fila de la clave objetivo y haz clic en **Abrir menú → CC Switch**:
+## 3. Inicia y verifica
 
-![Elegir Rellenar en CC Switch en la consola de FishXCode](/img/start/gemini-cli/cc-switch-import-channel.png)
+```bash
+cd my-project
+gemini
+```
 
-La consola muestra el formulario «Rellenar en CC Switch». Elige `Gemini` en **Aplicación**, deja **Nombre** como `FishXCode` (fácil de reconocer en la lista de canales), elige `gemini-3.6-flash` en **Modelo principal** y haz clic en **Abrir CC Switch**:
+Si al iniciar se abre el flujo de inicio de sesión con la cuenta de Google, significa que `GEMINI_API_KEY` no se ha leído; comprueba si las variables de entorno están activas en la terminal actual (`echo $GEMINI_API_KEY`). Cuando la configuración funcione, envía un mensaje de prueba; si responde con normalidad, la conexión está completa.
 
-| Campo | Valor recomendado de FishXCode |
+## Opcional: importación con un clic mediante CC Switch
+
+Si mantienes varios canales de Gemini a la vez, puedes usar [CC Switch](https://github.com/farion1231/cc-switch) para cambiar rápidamente entre ellos; si solo usas FishXCode, la configuración de variables de entorno anterior suele ser suficiente.
+
+Entra en la página **API Keys** de la consola de FishXCode, encuentra la fila de la clave de destino y haz clic en **Abrir menú → CC Switch** a la derecha:
+
+![Seleccionar la opción de rellenar CC Switch en la consola de FishXCode](/img/start/gemini-cli/cc-switch-import-channel.png)
+
+La consola mostrará el formulario «Rellenar CC Switch»: en **Aplicación** elige `Gemini`, en **Nombre** se recomienda `FishXCode` (para identificarlo en la lista de canales), en **Modelo principal** elige `gemini-3.6-flash` y después haz clic en **Abrir CC Switch**:
+
+| Campo | Valor recomendado para FishXCode |
 | - | - |
 | Aplicación | `Gemini` |
 | Nombre | `FishXCode` |
 | Modelo principal | `gemini-3.6-flash` |
 
-CC Switch muestra el diálogo «Confirmar importación de proveedor». Verifica que el punto de acceso API sea `https://fishxcode.com` y el modelo `gemini-3.6-flash`, luego haz clic en **Importar**:
+CC Switch mostrará el aviso «Confirmar la importación de la configuración del proveedor»; comprueba que el endpoint de API es `https://fishxcode.com` y que el modelo es `gemini-3.6-flash`, y haz clic en **Importar**:
 
-![Confirmar la importación de FishXCode en CC Switch](/img/start/gemini-cli/cc-switch-select-model.png)
+![Confirmar la importación de la configuración de FishXCode en CC Switch](/img/start/gemini-cli/cc-switch-select-model.png)
 
-Tras la importación, FishXCode aparece en la lista de proveedores:
+Cuando la importación termine, FishXCode aparecerá en la lista de proveedores:
 
-![FishXCode importado y visible en la lista de proveedores](/img/start/gemini-cli/cc-switch-import-success.png)
+![FishXCode importado correctamente y visible en la lista de proveedores](/img/start/gemini-cli/cc-switch-import-success.png)
 
-<Callout type="warn" title="Nota">
-  Cuando «Cambiar a este proveedor justo después de importar» está activado, CC Switch reescribe la configuración local de Gemini CLI (`~/.gemini/.env`). Al volver al canal oficial, vuelvelo a seleccionar en CC Switch para no enviar peticiones a una dirección inesperada.
+<Callout type="warn" title="Atención">
+  Si la opción «Cambiar a este proveedor inmediatamente después de importar» está activada, CC Switch modificará la configuración local de Gemini CLI (`~/.gemini/.env`). Al volver al canal oficial, recuerda elegir de nuevo en CC Switch para evitar que las solicitudes se envíen a una dirección no prevista.
 </Callout>

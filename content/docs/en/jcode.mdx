@@ -1,12 +1,104 @@
 ---
 title: Using FishXCode with Jcode
 navTitle: Jcode
-description: Learn how to configure FishXCode in Jcode and call available models through the OpenAI-compatible API.
+description: Add FishXCode's OpenAI-compatible provider with jcode provider add and run it through provider-profile.
 ---
 
+<Callout type="info" title="Scope">
+  This page applies to the **Jcode CLI** (platform binary version 1.2.0, verified 2026-11-30). Jcode supports adding custom OpenAI-compatible providers with `jcode provider add`, and the configuration is written to `~/.jcode/config.toml`.
+</Callout>
 
-<ClientGuide name="Jcode" icon="/img/clients/jcode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+<Callout type="warn" title="Anthropic protocol is not publicly supported">
+  Jcode's source code contains an Anthropic-compatible provider type, but neither the CLI nor the official documentation exposes it. This page only uses the **OpenAI-compatible protocol**, which has an official entry point; if your key can only call Claude models, use [Claude Code](/en/start) or [Cline](/en/cline) instead.
+</Callout>
 
-## Platform Notes
+> First time using FishXCode? Complete [account setup and top-up](/en/account) first, then create an API key for the matching group in the console.
 
-Jcode connects using the OpenAI-compatible protocol. If the client provides custom Base URL / API Key fields, fill them in with the details above; if it only supports OpenAI-compatible endpoints, make sure the URL includes `/v1`.
+## 1. Prepare a FishXCode Key
+
+1. Open the [API Keys](https://fishxcode.com/keys) page and create a key.
+2. This page uses `gpt-6.2-sol`, so choose a Codex-family group (such as `codex-plus`, `codex-team`).
+
+| Model | Required group |
+| - | - |
+| `gpt-6.2-sol` | Codex-family, such as `codex-plus`, `codex-team` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` |
+| `grok-4.7` | `grok` |
+
+## 2. Install Jcode
+
+```bash tab="macOS / Linux"
+curl -fsSL https://jcode.sh/install | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://jcode.sh/install.ps1 | iex
+```
+
+```bash tab="Homebrew"
+brew tap 1jehuang/jcode
+brew install jcode
+```
+
+Verify after installation:
+
+```bash
+jcode --version
+```
+
+## 3. Add the FishXCode Provider
+
+Run the interactive command and paste the key from standard input when prompted:
+
+```bash
+jcode provider add fishxcode \
+  --base-url https://api.fishxcode.com/v1 \
+  --model gpt-6.2-sol \
+  --api-key-stdin \
+  --set-default
+```
+
+The command prompts for the API key; paste your FishXCode key and confirm. It writes a `[providers.fishxcode]` section to `~/.jcode/config.toml`.
+
+<Callout type="warn" title="base-url must include /v1">
+  Jcode uses the OpenAI Chat Completions protocol, so `--base-url` is `https://api.fishxcode.com/v1`. Do not write the full `/chat/completions` path.
+</Callout>
+
+## 4. Launch and Verify
+
+First test provider authentication:
+
+```bash
+jcode --provider-profile fishxcode auth-test
+```
+
+Once it passes, send a test request:
+
+```bash
+jcode --provider-profile fishxcode run "Reply only with: Jcode is connected to FishXCode"
+```
+
+Afterwards you can start interactive sessions directly with the default provider:
+
+```bash
+cd my-project
+jcode
+```
+
+## 5. Switch Back to the Official Configuration
+
+1. Run `jcode provider remove fishxcode` (if the current version provides this subcommand), or manually delete `[providers.fishxcode]` from `~/.jcode/config.toml`.
+2. Set the default provider again, or log in to the official account again.
+
+## 6. FAQ
+
+| Symptom | Cause and fix |
+| - | - |
+| `provider add` does not recognize an argument | The version is too old; upgrade Jcode and retry. Arguments may differ slightly between versions |
+| auth-test fails (401) | The key was pasted incompletely, or the `--api-key-stdin` step was skipped |
+| Requests return 404 | `--base-url` is missing `/v1` |
+| 403 / model unavailable | The key's group does not include the model. `gpt-6.2-sol` needs a Codex-family group |
+| Want to use Claude models | The official CLI does not expose an Anthropic-compatible option; do not rely on undocumented types in the source |
+| The default provider did not switch | `--set-default` was omitted when adding it; rerun the command or set it manually in the configuration |
+
+Official references: [Jcode documentation](https://jcode.sh/docs), [Jcode GitHub repository](https://github.com/1jehuang/jcode).

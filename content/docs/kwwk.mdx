@@ -1,12 +1,91 @@
 ---
 title: 在 kwwk 中接入 FishXCode
 navTitle: kwwk
-description: 了解如何在 kwwk 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: 在 kwwk 的 /login 中选择 OpenAI 兼容端点，填入 FishXCode 的根地址、Key 与默认模型。
 ---
 
+<Callout type="info" title="适用范围">
+  本页适用于 **kwwk CLI**（核实版本 0.1.141，日期 2026-11-30；仅支持 macOS 14 及以上）。kwwk 的 `/login` 同时提供 OpenAI 兼容端点与 Anthropic API Key 两种接入方式，FishXCode 两种都能用。
+</Callout>
 
-<ClientGuide name="kwwk" icon="/img/clients/kwwk.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？请先完成 [账户注册与充值](/account)，并在控制台创建对应分组的 API Key。
 
-## 平台说明
+## 一、准备 FishXCode Key
 
-kwwk 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+1. 打开 [API 密钥](https://fishxcode.com/keys) 页面创建 Key。
+2. 本页推荐使用 OpenAI 兼容方式 + `gpt-6.2-sol`，分组选择 Codex 系（如 `codex-plus`、`codex-team`）。
+3. 使用 Claude 模型时，选择 Anthropic API Key 方式，并使用 `claude` 或 `claudemax` 分组的 Key。
+
+| 模型 | 所需分组 | 登录方式 |
+| - | - | - |
+| `gpt-6.2-sol` | Codex 系 | OpenAI-compatible endpoint |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | Anthropic API key |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | OpenAI-compatible endpoint |
+
+## 二、安装 kwwk
+
+```bash
+brew install EYHN/tap/kwwk
+```
+
+安装后验证：
+
+```bash
+kwwk --version
+```
+
+## 三、通过 /login 配置 FishXCode
+
+1. 运行 `kwwk`，进入 `/login`。
+2. 选择 **OpenAI-compatible endpoint (vLLM, custom proxies, etc.)**。
+3. 按下表填写：
+
+| 配置项 | 填写值 |
+| - | - |
+| Base URL | `https://api.fishxcode.com` |
+| API Key | 你的 FishXCode Key |
+| Default Model | `gpt-6.2-sol` |
+
+4. 保存后返回主界面。
+
+<Callout type="warn" title="Base URL 填根地址，不要带 /v1">
+  kwwk 会根据协议自动补全 `/v1/chat/completions` 或 `/v1/messages`。这里填 `https://api.fishxcode.com`，写成 `.../v1` 会造成路径重复。
+</Callout>
+
+### 使用 Anthropic 方式（Claude 模型）
+
+在 `/login` 中选择 **Anthropic API key (api.anthropic.com)**，把 `baseUrl` 设为 `https://api.fishxcode.com`，API Key 填 `claude` 或 `claudemax` 分组的 Key。
+
+<Callout type="idea" title="Anthropic 登录项没有默认模型字段">
+  Anthropic 登录项只有 Key 与可选的 `baseUrl`，没有 `defaultModel`。登录后需要在模型选择器中选用实际模型 ID（如 `claude-fable-5-2`）；能否直接选用任意自定义模型 ID 取决于当前版本，未实测。
+</Callout>
+
+凭据保存在 `~/.kwwk/oauth.json`。
+
+## 四、启动并验证
+
+启动 `kwwk`，选择 FishXCode 的模型，发送测试提示：
+
+```text
+请只回复：kwwk 已接入 FishXCode
+```
+
+再让 kwwk 读取一个文件，确认工具调用正常。
+
+## 五、切回官方配置
+
+1. 运行 `/logout` 删除 FishXCode 凭据，或重新执行 `/login` 选择官方供应商。
+2. 如需彻底清除，可删除 `~/.kwwk/oauth.json` 中对应条目（先备份）。
+
+## 六、常见问题
+
+| 现象 | 原因与处理 |
+| - | - |
+| 401 | Key 错误，或登录时没有保存成功 |
+| 404 | Base URL 写成了 `https://api.fishxcode.com/v1`，导致路径重复 |
+| 403 / 模型不可用 | Key 分组不包含该模型。`gpt-6.2-sol` 需要 Codex 系分组 |
+| 模型列表里找不到目标模型 | Anthropic 登录项不会拉取完整模型目录；换用 OpenAI 兼容登录方式，或手动输入模型 ID |
+| 无法安装 | kwwk 仅支持 macOS 14+；其他平台请改用其他客户端 |
+| 修改 Base URL 后仍请求旧地址 | 退出 kwwk 后重新登录，或清理旧凭据再配置 |
+
+官方参考：[kwwk GitHub 仓库](https://github.com/yellowplushq/kwwk)。

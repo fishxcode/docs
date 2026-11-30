@@ -1,6 +1,15 @@
 import type { Locale } from './i18n';
 
-interface ClientGuideCopy {
+interface ClientGuideFlowCopy {
+  installTitle: string;
+  installSteps: [string, string, string];
+  launchTitle: string;
+  launchSteps: [string, string, string];
+  troubleshootTitle: string;
+  troubleshootSteps: [string, string, string];
+}
+
+interface ClientGuideCopy extends ClientGuideFlowCopy {
   eyebrow: string;
   protocolSuffix: string;
   keyTitle: string;
@@ -24,11 +33,86 @@ interface ClientGuideCopy {
   verifySteps: [string, string, string];
 }
 
+const CLIENT_GUIDE_FLOW_COPY: Record<Locale, ClientGuideFlowCopy> = {
+  'zh': {
+    installTitle: '安装并准备',
+    launchTitle: '启动客户端',
+    troubleshootTitle: '常见排错',
+    installSteps: ['从 {{name}} 官方渠道安装或打开客户端。', '在设置中找到自定义服务商、API 或模型提供商入口。', '确认客户端支持 {{protocol}} 兼容接口。'],
+    launchSteps: ['重新启动或打开客户端。', '完成首次授权、工作区或信任提示。', '确认客户端已加载刚保存的配置。'],
+    troubleshootSteps: ['401/403：检查 API Key 和分组权限。', '连接失败：确认 Base URL 为 {{baseUrl}}，不要重复追加 {{protocolPath}}。', '模型不存在：使用支持列表中的准确模型 ID 并重启客户端。'],
+  },
+  'en': {
+    installTitle: 'Install and prepare',
+    launchTitle: 'Start the client',
+    troubleshootTitle: 'Troubleshooting',
+    installSteps: ['Install or open {{name}} from its official channel.', 'In Settings, find the custom provider, API, or model provider entry.', 'Confirm support for the {{protocol}}-compatible protocol.'],
+    launchSteps: ['Restart or reopen the client when required.', 'Complete first-run authorization, workspace, or trust prompts.', 'Confirm that the client loaded the saved settings.'],
+    troubleshootSteps: ['401/403: confirm the API key and group permissions.', 'Connection failure: use {{baseUrl}} and do not append {{protocolPath}} twice.', 'Model not found: use an exact supported model ID and restart the client.'],
+  },
+  'fr': {
+    installTitle: 'Installer et préparer',
+    launchTitle: 'Démarrer le client',
+    troubleshootTitle: 'Résoudre les problèmes courants',
+    installSteps: ['Installez ou ouvrez {{name}} depuis son canal officiel.', 'Dans les paramètres, cherchez le fournisseur personnalisé, l’API ou le fournisseur de modèles.', 'Vérifiez la compatibilité avec le protocole {{protocol}}.'],
+    launchSteps: ['Redémarrez ou rouvrez le client si nécessaire.', 'Terminez les autorisations et demandes de confiance au premier démarrage.', 'Vérifiez que le client a chargé les paramètres enregistrés.'],
+    troubleshootSteps: ['401/403 : vérifiez la clé et les droits de son groupe.', 'Échec de connexion : utilisez {{baseUrl}} sans ajouter {{protocolPath}} deux fois.', 'Modèle introuvable : utilisez un identifiant pris en charge et redémarrez le client.'],
+  },
+  'es': {
+    installTitle: 'Instalar y preparar',
+    launchTitle: 'Iniciar el cliente',
+    troubleshootTitle: 'Resolver problemas habituales',
+    installSteps: ['Instala o abre {{name}} desde su canal oficial.', 'En Ajustes, busca el proveedor personalizado, la API o el proveedor de modelos.', 'Confirma la compatibilidad con el protocolo {{protocol}}.'],
+    launchSteps: ['Reinicia o vuelve a abrir el cliente si es necesario.', 'Completa las autorizaciones y solicitudes de confianza iniciales.', 'Confirma que el cliente cargó la configuración guardada.'],
+    troubleshootSteps: ['401/403: comprueba la clave y los permisos de su grupo.', 'Error de conexión: usa {{baseUrl}} sin añadir {{protocolPath}} dos veces.', 'Modelo no encontrado: usa un ID compatible exacto y reinicia el cliente.'],
+  },
+  'pt': {
+    installTitle: 'Instalar e preparar',
+    launchTitle: 'Iniciar o cliente',
+    troubleshootTitle: 'Resolver problemas comuns',
+    installSteps: ['Instale ou abra {{name}} pelo canal oficial.', 'Em Configurações, encontre o provedor personalizado, a API ou o provedor de modelos.', 'Confirme o suporte ao protocolo compatível com {{protocol}}.'],
+    launchSteps: ['Reinicie ou reabra o cliente quando necessário.', 'Conclua as autorizações e solicitações de confiança iniciais.', 'Confirme que o cliente carregou as configurações salvas.'],
+    troubleshootSteps: ['401/403: confirme a chave e as permissões do grupo.', 'Falha de conexão: use {{baseUrl}} sem acrescentar {{protocolPath}} duas vezes.', 'Modelo não encontrado: use um ID compatível exato e reinicie o cliente.'],
+  },
+  'ru': {
+    installTitle: 'Установите и подготовьте клиент',
+    launchTitle: 'Запустите клиент',
+    troubleshootTitle: 'Распространённые проблемы',
+    installSteps: ['Установите или откройте {{name}} из официального источника.', 'В настройках найдите пользовательского провайдера, API или провайдера моделей.', 'Проверьте поддержку протокола {{protocol}}.'],
+    launchSteps: ['Перезапустите или снова откройте клиент.', 'Завершите авторизацию и подтверждения при первом запуске.', 'Убедитесь, что клиент загрузил сохранённые настройки.'],
+    troubleshootSteps: ['401/403: проверьте ключ и права его группы.', 'Ошибка подключения: используйте {{baseUrl}} без повторного добавления {{protocolPath}}.', 'Модель не найдена: укажите точный поддерживаемый ID и перезапустите клиент.'],
+  },
+  'ja': {
+    installTitle: 'インストールと準備',
+    launchTitle: 'クライアントを起動する',
+    troubleshootTitle: 'よくある問題を解決する',
+    installSteps: ['{{name}} を公式の配布元からインストールまたは起動します。', '設定でカスタムプロバイダー、API、モデルプロバイダーを探します。', '{{protocol}} 互換プロトコルへの対応を確認します。'],
+    launchSteps: ['必要に応じてクライアントを再起動または再度開きます。', '初回の認証や信頼確認を完了します。', '保存した設定が読み込まれたことを確認します。'],
+    troubleshootSteps: ['401/403：API キーとグループ権限を確認します。', '接続失敗：{{baseUrl}} を使い、{{protocolPath}} を二重に追加しません。', 'モデルが見つからない場合は正確な ID を使い再起動します。'],
+  },
+  'vi': {
+    installTitle: 'Cài đặt và chuẩn bị',
+    launchTitle: 'Khởi động client',
+    troubleshootTitle: 'Xử lý lỗi thường gặp',
+    installSteps: ['Cài đặt hoặc mở {{name}} từ kênh chính thức.', 'Trong Cài đặt, tìm nhà cung cấp tùy chỉnh, API hoặc model provider.', 'Xác nhận hỗ trợ giao thức tương thích {{protocol}}.'],
+    launchSteps: ['Khởi động lại hoặc mở lại client khi cần.', 'Hoàn tất xác thực và yêu cầu tin cậy lần đầu.', 'Xác nhận client đã tải cấu hình đã lưu.'],
+    troubleshootSteps: ['401/403: kiểm tra khóa API và quyền của nhóm.', 'Không kết nối được: dùng {{baseUrl}} và không thêm {{protocolPath}} hai lần.', 'Không tìm thấy model: dùng đúng ID được hỗ trợ rồi khởi động lại client.'],
+  },
+  'zh-TW': {
+    installTitle: '安裝與準備',
+    launchTitle: '啟動用戶端',
+    troubleshootTitle: '常見排錯',
+    installSteps: ['從 {{name}} 官方管道安裝或開啟用戶端。', '在設定中找到自訂服務商、API 或模型服務商入口。', '確認用戶端支援 {{protocol}} 相容協定。'],
+    launchSteps: ['依要求重新啟動或開啟用戶端。', '完成首次授權、工作區或信任提示。', '確認用戶端已載入儲存的設定。'],
+    troubleshootSteps: ['401/403：確認 API 金鑰與分組權限。', '連線失敗：使用 {{baseUrl}}，不要重複追加 {{protocolPath}}。', '找不到模型：使用支援清單中的完整 ID，然後重新啟動用戶端。'],
+  },
+};
 const openaiNote = 'OpenAI 兼容客户端使用';
 const anthropicNote = 'Anthropic 兼容客户端使用';
 
 export const CLIENT_GUIDE_COPY: Record<Locale, ClientGuideCopy> = {
   zh: {
+    ...CLIENT_GUIDE_FLOW_COPY['zh'],
     eyebrow: '客户端接入',
     protocolSuffix: '协议 · 使用 FishXCode 统一密钥',
     keyTitle: '一、准备 API Key',
@@ -49,9 +133,10 @@ export const CLIENT_GUIDE_COPY: Record<Locale, ClientGuideCopy> = {
     hintShortPrefix: '不要重复追加',
     hintShortSuffix: '。',
     verifyTitle: '三、保存并验证',
-    verifySteps: ['保存客户端配置后，新建会话。', '选择刚添加的模型或自定义模型。', '发送一句测试提示词；收到正常响应即接入成功。'],
+    verifySteps: ['选择刚配置的模型或自定义模型。', '发送一句简短测试提示词。', '收到正常响应后，再开始正式工作。']
   },
   en: {
+    ...CLIENT_GUIDE_FLOW_COPY['en'],
     eyebrow: 'Client integration',
     protocolSuffix: ' protocol · one FishXCode API key',
     keyTitle: '1. Prepare an API key',
@@ -72,9 +157,10 @@ export const CLIENT_GUIDE_COPY: Record<Locale, ClientGuideCopy> = {
     hintShortPrefix: 'Do not append',
     hintShortSuffix: ' again.',
     verifyTitle: '3. Save and verify',
-    verifySteps: ['Save the client configuration and start a new session.', 'Select the model you just added.', 'Send a short test prompt; a normal response means the setup works.'],
+    verifySteps: ['Select the configured or custom model.', 'Send a short test prompt.', 'A normal response confirms that the setup is ready for real work.']
   },
   fr: {
+    ...CLIENT_GUIDE_FLOW_COPY['fr'],
     eyebrow: 'Intégration client',
     protocolSuffix: ' protocole · clé FishXCode unique',
     keyTitle: '1. Préparer une clé API',
@@ -95,9 +181,10 @@ export const CLIENT_GUIDE_COPY: Record<Locale, ClientGuideCopy> = {
     hintShortPrefix: 'Ne rajoutez pas',
     hintShortSuffix: ' une seconde fois.',
     verifyTitle: '3. Enregistrer et vérifier',
-    verifySteps: ['Enregistrez la configuration du client et créez une nouvelle session.', 'Sélectionnez le modèle que vous venez d’ajouter.', 'Envoyez un court message de test ; une réponse normale confirme la configuration.'],
+    verifySteps: ['Sélectionnez le modèle configuré ou personnalisé.', 'Envoyez un court message de test.', 'Une réponse normale confirme que la configuration est prête.']
   },
   es: {
+    ...CLIENT_GUIDE_FLOW_COPY['es'],
     eyebrow: 'Integración de cliente',
     protocolSuffix: ' protocolo · una sola clave de FishXCode',
     keyTitle: '1. Preparar una API Key',
@@ -118,9 +205,10 @@ export const CLIENT_GUIDE_COPY: Record<Locale, ClientGuideCopy> = {
     hintShortPrefix: 'No añadas',
     hintShortSuffix: ' de nuevo.',
     verifyTitle: '3. Guardar y verificar',
-    verifySteps: ['Guarda la configuración del cliente y crea una nueva sesión.', 'Selecciona el modelo que acabas de añadir.', 'Envía una instrucción de prueba; una respuesta normal indica que la configuración funciona.'],
+    verifySteps: ['Selecciona el modelo configurado o personalizado.', 'Envía una instrucción de prueba breve.', 'Una respuesta normal confirma que la configuración está lista.']
   },
   pt: {
+    ...CLIENT_GUIDE_FLOW_COPY['pt'],
     eyebrow: 'Integração do cliente',
     protocolSuffix: ' protocolo · uma única chave FishXCode',
     keyTitle: '1. Preparar uma API Key',
@@ -141,9 +229,10 @@ export const CLIENT_GUIDE_COPY: Record<Locale, ClientGuideCopy> = {
     hintShortPrefix: 'Não acrescente',
     hintShortSuffix: ' novamente.',
     verifyTitle: '3. Salvar e verificar',
-    verifySteps: ['Salve a configuração do cliente e inicie uma nova sessão.', 'Selecione o modelo que você acabou de adicionar.', 'Envie um prompt curto de teste; uma resposta normal confirma a configuração.'],
+    verifySteps: ['Selecione o modelo configurado ou personalizado.', 'Envie um prompt curto de teste.', 'Uma resposta normal confirma que a configuração está pronta.']
   },
   ru: {
+    ...CLIENT_GUIDE_FLOW_COPY['ru'],
     eyebrow: 'Интеграция клиента',
     protocolSuffix: ' протокол · единый ключ FishXCode',
     keyTitle: '1. Подготовьте API Key',
@@ -164,9 +253,10 @@ export const CLIENT_GUIDE_COPY: Record<Locale, ClientGuideCopy> = {
     hintShortPrefix: 'Не добавляйте',
     hintShortSuffix: ' повторно.',
     verifyTitle: '3. Сохраните и проверьте',
-    verifySteps: ['Сохраните конфигурацию клиента и создайте новый сеанс.', 'Выберите только что добавленную модель.', 'Отправьте короткий тестовый запрос; обычный ответ означает, что настройка работает.'],
+    verifySteps: ['Выберите настроенную или пользовательскую модель.', 'Отправьте короткий тестовый запрос.', 'Обычный ответ подтверждает готовность настройки.']
   },
   ja: {
+    ...CLIENT_GUIDE_FLOW_COPY['ja'],
     eyebrow: 'クライアント接続',
     protocolSuffix: ' プロトコル · FishXCode 共通キー',
     keyTitle: '1. API Key を準備する',
@@ -187,9 +277,10 @@ export const CLIENT_GUIDE_COPY: Record<Locale, ClientGuideCopy> = {
     hintShortPrefix: '末尾の',
     hintShortSuffix: ' は追加しないでください。',
     verifyTitle: '3. 保存して確認する',
-    verifySteps: ['クライアント設定を保存し、新しいセッションを開始します。', '追加したモデルを選択します。', '短いテストプロンプトを送信します。正常に応答すれば設定完了です。'],
+    verifySteps: ['設定したモデルまたはカスタムモデルを選択します。', '短いテストプロンプトを送信します。', '正常に応答すれば実際の作業を開始できます。']
   },
   vi: {
+    ...CLIENT_GUIDE_FLOW_COPY['vi'],
     eyebrow: 'Tích hợp client',
     protocolSuffix: ' giao thức · một khóa FishXCode duy nhất',
     keyTitle: '1. Chuẩn bị API Key',
@@ -210,9 +301,10 @@ export const CLIENT_GUIDE_COPY: Record<Locale, ClientGuideCopy> = {
     hintShortPrefix: 'Không thêm',
     hintShortSuffix: ' lần nữa.',
     verifyTitle: '3. Lưu và kiểm tra',
-    verifySteps: ['Lưu cấu hình client và bắt đầu phiên mới.', 'Chọn mô hình vừa thêm.', 'Gửi một truy vấn thử ngắn; phản hồi bình thường nghĩa là cấu hình hoạt động.'],
+    verifySteps: ['Chọn model đã cấu hình hoặc model tùy chỉnh.', 'Gửi một prompt thử ngắn.', 'Phản hồi bình thường xác nhận cấu hình đã sẵn sàng.']
   },
   'zh-TW': {
+    ...CLIENT_GUIDE_FLOW_COPY['zh-TW'],
     eyebrow: '用戶端接入',
     protocolSuffix: ' 協定 · 使用 FishXCode 統一金鑰',
     keyTitle: '一、準備 API Key',
@@ -226,13 +318,13 @@ export const CLIENT_GUIDE_COPY: Record<Locale, ClientGuideCopy> = {
     baseField: 'Base URL / Endpoint',
     modelField: '模型名稱',
     modelValue: '（可在模型清單中選擇）',
-    anthropicNote,
-    openaiNote,
+    anthropicNote: 'Anthropic 相容用戶端使用',
+    openaiNote: 'OpenAI 相容用戶端使用',
     hintFullPrefix: '若用戶端要求完整網址，再按',
     hintFullSuffix: ' 等路徑補全。',
     hintShortPrefix: '不要重複追加',
     hintShortSuffix: '。',
     verifyTitle: '三、儲存並驗證',
-    verifySteps: ['儲存用戶端設定後，新增工作階段。', '選擇剛新增的模型或自訂模型。', '傳送一段簡短測試提示詞；收到正常回應即接入成功。'],
+    verifySteps: ['選擇剛設定的模型或自訂模型。', '傳送一段簡短測試提示詞。', '收到正常回應後即可開始正式使用。']
   },
 };

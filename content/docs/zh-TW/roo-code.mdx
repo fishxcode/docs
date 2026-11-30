@@ -1,12 +1,32 @@
 ---
 title: 在 Roo Code 中接入 FishXCode
 navTitle: Roo Code
-description: 瞭解如何在 Roo Code 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: Roo Code 透過 OpenAI Compatible 供應商接入 FishXCode；完整圖文步驟請見 RooCode 接入頁。
 ---
 
+<Callout type="info" title="完整教學在另一頁">
+  Roo Code 的安裝與供應商設定已整理在 **[在 RooCode 中使用 FishXCode](/zh-TW/roocode)**。本頁只給出參數速查，避免兩頁內容分叉。
+</Callout>
 
-<ClientGuide name="Roo Code" icon="/img/clients/roo-code.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 接入參數速查
 
-## 平台說明
+| 設定項目 | 填寫值 |
+| - | - |
+| Provider | `OpenAI Compatible` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | 控制台建立的金鑰 |
+| 模型 | `gpt-6.2-sol`（Codex 系分組）或 `claude-fable-5-2`（`claude` / `claudemax` 分組） |
 
-Roo Code 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+<Callout type="idea" title="同一個 OpenAI 相容端點也能呼叫 Claude 模型">
+  FishXCode 的 `/v1/chat/completions` 對 Claude 模型同樣可用。只需把模型 ID 換成 `claude-fable-5-2`，並使用對應 Claude 分組的金鑰；不需要切換供應商類型。
+</Callout>
+
+<Callout type="warn" title="模型與金鑰分組必須匹配">
+  `gpt-6.2-sol` 需要 Codex 系分組，`claude-fable-5-2` 需要 `claude` 或 `claudemax` 分組。模型 ID 可在 [支援的模型](/zh-TW/models) 中查詢。
+</Callout>
+
+## 下一步
+
+- 圖文安裝步驟：[在 RooCode 中使用 FishXCode](/zh-TW/roocode)
+- 同類用戶端：[Cline](/zh-TW/cline)、[Kilo Code](/zh-TW/kilo)
+- 計費與分組：[計費規則與分組](/zh-TW/billing-groups)

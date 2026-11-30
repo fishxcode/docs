@@ -1,12 +1,91 @@
 ---
 title: Utiliser FishXCode avec Qoder
 navTitle: Qoder
-description: Découvrez comment configurer FishXCode dans Qoder et appeler les modèles disponibles via l'API compatible OpenAI.
+description: Ajoutez les endpoints compatibles OpenAI ou Anthropic de FishXCode dans les modèles personnalisés de Qoder IDE ; Qoder CLI ne prend pas en charge les modèles personnalisés.
 ---
 
+<Callout type="info" title="Périmètre">
+  Cette page concerne **Qoder IDE** (vérifié le 2026-11-30 ; la page de téléchargement n'indique pas de numéro de version). Qoder IDE permet d'ajouter des modèles personnalisés OpenAI Compatible / Anthropic Compatible ; **Qoder CLI ne prend en charge que les fournisseurs intégrés et n'accepte pas de Base URL personnalisée**.
+</Callout>
 
-<ClientGuide name="Qoder" icon="/img/clients/generic.svg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Première utilisation ? Commencez par [créer un compte et le recharger](/fr/account), puis créez dans la console une clé API pour le groupe correspondant.
 
-## Notes sur la plateforme
+## 1. Préparer une clé FishXCode
 
-Qoder se connecte via le protocole compatible OpenAI. Si le client propose des champs personnalisés Base URL / API Key, renseignez-les avec les informations ci-dessus ; s'il ne prend en charge que les points de terminaison compatibles OpenAI, vérifiez que l'URL contient `/v1`.
+1. Ouvrez la page [Clés API](https://fishxcode.com/keys) et créez une clé.
+2. Cette page prend pour exemple OpenAI Compatible + `gpt-6.2-sol`, avec un groupe de la famille Codex (par exemple `codex-plus`, `codex-team`).
+3. Pour un modèle Claude, prenez une clé des groupes `claude` ou `claudemax` et choisissez Anthropic Compatible.
+
+| Modèle | Groupe requis | Type de fournisseur |
+| - | - | - |
+| `gpt-6.2-sol` | Famille Codex | OpenAI Compatible |
+| `claude-fable-5-2` | `claude` ou `claudemax` | Anthropic Compatible |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | OpenAI Compatible |
+
+<Callout type="warn" title="Qoder CLI ne prend pas en charge les endpoints personnalisés">
+  Le CLI permet uniquement de choisir parmi la liste de fournisseurs intégrés à Qoder. `~/.qoder/settings.json` possède bien un champ `providers`, mais il n'existe actuellement aucune entrée utilisable pour un `baseUrl` personnalisé. La méthode de cette page ne s'applique qu'à Qoder IDE.
+</Callout>
+
+## 2. Installer Qoder IDE
+
+Téléchargez le paquet d'installation correspondant à votre plateforme depuis [qoder.com/download](https://qoder.com/download) :
+
+- macOS 14 ou supérieur
+- Windows
+- Linux (deb / rpm)
+
+Après l'installation, connectez-vous à votre compte Qoder.
+
+## 3. Ajouter un modèle personnalisé
+
+1. Ouvrez **Settings → Models**.
+2. Cliquez sur **Add model → Provider → Custom**.
+3. Choisissez **OpenAI Compatible** ou **Anthropic Compatible**.
+4. Renseignez les champs selon le tableau suivant :
+
+| Élément de configuration | Valeur à saisir |
+| - | - |
+| Base URL | `https://api.fishxcode.com/v1` (pour Anthropic : `https://api.fishxcode.com`) |
+| API Key | Votre clé FishXCode |
+| Model ID | `gpt-6.2-sol` (ou l'ID réel du modèle Claude) |
+
+5. Avec OpenAI Compatible, vous pouvez aussi choisir **Chat Completions API** ou **Responses API** ; FishXCode prend les deux en charge.
+6. Pour plusieurs modèles, cliquez sur **Add Model ID** et ajoutez-les un par un.
+7. Cliquez sur **Validate and add model** ; une fois la validation réussie, enregistrez.
+
+<Callout type="warn" title="Les deux protocoles utilisent des Base URL différentes">
+  OpenAI Compatible utilise `https://api.fishxcode.com/v1` ; Anthropic Compatible utilise l'adresse racine `https://api.fishxcode.com`. N'ajoutez pas `/v1` à l'adresse Anthropic.
+</Callout>
+
+## 4. Lancer et vérifier
+
+1. Dans le sélecteur de modèles de Qoder, choisissez le modèle que vous venez d'ajouter.
+2. Créez une nouvelle session et envoyez une invite de test :
+
+   ```text
+   Répondez uniquement : Qoder est connecté à FishXCode
+   ```
+
+3. Demandez ensuite à Qoder de lire un fichier du projet pour confirmer que l'appel d'outils fonctionne.
+
+<Callout type="idea" title="BYOK et crédits">
+  Avec une clé personnelle (BYOK), les conversations ordinaires ne consomment pas de crédits Qoder ; certaines fonctions comme Repo Wiki peuvent toutefois continuer à en consommer. En mode BYOK, les capacités multimodales (images/vidéos) peuvent être indisponibles.
+</Callout>
+
+## 5. Revenir à la configuration officielle
+
+1. Ouvrez **Settings → Models** et supprimez le modèle personnalisé FishXCode.
+2. Dans le sélecteur de modèles, revenez à un modèle officiel de Qoder.
+
+## 6. Questions fréquentes
+
+| Symptôme | Cause et solution |
+| - | - |
+| Échec de Validate (401) | Clé erronée, ou saisie dans le champ d'un autre fournisseur |
+| Échec de Validate (404) | La Base URL et le type de fournisseur ne correspondent pas |
+| 403 / modèle indisponible | Le groupe de la clé ne couvre pas ce modèle. `gpt-6.2-sol` exige un groupe de la famille Codex |
+| Le modèle ajouté ne peut pas appeler d'outils | Vérifiez que l'ID du modèle est correct et que la clé dispose des permissions ; si nécessaire, passez à `gpt-6.2-sol` |
+| Modèle personnalisé introuvable dans le CLI | Le CLI ne prend pas en charge les fournisseurs personnalisés : c'est une limitation du produit |
+| Capacités multimodales absentes | En mode BYOK, les capacités image/vidéo sont limitées : c'est le comportement attendu |
+
+Références officielles : [Qoder : Custom Models](https://docs.qoder.com/qoder/custom-models.md), [documentation des modèles Qoder CLI](https://docs.qoder.com/cli/model.md).

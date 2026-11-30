@@ -1,12 +1,46 @@
 ---
 title: Claude Code で FishXCode を使う
 navTitle: Claude Code
-description: Claude Code で FishXCode を設定し、Anthropic 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Claude Code は Anthropic 互換プロトコルで FishXCode に接続します。完全なインストールと設定の手順は Claude Code 入門チュートリアルを参照してください。
 ---
 
+<Callout type="info" title="完全なチュートリアルは別ページにあります">
+  Claude Code のインストール、ZCF 設定、Windows 環境、よくある質問は **[Claude Code で FishXCode を使う](/ja/start)** にまとめています。本ページは重複保守を避けるため、接続パラメータのクイックリファレンスのみを掲載します。
+</Callout>
 
-<ClientGuide name="Claude Code" icon="/img/clients/claude-code.png" protocol="anthropic" baseUrl="https://api.fishxcode.com" />
+## 接続パラメータ早見表
 
-## プラットフォームの注意点
+| 設定項目 | 入力値 |
+| - | - |
+| プロトコル | Anthropic Messages（`/v1/messages`） |
+| Base URL | `https://api.fishxcode.com` |
+| API Key | コンソールで作成した Key。`claude-fable-5-2` は `claude` または `claudemax`、`claude-opus-5-5` は `claudemax` のみ、`claude-sonnet-4-6` は `claude`、`claudemax`、または `kiro-svip` |
+| モデル例 | `claude-fable-5-2`、`claude-opus-5-5`（`claudemax` のみ）、`claude-sonnet-4-6` |
 
-Claude Code は Anthropic 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。ベース URL は `https://api.fishxcode.com` です。完全なアドレスが必要な場合は `/v1/messages` などのパスを追加してください。
+主要な環境変数：
+
+```bash
+export ANTHROPIC_BASE_URL="https://api.fishxcode.com"
+export ANTHROPIC_AUTH_TOKEN="sk-你的FishXCode-Token"
+```
+
+`~/.claude/settings.json` の `env` に書き込むこともできます：
+
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://api.fishxcode.com",
+    "ANTHROPIC_AUTH_TOKEN": "sk-你的FishXCode-Token"
+  }
+}
+```
+
+<Callout type="warn" title="Base URL に /v1 を付けない">
+  Claude Code は自動的に `/v1/messages` を要求するため、`ANTHROPIC_BASE_URL` にはルートアドレス `https://api.fishxcode.com` を入力します。`/v1` を余分に書くと 404 になります。
+</Callout>
+
+## 次のステップ
+
+- 初回インストールと完全な設定：[Claude Code で FishXCode を使う](/ja/start)
+- モデルとグループの対応：[対応モデル](/ja/models)、[課金ルールとグループ](/ja/billing-groups)
+- 他のクライアントを使う：[Cline](/ja/cline)、[Kilo Code](/ja/kilo)、[Zed Agent](/ja/zed-agent)

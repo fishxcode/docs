@@ -1,12 +1,154 @@
 ---
-title: Использование FishXCode с Goose
+title: Использование FishXCode в Goose
 navTitle: Goose
-description: Узнайте, как настроить FishXCode в Goose и вызывать доступные модели через API, совместимый с OpenAI.
+description: Подключите CLI или Desktop-версию Goose к FishXCode через пользовательского поставщика OpenAI Compatible.
 ---
 
+<Callout type="info" title="Область применения">
+  Эта страница относится к **Goose CLI и Goose Desktop** (официальная стабильная версия, проверено 2026-11-30). Goose поддерживает добавление пользовательских поставщиков OpenAI Compatible, поэтому FishXCode можно подключить как одного из них.
+</Callout>
 
-<ClientGuide name="Goose" icon="/img/clients/goose.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Впервые здесь? Сначала [зарегистрируйте аккаунт и пополните баланс](/ru/account), затем создайте в консоли ключ нужной группы.
 
-## Особенности платформы
+## 1. Подготовка ключа FishXCode
 
-Goose подключается через протокол, совместимый с OpenAI. Если клиент поддерживает собственные поля Base URL / API Key, заполните их данными выше; если он работает только с эндпоинтами, совместимыми с OpenAI, убедитесь, что адрес содержит `/v1`.
+1. Откройте страницу [ключей](https://fishxcode.com/keys) и создайте ключ.
+2. В этом руководстве используется `gpt-6.2-sol`, поэтому выберите группу **семейства Codex** (например, `codex-plus` или `codex-team`). Goose хорошо работает с инструментами, поэтому модели Claude тоже подходят, но для них нужен ключ группы `claude` или `claudemax`.
+
+| Модель | Требуемая группа |
+| - | - |
+| `gpt-6.2-sol` | Группа семейства Codex, например `codex-plus`, `codex-team` |
+| `claude-fable-5-2` | `claude` или `claudemax` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` |
+
+## 2. Установка Goose
+
+```bash tab="macOS / Linux (CLI)"
+curl -fsSL https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh | bash
+```
+
+```bash tab="Homebrew (CLI)"
+brew install block-goose-cli
+```
+
+```powershell tab="Windows (CLI)"
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/aaif-goose/goose/main/download_cli.ps1" -OutFile "download_cli.ps1"
+.\download_cli.ps1
+```
+
+Goose Desktop можно скачать на [goose-docs.ai](https://goose-docs.ai); на macOS также доступна команда `brew install --cask block-goose`.
+
+Проверка после установки:
+
+```bash
+goose --version
+```
+
+## 3. Добавление пользовательского поставщика FishXCode
+
+### CLI: использование goose configure
+
+Запустите:
+
+```bash
+goose configure
+```
+
+Последовательно выберите:
+
+1. **Add Custom Provider**
+2. **API Type**: `OpenAI Compatible`
+3. **Name**: `fishxcode`
+4. **API URL**: `https://api.fishxcode.com/v1/chat/completions`
+5. **Authentication Required**: `Yes`
+6. **Credential**: `Static API key`, вставьте ваш ключ FishXCode
+7. **Available Models**: `gpt-6.2-sol`
+8. **Streaming Support**: `Yes`
+9. **Custom Headers**: оставьте пустым
+
+### Способ с файлом конфигурации (общий для CLI и Desktop)
+
+Можно также сразу создать `~/.config/goose/custom_providers/fishxcode.json` (в Windows — `%APPDATA%\Block\goose\config\custom_providers\fishxcode.json`):
+
+```json
+{
+  "name": "fishxcode",
+  "engine": "openai",
+  "display_name": "FishXCode",
+  "description": "FishXCode OpenAI-compatible endpoint",
+  "api_key_env": "FISHXCODE_API_KEY",
+  "base_url": "https://api.fishxcode.com/v1/chat/completions",
+  "models": [
+    {
+      "name": "gpt-6.2-sol",
+      "context_limit": 128000
+    }
+  ],
+  "supports_streaming": true,
+  "requires_auth": true
+}
+```
+
+Затем задайте переменную окружения с ключом:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell (постоянная запись, требуется заново открыть терминал)"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="Два варианта записи base_url">
+  В официальном примере `base_url` указан полным адресом `.../v1/chat/completions`, и эта страница следует ему. Новые версии Goose также понимают `https://api.fishxcode.com/v1` и автоматически дописывают `/chat/completions`; выберите один из двух вариантов, но не записывайте `/v1/v1/...`.
+</Callout>
+
+### Desktop: Add Custom Provider
+
+Откройте Goose Desktop → Settings → Providers, нажмите **Add Custom Provider** и заполните поля по таблице:
+
+| Параметр | Значение |
+| - | - |
+| Provider Type | `OpenAI Compatible` |
+| Display Name | `FishXCode` |
+| API URL | `https://api.fishxcode.com/v1/chat/completions` |
+| Authentication | `API Key`, вставьте ключ FishXCode |
+| Available Models | `gpt-6.2-sol` |
+| Streaming Support | включено |
+
+## 4. Запуск и проверка
+
+CLI позволяет сразу указать поставщика при запуске:
+
+```bash
+cd my-project
+goose session start --provider fishxcode --model gpt-6.2-sol
+```
+
+Можно также запустить `goose` и выбрать `FishXCode` и `gpt-6.2-sol` в списках поставщика и модели.
+
+Отправьте тестовый запрос:
+
+```text
+Ответь только: Goose подключён к FishXCode
+```
+
+Если получен обычный ответ и один вызов инструмента (например, чтение текущего каталога) прошёл успешно, подключение завершено.
+
+## 5. Возврат к официальной конфигурации
+
+1. Удалите `~/.config/goose/custom_providers/fishxcode.json` или выберите **Remove Custom Provider** в `goose configure`.
+2. Уберите переменную окружения `FISHXCODE_API_KEY`.
+3. Снова запустите `goose configure` и выберите официального поставщика.
+
+## 6. Частые вопросы
+
+| Симптом | Причина и решение |
+| - | - |
+| Возвращается 401 / No api key passed in | `FISHXCODE_API_KEY` не действует в текущем терминале или ключ не сохранён в Desktop. Обратите внимание: Goose не читает ключи из `config.yaml` |
+| Возвращается 404 | Путь `base_url` неполный или продублирован (например, `/v1/v1/...`). Используйте полный адрес из примера на этой странице или перейдите на корневой адрес `/v1` |
+| Возвращается 403 / модель недоступна | Группа ключа не содержит выбранную модель. Для `gpt-6.2-sol` нужна группа семейства Codex |
+| Пользовательский поставщик не появляется | Имя файла должно быть `fishxcode.json`, и он должен лежать в каталоге `custom_providers`; после изменения заново откройте Goose |
+| Чат работает, но инструменты не вызываются | Выбранная модель или группа ключа не поддерживает вызов инструментов, либо не включён `supports_streaming`. Повторите попытку с `gpt-6.2-sol` или моделью Claude |
+
+Официальные материалы: [Goose: Configure LLM Provider](https://goose-docs.ai/docs/getting-started/providers/), [Goose: Install](https://goose-docs.ai/docs/getting-started/installation/).

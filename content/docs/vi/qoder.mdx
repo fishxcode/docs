@@ -1,12 +1,91 @@
 ---
-title: Sử dụng FishXCode với Qoder
+title: Tích hợp FishXCode trong Qoder
 navTitle: Qoder
-description: Tìm hiểu cách cấu hình FishXCode trong Qoder và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Thêm endpoint tương thích OpenAI hoặc Anthropic của FishXCode vào mô hình tùy chỉnh của Qoder IDE; Qoder CLI không hỗ trợ mô hình tùy chỉnh.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Qoder IDE** (ngày xác minh 2026-11-30, trang tải xuống không ghi số phiên bản). Qoder IDE hỗ trợ thêm mô hình tùy chỉnh OpenAI Compatible / Anthropic Compatible; **Qoder CLI chỉ hỗ trợ nhà cung cấp tích hợp, không hỗ trợ Base URL tùy chỉnh**.
+</Callout>
 
-<ClientGuide name="Qoder" icon="/img/clients/generic.svg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key của nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị Key FishXCode
 
-Qoder kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy OpenAI Compatible + `gpt-6.2-sol` làm ví dụ, chọn nhóm hệ Codex (như `codex-plus`, `codex-team`).
+3. Khi dùng mô hình Claude, hãy đổi sang Key của nhóm `claude` hoặc `claudemax` và chọn Anthropic Compatible.
+
+| Mô hình | Nhóm yêu cầu | Loại Provider |
+| - | - | - |
+| `gpt-6.2-sol` | Hệ Codex | OpenAI Compatible |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | Anthropic Compatible |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | OpenAI Compatible |
+
+<Callout type="warn" title="Qoder CLI không hỗ trợ endpoint tùy chỉnh">
+  CLI chỉ cho phép chọn từ danh sách nhà cung cấp tích hợp của Qoder. `~/.qoder/settings.json` tuy có trường `providers`, nhưng hiện chưa có lối vào `baseUrl` tùy chỉnh khả dụng. Phương pháp trong trang này chỉ áp dụng cho Qoder IDE.
+</Callout>
+
+## 2. Cài đặt Qoder IDE
+
+Tải gói cài đặt cho nền tảng tương ứng từ [qoder.com/download](https://qoder.com/download):
+
+- macOS 14 trở lên
+- Windows
+- Linux (deb / rpm)
+
+Sau khi cài đặt, đăng nhập tài khoản Qoder.
+
+## 3. Thêm mô hình tùy chỉnh
+
+1. Mở **Settings → Models**.
+2. Nhấp **Add model → Provider → Custom**.
+3. Chọn **OpenAI Compatible** hoặc **Anthropic Compatible**.
+4. Điền theo bảng dưới đây:
+
+| Mục cấu hình | Giá trị điền |
+| - | - |
+| Base URL | `https://api.fishxcode.com/v1` (với Anthropic thì điền `https://api.fishxcode.com`) |
+| API Key | Key FishXCode của bạn |
+| Model ID | `gpt-6.2-sol` (hoặc ID mô hình Claude thực tế) |
+
+5. Với OpenAI Compatible, còn có thể chọn **Chat Completions API** hoặc **Responses API**; FishXCode hỗ trợ cả hai.
+6. Khi cần nhiều mô hình, nhấp **Add Model ID** để thêm lần lượt.
+7. Nhấp **Validate and add model**, sau khi xác minh đạt thì lưu lại.
+
+<Callout type="warn" title="Base URL của hai loại giao thức khác nhau">
+  OpenAI Compatible điền `https://api.fishxcode.com/v1`; Anthropic Compatible điền địa chỉ gốc `https://api.fishxcode.com`. Không thêm `/v1` vào địa chỉ Anthropic.
+</Callout>
+
+## 4. Khởi động và xác minh
+
+1. Chọn mô hình vừa thêm trong bộ chọn mô hình của Qoder.
+2. Tạo phiên mới, gửi lời nhắc thử nghiệm:
+
+   ```text
+   Chỉ trả lời: Qoder đã tích hợp FishXCode
+   ```
+
+3. Sau đó để Qoder đọc một tệp dự án, xác nhận gọi công cụ hoạt động bình thường.
+
+<Callout type="idea" title="BYOK và Credits">
+  Khi dùng Key tự mang (BYOK), trò chuyện thông thường không tiêu tốn Qoder Credits; nhưng các tính năng như Repo Wiki vẫn có thể tiêu tốn Credits. Ở chế độ BYOK, các khả năng đa phương tiện như hình ảnh/video có thể không khả dụng.
+</Callout>
+
+## 5. Chuyển về cấu hình chính thức
+
+1. Vào **Settings → Models**, xóa mô hình tùy chỉnh FishXCode.
+2. Chuyển về mô hình chính thức của Qoder trong bộ chọn mô hình.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Validate thất bại (401) | Key sai, hoặc điền nhầm vào ô của nhà cung cấp khác |
+| Validate thất bại (404) | Base URL không khớp loại Provider |
+| 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình đó. `gpt-6.2-sol` cần nhóm hệ Codex |
+| Thêm mô hình xong không gọi được công cụ | Xác nhận ID mô hình đúng và Key có quyền; nếu cần hãy đổi sang `gpt-6.2-sol` |
+| Không tìm thấy mô hình tùy chỉnh trong CLI | CLI không hỗ trợ nhà cung cấp tùy chỉnh, đây là giới hạn của sản phẩm |
+| Thiếu khả năng đa phương tiện | Ở chế độ BYOK, khả năng hình ảnh/video bị hạn chế, đây là hành vi dự kiến |
+
+Tham khảo chính thức: [Qoder: Custom Models](https://docs.qoder.com/qoder/custom-models.md), [Mô tả mô hình của Qoder CLI](https://docs.qoder.com/cli/model.md).

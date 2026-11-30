@@ -1,12 +1,53 @@
 ---
 title: Using FishXCode with Codex CLI
 navTitle: Codex CLI
-description: Learn how to configure FishXCode in Codex CLI and call available models through the OpenAI-compatible API.
+description: Codex CLI connects to FishXCode over the OpenAI-compatible protocol; see the Codex guide for complete installation and configuration steps.
 ---
 
+<Callout type="info" title="The complete guide is on another page">
+  Installation, the full `config.toml` configuration, and troubleshooting for Codex CLI are covered in **[Using FishXCode with Codex](/en/codex)**. This page only provides a quick reference of the connection parameters.
+</Callout>
 
-<ClientGuide name="Codex CLI" icon="/img/clients/codex.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Connection Parameters at a Glance
 
-## Platform Notes
+| Setting | Value |
+| - | - |
+| Protocol | OpenAI (Chat Completions / Responses) |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | A key created in the console; it must belong to a Codex-family group (such as `codex-plus` or `codex-team`) |
+| Example model | `gpt-6.2-sol` |
 
-Codex CLI connects using the OpenAI-compatible protocol. If the client provides custom Base URL / API Key fields, fill them in with the details above; if it only supports OpenAI-compatible endpoints, make sure the URL includes `/v1`.
+Core configuration (`~/.codex/config.toml`):
+
+```toml
+model_provider = "fishxcode"
+model = "gpt-6.2-sol"
+
+[model_providers.fishxcode]
+name = "FishXCode"
+base_url = "https://api.fishxcode.com/v1"
+wire_api = "responses"
+requires_openai_auth = true
+```
+
+Then write the key to `~/.codex/auth.json`:
+
+```json
+{
+  "OPENAI_API_KEY": "sk-你的FishXCode-Token"
+}
+```
+
+```bash
+codex
+```
+
+<Callout type="warn" title="The key must belong to a Codex-family group">
+  `gpt-6.2-sol` can only use a key from a Codex-family group; keys from the Claude group or the `china` group report the model as unavailable.
+</Callout>
+
+## Next Steps
+
+- First-time installation and complete configuration: [Using FishXCode with Codex](/en/codex)
+- Model and group reference: [Supported Models](/en/models), [Billing Rules & Groups](/en/billing-groups)
+- Using Claude models: [Claude Code](/en/start), [Cline](/en/cline)

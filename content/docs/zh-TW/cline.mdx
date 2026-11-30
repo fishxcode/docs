@@ -1,12 +1,87 @@
 ---
 title: 在 Cline 中接入 FishXCode
 navTitle: Cline
-description: 瞭解如何在 Cline 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: 在 Cline 的 OpenAI Compatible 供應商中填入 FishXCode 的 Base URL、API Key 與模型 ID，完成連線驗證。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **Cline 的 VS Code / Cursor / Windsurf / VSCodium 擴充套件**（核實日期 2026-11-30，以外掛市場最新版為準）。Cline 的 `OpenAI Compatible` 供應商可以直接接入 FishXCode 的 OpenAI 相容介面。
+</Callout>
 
-<ClientGuide name="Cline" icon="/img/clients/cline.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？請先完成 [帳戶註冊與儲值](/zh-TW/account)，並在控制台建立對應分組的 API Key。
 
-## 平台說明
+## 一、準備 FishXCode Key
 
-Cline 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立 Key。
+2. 本教學使用 `gpt-6.2-sol`，分組選擇 **Codex 系列**（如 `codex-plus`、`codex-team`）。
+
+| 模型 | 所需分組 |
+| - | - |
+| `gpt-6.2-sol` | Codex 系列分組，如 `codex-plus`、`codex-team` |
+| `claude-fable-5-2` | `claude` 或 `claudemax` |
+| `gemini-3.6-flash` | `gemini` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` |
+| `grok-4.7` | `grok` |
+
+<Callout type="warn" title="Key 分組決定可用模型">
+  Cline 裡切換模型時，Key 的分組也必須同時相符。`gpt-6.2-sol` 不能使用 Claude 分組 Key；需要同時使用多類模型時，請分別建立 Key 並設定多個 Cline 供應商。
+</Callout>
+
+## 二、安裝 Cline
+
+1. 開啟 VS Code（或 Cursor、Windsurf、VSCodium）的擴充套件市場。
+2. 搜尋 **Cline**，選擇發布者為 Cline 的擴充套件並安裝。
+3. 安裝完成後，從側邊欄開啟 Cline。
+
+## 三、設定 OpenAI Compatible 供應商
+
+1. 在 Cline 面板點選右上角的 **設定（齒輪）圖示**。
+2. 在 **API Provider** 下拉選單中選擇 **OpenAI Compatible**。
+3. 依下表填寫：
+
+| 設定項目 | 填寫值 |
+| - | - |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | 你的 FishXCode Key |
+| Model ID | `gpt-6.2-sol` |
+
+4. 展開 **Model Configuration**，依需求填寫：
+
+| 設定項目 | 建議值 | 說明 |
+| - | - | - |
+| Max Output Tokens | `32000` | 單次輸出上限，依模型能力調整 |
+| Context Window | `128000` | 用戶端上下文預算 |
+| Image Support | 依模型開啟 | 需要讀圖時開啟；不需要可關閉 |
+| Computer Use | 開啟 | 使用工具呼叫的 Agent 任務需要 |
+| Input / Output Price | 留空 | FishXCode 依分組倍率計費，Cline 的本機估算僅供顯示 |
+
+5. 點選 **Verify**。Cline 會用目前設定發起一次測試請求；顯示連線成功即可。
+
+<Callout type="idea" title="Base URL 必須帶 /v1">
+  FishXCode 的 OpenAI 相容位址是 `https://api.fishxcode.com/v1`。Cline 的 Base URL 要填到這個 `/v1` 前綴，不要填寫完整的 `/v1/chat/completions`。
+</Callout>
+
+## 四、啟動並驗證
+
+1. 在 VS Code 中開啟一個專案。
+2. 在 Cline 面板建立任務。
+3. 傳送測試提示：
+
+   ```text
+   請只回覆：Cline 已接入 FishXCode
+   ```
+
+4. 收到正常回覆後，再讓 Cline 讀取檔案或執行一個小任務，確認工具呼叫正常。
+
+## 五、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| Verify 提示 Invalid API Key | Key 複製不完整、已刪除，或填到了其他供應商的輸入框。重新複製 Key 後再 Verify |
+| Model Not Found | Model ID 拼寫錯誤，或 Key 分組不包含該模型。`gpt-6.2-sol` 需要 Codex 系列分組 |
+| 返回 403 | 優先檢查分組與模型權限，而不是餘額；可到控制台錯誤日誌查看具體原因 |
+| Connection Errors | 檢查 Base URL 是否為 `https://api.fishxcode.com/v1`，以及本機網路能否存取該網域 |
+| 能對話但不能改檔案 | 關閉 Computer Use 或工具呼叫會導致 Agent 無法執行操作；在 Model Configuration 中開啟 Computer Use |
+| 想改用 Claude 模型 | 新建 `claude` 或 `claudemax` 分組的 Key，在 Cline 中新增一個 OpenAI Compatible 供應商，Model ID 填 `claude-fable-5-2` |
+
+官方參考：[Cline：OpenAI Compatible 供應商](https://docs.cline.bot/provider-config/openai-compatible)。

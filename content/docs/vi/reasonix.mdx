@@ -1,12 +1,145 @@
 ---
-title: Sử dụng FishXCode với Reasonix
+title: Tích hợp FishXCode trong Reasonix
 navTitle: Reasonix
-description: Tìm hiểu cách cấu hình FishXCode trong Reasonix và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Trỏ reasonix CLI tới FishXCode thông qua nhà cung cấp tùy chỉnh tương thích OpenAI của Reasonix.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Reasonix CLI** (gói npm `reasonix`, phiên bản đã xác minh 2.61.0). Reasonix hỗ trợ nhà cung cấp tùy chỉnh tương thích OpenAI và tương thích Anthropic, FishXCode có thể được tích hợp trực tiếp như một trong các nhà cung cấp đó. Lối vào cấu hình của ứng dụng desktop Reasonix Studio nằm ở **Settings → Model → Access → Add model service → Custom provider**.
+</Callout>
 
-<ClientGuide name="Reasonix" icon="/img/clients/generic.svg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+<Callout type="warn" title="Dự án đã lưu trữ">
+  Kho GitHub của Reasonix đã được lưu trữ (cập nhật lần cuối 2026-11-12, npm 2.61.0 ngừng cập nhật cùng ngày). Phiên bản hiện có vẫn cài đặt và sử dụng được, nhưng không còn nhận cập nhật tính năng và tương thích; với dự án mới, nên ưu tiên các ứng dụng khách vẫn được bảo trì như [Cline](/vi/cline), [Kilo Code](/vi/kilo) hoặc [Pi](/vi/pi).
+</Callout>
 
-## Ghi chú về nền tảng
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key của nhóm tương ứng trong bảng điều khiển.
 
-Reasonix kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+## 1. Chuẩn bị Key FishXCode
+
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Hướng dẫn này dùng `gpt-6.2-sol`, chọn nhóm **hệ Codex** (như `codex-plus`, `codex-team`).
+
+| Mô hình | Nhóm yêu cầu | Giao thức tích hợp |
+| - | - | - |
+| `gpt-6.2-sol` | Nhóm hệ Codex, như `codex-plus`, `codex-team` | Tương thích OpenAI |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | Tương thích Anthropic hoặc tương thích OpenAI |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | Tương thích OpenAI |
+| `grok-4.7` | `grok` | Tương thích OpenAI |
+
+<Callout type="warn" title="Một Key chỉ thuộc một nhóm">
+  `gpt-6.2-sol` không thể dùng Key của nhóm Claude. Khi cần chuyển loại mô hình, hãy tạo thêm Key của nhóm tương ứng và thêm một mục nhà cung cấp mới trong Reasonix.
+</Callout>
+
+## 2. Cài đặt Reasonix CLI
+
+```bash
+npm install -g reasonix
+```
+
+Sau khi cài đặt, xác minh:
+
+```bash
+reasonix --version
+```
+
+## 3. Cấu hình nhà cung cấp FishXCode
+
+Cấu hình nhà cung cấp của Reasonix chỉ lưu tên biến môi trường của khóa, bản thân khóa được đặt trong `.env` tại thư mục home của Reasonix.
+
+Trước tiên ghi khóa:
+
+```bash tab="macOS / Linux"
+mkdir -p ~/.reasonix
+printf 'FISHXCODE_API_KEY=%s\n' 'sk-你的FishXCode-Token' >> ~/.reasonix/.env
+```
+
+```powershell tab="Windows PowerShell"
+New-Item -ItemType Directory -Force "$env:APPDATA\reasonix" | Out-Null
+Add-Content "$env:APPDATA\reasonix\.env" 'FISHXCODE_API_KEY=sk-你的FishXCode-Token'
+```
+
+Sau đó chạy cấu hình tương tác:
+
+```bash
+reasonix setup
+```
+
+Chọn **Add provider**, rồi điền theo bảng dưới đây:
+
+| Mục cấu hình | Giá trị điền |
+| - | - |
+| Provider name | `fishxcode` |
+| Connection protocol | `OpenAI-compatible` |
+| API address | `https://api.fishxcode.com/v1` |
+| API key environment variable | `FISHXCODE_API_KEY` |
+| Models | `gpt-6.2-sol` |
+| Context window | `128000` (có thể điều chỉnh theo mô hình thực tế) |
+
+<Callout type="idea" title="Điền địa chỉ API như thế nào">
+  Reasonix sẽ nối thêm `/chat/completions` sau API address, vì vậy hãy điền `https://api.fishxcode.com/v1` ở đây, không điền URL đầy đủ `/v1/chat/completions`. Chỉ khi bạn có sẵn URL yêu cầu đầy đủ thì mới bật **Full URL**.
+</Callout>
+
+Cũng có thể chỉnh trực tiếp tệp cấu hình toàn cục `~/.reasonix/config.toml` (trên Windows là `%APPDATA%\reasonix\config.toml`):
+
+```toml
+default_model = "gpt-6.2-sol"
+
+[[providers]]
+name        = "fishxcode"
+kind        = "openai"
+base_url    = "https://api.fishxcode.com/v1"
+models      = ["gpt-6.2-sol"]
+api_key_env = "FISHXCODE_API_KEY"
+```
+
+<Callout type="warn" title="Khóa đặt trong .env của thư mục home Reasonix">
+  `api_key_env` chỉ ghi tên biến. Giá trị biến cần đặt trong `~/.reasonix/.env` (trên Windows là `%APPDATA%\reasonix\.env`); tệp `.env` trong dự án không được dùng làm nguồn khóa của nhà cung cấp. Không ghi Key thật vào `config.toml`.
+</Callout>
+
+## 4. Khởi động và xác minh
+
+```bash
+cd my-project
+reasonix
+```
+
+Lần khởi động đầu tiên sẽ tải `default_model`. Nếu mô hình không tự chuyển, hãy thực hiện trong phiên:
+
+```text
+/model
+```
+
+Chọn `fishxcode/gpt-6.2-sol`, sau đó gửi lời nhắc thử nghiệm:
+
+```text
+Chỉ trả lời: Reasonix đã tích hợp FishXCode
+```
+
+Cũng có thể xác minh bằng chế độ một lần:
+
+```bash
+reasonix run "Chỉ trả lời: tích hợp thành công"
+```
+
+<Callout type="idea" title="Mô hình Claude">
+  Nếu muốn dùng mô hình Claude, hãy thêm một nhà cung cấp trong `reasonix setup`, chọn giao thức kết nối `Anthropic-compatible`, điền API address là `https://api.fishxcode.com`, mô hình là `claude-fable-5-2`, và dùng Key của nhóm `claude` hoặc `claudemax`. Chế độ tương thích Anthropic không được nối thêm `/v1`.
+</Callout>
+
+## 5. Chuyển về cấu hình chính thức
+
+1. Sao lưu `~/.reasonix/config.toml`.
+2. Xóa mục `name = "fishxcode"` trong `[[providers]]`, hoặc đổi `default_model` về mô hình chính thức.
+3. Xóa `FISHXCODE_API_KEY` khỏi `~/.reasonix/.env`.
+4. Chạy lại `reasonix setup` và chọn nhà cung cấp chính thức.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Trả về 401 | `FISHXCODE_API_KEY` chưa được ghi vào `~/.reasonix/.env`, hoặc Key đã hết hiệu lực. Xác nhận tên tệp và tên biến môi trường hoàn toàn khớp |
+| Trả về 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình hiện tại. `gpt-6.2-sol` cần nhóm hệ Codex |
+| Yêu cầu bị gửi tới `/v1/v1/chat/completions` | API address bị thừa `/v1`, hoặc đồng thời bật Full URL. Chỉ giữ một cách viết |
+| Danh sách mô hình trống | Điền thủ công `models`, hoặc kiểm tra xem `https://api.fishxcode.com/v1/models` có truy cập được kèm Key hay không |
+| Sửa cấu hình nhưng không có hiệu lực | Khởi động lại `reasonix`; khi `config.toml` và `reasonix.toml` trong dự án cùng tồn tại, cấu hình dự án được ưu tiên |
+
+Tham khảo chính thức: [Nhà cung cấp tùy chỉnh của Reasonix](https://github.com/esengine/DeepSeek-Reasonix/blob/studio/docs/GUIDE.md#custom-openai-compatible-providers), [Đường dẫn tệp cấu hình](https://github.com/esengine/DeepSeek-Reasonix/blob/studio/docs/CONFIG_PATHS.md), [Tham khảo CLI](https://github.com/esengine/DeepSeek-Reasonix/blob/studio/docs/CLI.md).

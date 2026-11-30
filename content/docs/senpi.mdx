@@ -1,12 +1,145 @@
 ---
-title: 在 Senpi (OmO Native) 中接入 FishXCode
-navTitle: Senpi (OmO Native)
-description: 了解如何在 Senpi (OmO Native) 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+title: 在 Senpi 中接入 FishXCode
+navTitle: Senpi
+description: 在 ~/.senpi/agent/models.json 中声明 FishXCode 供应商，用 Anthropic Messages 或 OpenAI 协议驱动 Senpi。
 ---
 
+<Callout type="info" title="适用范围">
+  本页适用于 **Senpi（OmO Native）**（npm 包 `@code-yeongyu/senpi`，核实日期 2026-11-30）。Senpi 支持 `openai-completions`、`openai-responses`、`anthropic-messages`、`google-generative-ai` 等自定义端点，FishXCode 可直接接入。
+</Callout>
 
-<ClientGuide name="Senpi (OmO Native)" icon="/img/clients/senpi.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？请先完成 [账户注册与充值](/account)，并在控制台创建对应分组的 API Key。
 
-## 平台说明
+## 一、准备 FishXCode Key
 
-Senpi (OmO Native) 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+1. 打开 [API 密钥](https://fishxcode.com/keys) 页面创建 Key。
+2. 本页以 Anthropic Messages + `claude-fable-5-2` 为例，分组选择 `claude` 或 `claudemax`。
+3. 使用 GPT 模型时，改用 Codex 系分组的 Key，并把 `api` 改为 `openai-completions` 或 `openai-responses`。
+
+| 模型 | 所需分组 | `api` 取值 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 二、安装 Senpi
+
+优先使用 Bun（1.4 及以上）：
+
+```bash
+bun add -g @code-yeongyu/senpi
+```
+
+也可以用 npm / pnpm / yarn 全局安装（npm 方式要求 Node.js 24 及以上）：
+
+```bash
+npm install -g @code-yeongyu/senpi
+```
+
+安装后验证：
+
+```bash
+senpi --version
+```
+
+## 三、配置 models.json
+
+编辑 `~/.senpi/agent/models.json`：
+
+```json tab="Anthropic Messages（Claude 模型）"
+{
+  "providers": {
+    "fishxcode": {
+      "baseUrl": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "$FISHXCODE_API_KEY",
+      "models": [
+        {
+          "id": "claude-fable-5-2",
+          "name": "Claude Fable 5.2",
+          "contextWindow": 200000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+```json tab="OpenAI Chat Completions（GPT 模型）"
+{
+  "providers": {
+    "fishxcode-openai": {
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "$FISHXCODE_API_KEY",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "contextWindow": 128000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+设置密钥环境变量：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永久写入，需重开终端）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="apiKey 用 $ 前缀引用环境变量">
+  Senpi 的 `apiKey` 支持 `$VAR` / `${VAR}` 环境变量插值、`!command` 与字面值。纯大写字符串会被当作字面值，因此引用环境变量时必须写 `$FISHXCODE_API_KEY`。
+</Callout>
+
+<Callout type="warn" title="baseUrl 与协议要对齐">
+  `anthropic-messages` 填根地址 `https://api.fishxcode.com`；`openai-completions` / `openai-responses` 填 `https://api.fishxcode.com/v1`。
+</Callout>
+
+## 四、启动并验证
+
+列出模型：
+
+```bash
+senpi --list-models
+```
+
+确认 `claude-fable-5-2` 出现且可用后，启动交互界面：
+
+```bash
+cd my-project
+senpi
+```
+
+在 `/model` 中选择 `fishxcode/claude-fable-5-2`，发送测试提示：
+
+```text
+请只回复：Senpi 已接入 FishXCode
+```
+
+## 五、切回官方配置
+
+1. 删除 `models.json` 中的 `fishxcode` 供应商节点。
+2. 取消 `FISHXCODE_API_KEY` 环境变量。
+3. 重新启动 `senpi`，用 `/model` 选择官方模型。
+
+## 六、常见问题
+
+| 现象 | 原因与处理 |
+| - | - |
+| 模型加载但不可用 | 没有解析到凭据。检查 `$FISHXCODE_API_KEY` 是否生效，或先运行 `/login` |
+| 401 | Key 错误，或环境变量名为字面值而非 `$VAR` 引用 |
+| 404 | `baseUrl` 与 `api` 不匹配 |
+| 403 / 模型不可用 | Key 分组不包含该模型 |
+| 请求被网关拒绝 | OpenAI 兼容网关可能不支持 `developer` 角色或 `reasoning_effort`，在 provider 下设置 `compat.supportsDeveloperRole: false` 与 `compat.supportsReasoningEffort: false` |
+
+官方参考：[Senpi：Models](https://github.com/code-yeongyu/senpi/blob/main/packages/coding-agent/docs/models.md)。

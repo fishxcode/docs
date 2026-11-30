@@ -1,12 +1,70 @@
 ---
-title: 在 Mux 中接入 FishXCode
+title: 在 Mux 中配合 FishXCode 使用
 navTitle: Mux
-description: 瞭解如何在 Mux 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: Mux 是 tmux 工作階段管理器，本身不呼叫模型；正確做法是設定它託管的 Claude Code、Codex 等 CLI。
 ---
 
+<Callout type="warn" title="先說明定位">
+  **Mux 不是模型用戶端**，而是一個 tmux 工作階段管理器。它負責預覽、切換和管理正在執行的 AI CLI 工作階段，本身沒有 Base URL、API Key 或模型設定入口。因此不能在 Mux 裡直接填寫 FishXCode 的接入參數。
+</Callout>
 
-<ClientGuide name="Mux" icon="/img/clients/mux.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+Mux 會偵測並展示 `claude`、`codex`、`aider`、`gemini` 等 CLI 工作階段。要讓這些工作階段使用 FishXCode，需要先設定對應 CLI，再用 Mux 管理它們。
 
-## 平台說明
+## 一、先設定底層 CLI
 
-Mux 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+依你實際使用的工具選擇一篇教學：
+
+| 底層工具 | 設定教學 |
+| - | - |
+| Claude Code | [在 Claude Code 中使用 FishXCode](/zh-TW/start) |
+| Codex CLI | [在 Codex 中使用 FishXCode](/zh-TW/codex) |
+| Gemini CLI | [在 Gemini CLI 中接入 FishXCode](/zh-TW/gemini-cli) |
+
+這些教學會給出 FishXCode 的 Base URL、金鑰分組和模型設定。設定完成後，先在一般終端機裡確認 CLI 能正常對話，再進入 Mux。
+
+## 二、安裝 Mux
+
+```bash tab="macOS / Linux（建議）"
+curl -sSL https://raw.githubusercontent.com/lunemis/mux/main/install.sh | bash
+```
+
+```bash tab="Homebrew"
+brew install lunemis/tap/mux
+```
+
+```bash tab="Go"
+go install github.com/lunemis/mux/cmd/mux@latest
+```
+
+安裝後驗證：
+
+```bash
+mux --version
+```
+
+## 三、在 Mux 中使用 FishXCode 工作階段
+
+1. 在 tmux 中啟動已經設定好 FishXCode 的 CLI，例如：
+
+   ```bash
+   claude
+   # 或
+   codex
+   ```
+
+2. 另開一個終端機執行 `mux`。
+3. Mux 會列出目前 tmux 工作階段、視窗和窗格，並給 Claude / Codex 等 AI CLI 加上識別標記。
+4. 用 `j` / `k` 選擇工作階段，`Enter` 附加；按 `Tab` 可以先預覽輸出。
+
+收到 CLI 的正常回覆，就說明 FishXCode 已經透過底層工具生效。
+
+## 四、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| Mux 裡找不到 FishXCode 設定 | Mux 不讀取模型設定；請確認底層 CLI 已按對應教學設定，並已在 tmux 中啟動 |
+| CLI 在 Mux 外能用，Mux 內報 401 | tmux 工作階段啟動時沒有繼承目前 shell 的環境變數。重開 tmux 或在該工作階段內重新 `export` 金鑰 |
+| 工作階段列表裡沒有 AI 標記 | Mux 只識別它支援的 CLI 命令名；確認啟動的是 `claude`、`codex` 等官方命令，而不是別名指令碼 |
+| 想切換模型 | 在底層 CLI 中切換（如 Claude Code 的 `/model`、Codex 的模型設定），Mux 只負責工作階段管理 |
+
+官方參考：[Mux GitHub 儲存庫](https://github.com/lunemis/mux)。

@@ -1,12 +1,135 @@
 ---
-title: 在 Copilot 中接入 FishXCode
+title: 在 GitHub Copilot CLI 中接入 FishXCode
 navTitle: Copilot
-description: 了解如何在 Copilot 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: 在 ~/.copilot/providers.json 中添加 FishXCode 供应商，用 BYOK 让 Copilot CLI 调用 Claude 或 GPT 模型。
 ---
 
+<Callout type="info" title="适用范围">
+  本页适用于 **GitHub Copilot CLI**（核实版本 1.0.117，日期 2026-11-30），不是 VS Code 里的 Copilot 聊天面板。Copilot CLI 支持通过 `providers.json` 接入 OpenAI、Azure、Anthropic 三类自定义供应商，其中 OpenAI 与 Anthropic 可用于 FishXCode。
+</Callout>
 
-<ClientGuide name="Copilot" icon="/img/clients/copilot.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？请先完成 [账户注册与充值](/account)，并在控制台创建对应分组的 API Key。
 
-## 平台说明
+## 一、准备 FishXCode Key
 
-Copilot 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+1. 打开 [API 密钥](https://fishxcode.com/keys) 页面创建 Key。
+2. 本页以 Anthropic + `claude-fable-5-2` 为例，分组选择 `claude` 或 `claudemax`。
+3. 使用 GPT 模型时，改用 Codex 系分组的 Key，并把供应商 `type` 改为 `openai`。
+
+| 模型 | 所需分组 | 供应商 `type` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `anthropic` |
+| `claude-opus-5-5` | `claudemax` | `anthropic` |
+| `gpt-6.2-sol` | Codex 系 | `openai` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai` |
+
+## 二、安装 Copilot CLI
+
+```bash tab="macOS / Linux"
+curl -fsSL https://gh.io/copilot-install | bash
+```
+
+```bash tab="Homebrew"
+brew install copilot-cli
+```
+
+```powershell tab="Windows（Winget）"
+winget install GitHub.Copilot
+```
+
+```bash tab="npm"
+npm install -g @github/copilot
+```
+
+安装后验证：
+
+```bash
+copilot --version
+```
+
+## 三、配置 providers.json
+
+编辑 `~/.copilot/providers.json`（可用 `COPILOT_PROVIDERS_CONFIG` 指定其他路径）：
+
+```jsonc tab="Anthropic（Claude 模型）"
+{
+  "providers": [
+    {
+      "name": "fishxcode",
+      "type": "anthropic",
+      "baseUrl": "https://api.fishxcode.com",
+      "apiKey": "sk-你的FishXCode-Token"
+    }
+  ],
+  "models": [
+    {
+      "id": "claude-fable-5-2",
+      "provider": "fishxcode"
+    }
+  ]
+}
+```
+
+```jsonc tab="OpenAI（GPT 模型）"
+{
+  "providers": [
+    {
+      "name": "fishxcode-openai",
+      "type": "openai",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "apiKey": "sk-你的FishXCode-Token"
+    }
+  ],
+  "models": [
+    {
+      "id": "gpt-6.2-sol",
+      "provider": "fishxcode-openai"
+    }
+  ]
+}
+```
+
+<Callout type="warn" title="凭据是明文，且不展开环境变量">
+  `providers.json` 中的 `apiKey` 以明文保存，`$MY_API_KEY` 这类写法会按字面字符串处理，不会读取环境变量。请把文件权限设为仅本人可读（如 `chmod 600 ~/.copilot/providers.json`），且不要提交到仓库。
+</Callout>
+
+<Callout type="warn" title="每个模型的 provider 必须与供应商 name 一致">
+  `models[].provider` 要精确匹配 `providers[].name`。同一供应商下添加多个模型时，重复添加 `models` 条目即可。
+</Callout>
+
+## 四、启动并验证
+
+用 `供应商名/模型ID` 指定模型启动：
+
+```bash
+cd my-project
+copilot --model fishxcode/claude-fable-5-2
+```
+
+也可以在会话中用 `/model` 切换。发送测试提示：
+
+```text
+请只回复：Copilot CLI 已接入 FishXCode
+```
+
+<Callout type="idea" title="BYOK 与订阅">
+  BYOK 不要求 Copilot 订阅，也不消耗 GitHub AI Credits。模型需要支持 **工具调用与流式输出**；首次使用是否仍需 GitHub 登录以启用 CLI，以当前客户端提示为准。
+</Callout>
+
+## 五、切回官方配置
+
+1. 从 `providers.json` 中删除 FishXCode 的供应商条目与对应模型条目。
+2. 重新启动 `copilot`，用 `/model --global` 选择 GitHub 自带模型。
+
+## 六、常见问题
+
+| 现象 | 原因与处理 |
+| - | - |
+| 模型选择器里没有 FishXCode 模型 | `models[].provider` 与供应商 `name` 不一致，或 JSON 语法错误 |
+| 401 | `apiKey` 错误。注意不能用 `$VAR` 引用环境变量 |
+| 404 | `baseUrl` 与 `type` 不匹配。`anthropic` 用根地址，`openai` 用 `/v1` |
+| 403 / 模型不可用 | Key 分组不包含该模型。Claude 需要 `claude` / `claudemax` |
+| 回复被截断或上下文报错 | 在模型条目上设置 `maxPromptTokens` 与 `maxOutputTokens`，与模型实际能力匹配 |
+| GPT 模型请求失败 | 若端点只支持 Responses API，给供应商加 `"wireApi": "responses"` |
+
+官方参考：[GitHub Docs：Add LLM models to Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-llm-models)。

@@ -1,12 +1,114 @@
 ---
-title: Sử dụng FishXCode với Amp
+title: Kết nối FishXCode trong Amp
 navTitle: Amp
-description: Tìm hiểu cách cấu hình FishXCode trong Amp và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Định tuyến mô hình tới FishXCode qua kết nối Custom URL của Amp, hỗ trợ các giao thức như Anthropic Messages, Chat Completions.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Amp CLI và tiện ích mở rộng Amp cho trình soạn thảo** (tài liệu cập nhật ngày 2026-11-25, không có số phiên bản riêng). Kết nối **Custom URL** của Amp hỗ trợ bốn định dạng `chat-completions`, `responses`, `anthropic-messages`, `google-genai`; FishXCode dùng được ít nhất ba định dạng đầu.
+</Callout>
 
-<ClientGuide name="Amp" icon="/img/clients/amp.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [Đăng ký tài khoản và nạp tiền](/vi/account) trước, và tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị FishXCode Key
 
-Amp kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [API Key](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy Anthropic Messages + `claude-fable-5-2` làm ví dụ, chọn nhóm `claude` hoặc `claudemax`.
+3. Khi dùng mô hình GPT, hãy đổi sang Key nhóm Codex và chuyển định dạng kết nối sang `chat-completions` hoặc `responses`.
+
+| Mô hình | Nhóm yêu cầu | Định dạng Custom URL |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Nhóm Codex | `chat-completions` hoặc `responses` |
+| `gemini-3.6-flash` | `gemini` | `google-genai` |
+
+## 2. Cài đặt Amp
+
+```bash tab="macOS / Linux"
+curl -fsSL https://ampcode.com/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://ampcode.com/install.ps1 | iex
+```
+
+Cũng có thể tải tiện ích mở rộng trình soạn thảo từ [ampcode.com](https://ampcode.com), hoặc dùng `brew install ampcode/tap/ampcode`.
+
+## 3. Thêm kết nối Custom URL
+
+1. Mở **Settings → Model Routing** của Amp.
+2. Nhấn **Add Provider**, chọn **Custom URL**.
+3. Điền theo bảng sau:
+
+| Mục cấu hình | Giá trị điền |
+| - | - |
+| Base URL | `https://api.fishxcode.com` |
+| Format | `anthropic-messages` |
+| API Key | Key FishXCode của bạn |
+| Model Mapping | `anthropic/claude-fable-5-2 -> claude-fable-5-2` |
+
+4. Nhấn **Check Access**, Amp sẽ dùng thông tin đăng nhập hiện tại gửi một yêu cầu thật để xác minh.
+
+<Callout type="warn" title="Quan hệ giữa Base URL và định dạng">
+  - `anthropic-messages`: Amp gửi yêu cầu tới `<Base URL>/v1/messages`, nên Base URL điền địa chỉ gốc `https://api.fishxcode.com`. Kết thúc bằng `/v1` cũng được chấp nhận, không nối lặp.
+  - `chat-completions`: Amp gửi tới `<Base URL>/chat/completions`, Base URL nên điền `https://api.fishxcode.com/v1`.
+  - `responses`: Amp gửi tới `<Base URL>/responses`, Base URL cũng điền `https://api.fishxcode.com/v1`.
+  Biểu mẫu kết nối hiển thị địa chỉ yêu cầu cuối cùng theo thời gian thực, hãy kiểm tra trước khi lưu.
+</Callout>
+
+### Cách viết ánh xạ mô hình
+
+Mỗi dòng trong Model Mapping là "định danh mô hình phía Amp → ID mô hình gửi tới nhà cung cấp":
+
+```text
+anthropic/claude-fable-5-2 -> claude-fable-5-2
+```
+
+Khi dùng mô hình GPT:
+
+```text
+openai/gpt-6.2-sol -> gpt-6.2-sol
+```
+
+<Callout type="idea" title="Mô hình không xuất hiện trong bộ chọn thì sao">
+  Amp chỉ hiển thị mô hình khi biết giới hạn token của nó. Kết nối Custom URL sẽ thử đọc giới hạn từ `/v1/models` hoặc models.dev; nếu không đọc được, hãy mở **Model Metadata Overrides** của kết nối đó, điền thủ công Input Tokens, Output Tokens với cùng ID mô hình, và đặt Tools thành Yes. Overrides chỉ cấu hình được trong phần cài đặt Web, CLI không đặt được.
+</Callout>
+
+## 4. Khởi chạy và xác minh
+
+1. Mở Amp, tìm mô hình đã ánh xạ trong bộ chọn mô hình (có thể nằm dưới **Other Models**).
+2. Nếu muốn nó xuất hiện trong Top Models, vào **Settings → Model Selector** để thêm thủ công.
+3. Gửi câu lệnh thử nghiệm:
+
+   ```text
+   Chỉ trả lời: Amp đã kết nối FishXCode
+   ```
+
+Cũng có thể dùng CLI để xác minh một yêu cầu do kết nối nào phục vụ:
+
+```bash
+amp config model-providers check-access --provider-model anthropic/claude-fable-5-2
+```
+
+<Callout type="warn" title="Yêu cầu được gửi từ máy chủ Amp">
+  Yêu cầu mô hình của Amp do máy chủ của nó phát đi. FishXCode là dịch vụ công cộng, truy cập trực tiếp được; nếu kiểm tra kết nối thất bại, trước tiên kiểm tra Base URL có khớp định dạng không, rồi kiểm tra Key có hợp lệ không.
+</Callout>
+
+## 5. Quay lại cấu hình chính thức
+
+1. Vào **Settings → Model Routing**, tắt hoặc xóa kết nối FishXCode.
+2. Chọn lại mô hình đi kèm của Amp trong bộ chọn mô hình.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Check Access thất bại | Base URL không khớp Format, hoặc Key không hợp lệ. Kiểm tra theo quan hệ ở mục 3 |
+| Yêu cầu 404 | `anthropic-messages` điền nhầm đường dẫn khác ngoài `/v1`, hoặc `chat-completions` thiếu `/v1` |
+| Mô hình không xuất hiện trong bộ chọn | Thiếu thông tin giới hạn token. Bổ sung Input/Output Tokens trong Model Metadata Overrides của cài đặt Web và bật Tools |
+| 403 / mô hình không khả dụng | Nhóm của Key không khớp mô hình. Claude cần `claude` / `claudemax`, GPT cần nhóm Codex |
+| Mô hình trả lời được nhưng không gọi công cụ | Xác nhận Tools trong Overrides đặt là Yes, và bản thân mô hình hỗ trợ gọi công cụ |
+| Ánh xạ đúng nhưng yêu cầu vẫn gửi tới mô hình cũ | Khi cùng một mô hình khớp nhiều kết nối, hệ thống chọn theo độ ưu tiên kết nối; điều chỉnh thứ tự hoặc loại mô hình đó khỏi ánh xạ của kết nối ưu tiên cao |
+
+Tham khảo chính thức: [Amp: Model Routing](https://ampcode.com/docs/customize/model-routing).

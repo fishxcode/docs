@@ -1,12 +1,53 @@
 ---
-title: Usar FishXCode con Codex CLI
+title: Conectar FishXCode en Codex CLI
 navTitle: Codex CLI
-description: Aprende a configurar FishXCode en Codex CLI y a llamar a los modelos disponibles mediante la API compatible con OpenAI.
+description: Codex CLI se conecta a FishXCode mediante el protocolo compatible con OpenAI; los pasos completos de instalación y configuración están en la guía de inicio de Codex.
 ---
 
+<Callout type="info" title="La guía completa está en otra página">
+  La instalación de Codex CLI, la configuración completa de `config.toml` y las preguntas frecuentes están en **[Usar FishXCode con Codex](/es/codex)**. Esta página solo ofrece una referencia rápida de los parámetros de conexión.
+</Callout>
 
-<ClientGuide name="Codex CLI" icon="/img/clients/codex.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Referencia rápida de parámetros
 
-## Notas de la plataforma
+| Elemento de configuración | Valor |
+| - | - |
+| Protocolo | OpenAI (Chat Completions / Responses) |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | Clave creada en la consola, de un grupo Codex (p. ej. `codex-plus`, `codex-team`) |
+| Modelo de ejemplo | `gpt-6.2-sol` |
 
-Codex CLI se conecta mediante el protocolo compatible con OpenAI. Si el cliente ofrece campos personalizados de Base URL / API Key, complétalos con los datos anteriores; si solo admite endpoints compatibles con OpenAI, comprueba que la URL incluya `/v1`.
+Configuración esencial (`~/.codex/config.toml`):
+
+```toml
+model_provider = "fishxcode"
+model = "gpt-6.2-sol"
+
+[model_providers.fishxcode]
+name = "FishXCode"
+base_url = "https://api.fishxcode.com/v1"
+wire_api = "responses"
+requires_openai_auth = true
+```
+
+Después, escribe la clave en `~/.codex/auth.json`:
+
+```json
+{
+  "OPENAI_API_KEY": "sk-your-fishxcode-key"
+}
+```
+
+```bash
+codex
+```
+
+<Callout type="warn" title="La clave debe ser de un grupo Codex">
+  `gpt-6.2-sol` solo funciona con claves de grupos Codex; si usas una clave de un grupo Claude o del grupo `china`, la llamada devolverá que el modelo no está disponible.
+</Callout>
+
+## Siguientes pasos
+
+- Primera instalación y configuración completa: [Usar FishXCode con Codex](/es/codex)
+- Modelos y grupos: [Modelos compatibles](/es/models), [Reglas de facturación y grupos](/es/billing-groups)
+- Para usar modelos Claude: [Claude Code](/es/start), [Cline](/es/cline)

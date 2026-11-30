@@ -1,12 +1,131 @@
 ---
 title: 在 Oh My Pi 中接入 FishXCode
 navTitle: Oh My Pi
-description: 瞭解如何在 Oh My Pi 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: 在 ~/.omp/agent/models.yml 中宣告 FishXCode 供應商，用 Anthropic Messages 或 OpenAI 協定驅動 Oh My Pi。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **Oh My Pi（`omp`）**（npm 套件 `@oh-my-pi/pi-coding-agent`，核實版本 19.3.0，日期 2026-11-30）。它是 Stencil Labs 維護的 Pi 分支，支援 `anthropic-messages`、`openai-completions`、`openai-responses` 等自訂端點。
+</Callout>
 
-<ClientGuide name="Oh My Pi" icon="/img/clients/omp.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？請先完成 [帳戶註冊與儲值](/zh-TW/account)，並在控制台建立對應分組的 API Key。
 
-## 平台說明
+## 一、準備 FishXCode Key
 
-Oh My Pi 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立 Key。
+2. 本頁以 Anthropic Messages + `claude-fable-5-2` 為例，分組選擇 `claude` 或 `claudemax`。
+3. 使用 GPT 模型時，改用 Codex 系分組的 Key，並把 `api` 改為 `openai-completions` 或 `openai-responses`。
+
+| 模型 | 所需分組 | `api` 取值 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 二、安裝 Oh My Pi
+
+```bash tab="macOS / Linux"
+curl -fsSL https://omp.sh/install | sh
+```
+
+```powershell tab="Windows PowerShell"
+irm https://omp.sh/install.ps1 | iex
+```
+
+```bash tab="Homebrew"
+brew install can1357/tap/omp
+```
+
+也可以用 Bun 安裝（Bun ≥ 1.4.4）：`bun install -g @oh-my-pi/pi-coding-agent`。安裝後驗證：
+
+```bash
+omp --version
+```
+
+## 三、設定 models.yml
+
+編輯 `~/.omp/agent/models.yml`（也支援 `.yaml`），加入：
+
+```yaml tab="Anthropic Messages（Claude 模型）"
+providers:
+  fishxcode:
+    baseUrl: https://api.fishxcode.com
+    api: anthropic-messages
+    apiKey: FISHXCODE_API_KEY
+    models:
+      - id: claude-fable-5-2
+        name: Claude Fable 5.2
+        contextWindow: 200000
+        maxTokens: 32000
+```
+
+```yaml tab="OpenAI Chat Completions（GPT 模型）"
+providers:
+  fishxcode-openai:
+    baseUrl: https://api.fishxcode.com/v1
+    api: openai-completions
+    apiKey: FISHXCODE_API_KEY
+    models:
+      - id: gpt-6.2-sol
+        name: GPT-6.2 Sol
+        contextWindow: 128000
+        maxTokens: 32000
+```
+
+設定金鑰環境變數：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永久寫入，需重開終端機）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="建議使用環境變數名稱">
+  `models.yml` 中的 `apiKey` 預設按**環境變數名稱**解析，因此寫 `FISHXCODE_API_KEY`，把 Key 實際值放在環境變數裡。也可以直接寫 `sk-...` 字面值，但不要把它提交到版本控制。
+</Callout>
+
+<Callout type="warn" title="baseUrl 與協定要對齊">
+  `anthropic-messages` 填根網址 `https://api.fishxcode.com`；`openai-completions` / `openai-responses` 填 `https://api.fishxcode.com/v1`。
+</Callout>
+
+<Callout type="idea" title="工具 schema 被拒絕時">
+  部分 Anthropic 相容端點會拒絕請求中的 `strict` 工具欄位。如果 Claude 模型能對話但呼叫工具回報 400，在該供應商下加入 `disableStrictTools: true` 再重試。
+</Callout>
+
+## 四、啟動並驗證
+
+先確認供應商已載入：
+
+```bash
+omp models fishxcode
+```
+
+看不到時檢查 YAML 縮排與檔案路徑。然後直接跑一次非互動請求：
+
+```bash
+omp -p --model fishxcode/claude-fable-5-2 "請只回覆：Oh My Pi 已接入 FishXCode"
+```
+
+互動模式下啟動 `omp`，用 `/model` 選擇 `fishxcode/claude-fable-5-2`。
+
+## 五、切回官方設定
+
+1. 刪除 `models.yml` 中的 `fishxcode` 供應商節點。
+2. 取消 `FISHXCODE_API_KEY` 環境變數。
+3. 重新啟動 `omp`，用 `/model` 選擇官方模型。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| 供應商不出現 | YAML 縮排錯誤，或檔案不在 `~/.omp/agent/models.yml` |
+| 401 | `apiKey` 指向的環境變數不存在且沒有可用字面值，或 Key 本身無效。建議把 Key 放進環境變數，`apiKey` 寫變數名稱 |
+| 404 | `baseUrl` 與 `api` 不匹配。Anthropic 用根網址，OpenAI 用 `/v1` |
+| 403 / 模型無法使用 | Key 分組不包含該模型。Claude 需要 `claude` / `claudemax` |
+| 工具呼叫回傳 400（Anthropic 協定） | 加入 `disableStrictTools: true` |
+| 上下文過早壓縮 | 調大 `contextWindow`，或設定 `maxContextWindow` 並使用擴充上下文 |
+
+官方參考：[Oh My Pi：Model and Provider Configuration](https://github.com/can1357/oh-my-pi/blob/main/docs/models.md)、[Oh My Pi 官方網站](https://omp.sh)。

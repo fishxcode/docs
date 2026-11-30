@@ -1,12 +1,81 @@
 ---
-title: Usar FishXCode con Trae
-navTitle: Trae
-description: Aprende a configurar FishXCode en Trae y a llamar a los modelos disponibles mediante la API compatible con OpenAI.
+title: Usar FishXCode con TRAE
+navTitle: TRAE
+description: Añade un modelo personalizado en TRAE IDE con la Base URL o la dirección completa de FishXCode; admite Chat Completions y Anthropic Messages.
 ---
 
+<Callout type="info" title="Ámbito de aplicación">
+  Esta página se aplica a **TRAE IDE** (versión verificada 3.6.13, 2026-11-30). Los modelos personalizados de TRAE admiten dos formatos de API: **OpenAI Chat Completions** y **Anthropic Messages**, pero no ofrecen la opción OpenAI Responses.
+</Callout>
 
-<ClientGuide name="Trae" icon="/img/clients/trae.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> ¿Es tu primera vez? Completa primero el [registro de cuenta y recarga](/es/account) y crea en la consola la API Key del grupo correspondiente.
 
-## Notas de la plataforma
+## 1. Preparar la clave de FishXCode
 
-Trae se conecta mediante el protocolo compatible con OpenAI. Si el cliente ofrece campos personalizados de Base URL / API Key, complétalos con los datos anteriores; si solo admite endpoints compatibles con OpenAI, comprueba que la URL incluya `/v1`.
+1. Abre la página [Claves API](https://fishxcode.com/keys) y crea una clave.
+2. Esta página usa OpenAI Chat Completions + `gpt-6.2-sol`, así que elige un grupo de la familia Codex (como `codex-plus`, `codex-team`).
+3. Si usas modelos Claude, cambia a una clave de los grupos `claude` o `claudemax` y elige Anthropic Messages.
+
+| Modelo | Grupo necesario | Formato de API |
+| - | - | - |
+| `gpt-6.2-sol` | Familia Codex | OpenAI Chat Completions |
+| `claude-fable-5-2` | `claude` o `claudemax` | Anthropic Messages |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | OpenAI Chat Completions |
+
+## 2. Instalar TRAE IDE
+
+Descarga el instalador de tu plataforma desde [trae.ai/download](https://www.trae.ai/download) e instálalo.
+
+## 3. Añadir un modelo personalizado
+
+1. Abre **Settings → Models**.
+2. Haz clic en **Add Model → Custom Model**.
+3. Rellena según la tabla:
+
+| Elemento | Valor |
+| - | - |
+| API Format | `OpenAI Chat Completions` (para modelos Claude, `Anthropic Messages`) |
+| Custom Request URL | `https://api.fishxcode.com/v1` (para Anthropic, `https://api.fishxcode.com`) |
+| Model ID | `gpt-6.2-sol` (o el ID real del modelo Claude) |
+| API Key | Tu clave de FishXCode |
+
+4. Guarda y elige ese modelo en el selector de modelos.
+
+<Callout type="idea" title="Cómo usar el interruptor Full URL">
+  TRAE ofrece un interruptor **Full URL**:
+  - Desactivado (recomendado): rellena la Base URL y TRAE añade `/chat/completions` o `/v1/messages` automáticamente.
+  - Activado: rellena la dirección completa de la solicitud; por ejemplo, para OpenAI `https://api.fishxcode.com/v1/chat/completions` y para Anthropic `https://api.fishxcode.com/v1/messages`.
+  Elige una de las dos formas, no las mezcles.
+</Callout>
+
+<Callout type="warn" title="TRAE no tiene opción de API Responses">
+  Si un modelo solo se puede llamar mediante OpenAI Responses, TRAE no puede usarlo. El `gpt-6.2-sol` de FishXCode también admite Chat Completions, por eso esta página usa el formato Chat Completions.
+</Callout>
+
+## 4. Iniciar y verificar
+
+1. Crea una sesión nueva en TRAE y elige el modelo de FishXCode.
+2. Envía un mensaje de prueba:
+
+   ```text
+   Responde solo: TRAE ya está conectado a FishXCode
+   ```
+
+3. Después, pide a TRAE que lea un archivo del proyecto para confirmar que las llamadas a herramientas funcionan.
+
+## 5. Volver a la configuración oficial
+
+1. Ve a **Settings → Models** y elimina el modelo personalizado de FishXCode.
+2. Vuelve a elegir un modelo oficial de TRAE en el selector de modelos.
+
+## 6. Preguntas frecuentes
+
+| Síntoma | Causa y solución |
+| - | - |
+| La solicitud devuelve 401 | Clave incorrecta, o se pegó en la configuración de otro modelo |
+| La solicitud devuelve 404 | La Base URL no coincide con el API Format; comprueba si `/chat/completions` se ha concatenado dos veces |
+| 403 / modelo no disponible | El grupo de la clave no incluye ese modelo. `gpt-6.2-sol` requiere un grupo de la familia Codex |
+| El modelo solo se puede llamar con Responses | TRAE no ofrece esa opción; usa un modelo disponible con Chat Completions |
+| La llamada a herramientas falla | Revisa el ID del modelo y los permisos de la clave; si es necesario, prueba con `gpt-6.2-sol` |
+
+Referencias oficiales: [TRAE: Models](https://docs.trae.ai/ide/models), [Descarga de TRAE](https://www.trae.ai/download).

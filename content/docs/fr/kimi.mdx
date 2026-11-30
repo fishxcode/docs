@@ -1,15 +1,114 @@
 ---
 title: Utiliser FishXCode avec Kimi Code CLI
 navTitle: Kimi Code
-description: Configurez les fournisseurs et modèles de Kimi Code CLI pour envoyer des requêtes Anthropic à FishXCode.
+description: Grâce aux configurations providers et models de Kimi Code CLI, dirigez les requêtes au protocole Anthropic vers FishXCode.
 ---
 
-Cette page concerne Kimi Code CLI (la commande kimi), et non le site ou l’application mobile Kimi. L’exemple utilise Anthropic Messages avec Claude.
-
-## Installer et configurer Kimi Code CLI
-
-Installez Kimi Code CLI puis ajoutez un fournisseur fishxcode de type anthropic dans ~/.kimi-code/config.toml. Utilisez https://api.fishxcode.com, le modèle claude-fable-5-2 et une clé des groupes claude ou claudemax. Lancez kimi et vérifiez le modèle avec /model.
-
-<Callout type="warn" title="注意">
-  Pour OpenAI ou Gemini, ajoutez un fournisseur utilisant le protocole et le groupe de clé correspondants.
+<Callout type="info" title="Distinguez d'abord les produits">
+  Cette page s'applique à **Kimi Code CLI** (commande `kimi`), et non à Kimi Web ou à l'application mobile. Le chat Kimi ne propose pas d'entrée générique pour une Base URL tierce : ce tutoriel ne s'y applique pas.
 </Callout>
+
+Kimi Code CLI prend nativement en charge les types de fournisseurs `anthropic`, `openai`, `openai_responses`, `google-genai`, etc. L'exemple ci-dessous utilise **Anthropic Messages avec un modèle Claude**.
+
+## 1. Préparer une clé FishXCode
+
+1. Effectuez [l'inscription du compte et la recharge](/fr/account).
+2. Créez une clé sur la page [Clés API](https://fishxcode.com/keys).
+3. Choisissez le groupe `claude` ou `claudemax` ; ce tutoriel utilise le modèle `claude-fable-5-2`.
+
+## 2. Installer Kimi Code CLI
+
+```bash tab="macOS / Linux"
+curl -LsSf https://code.kimi.com/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+Invoke-RestMethod https://code.kimi.com/install.ps1 | Invoke-Expression
+```
+
+```bash tab="Installation via uv (facultatif)"
+uv tool install --python 3.13 kimi-cli
+```
+
+Après l'installation, rouvrez le terminal et vérifiez :
+
+```bash
+kimi --version
+```
+
+## 3. Configurer le fournisseur et le modèle
+
+Modifiez `~/.kimi-code/config.toml` (créé automatiquement au premier lancement de `kimi`) et ajoutez la configuration suivante :
+
+```toml
+default_model = "fishxcode/claude-fable-5-2"
+
+[providers.fishxcode]
+type = "anthropic"
+base_url = "https://api.fishxcode.com"
+api_key = "sk-your-fishxcode-key"
+
+[models."fishxcode/claude-fable-5-2"]
+provider = "fishxcode"
+model = "claude-fable-5-2"
+max_context_size = 200000
+display_name = "FishXCode Claude Fable 5.2"
+```
+
+<Callout type="warn" title="Points d'attention de la configuration">
+  - Remplacez `api_key` par votre vraie clé ; elle est stockée en clair dans la configuration locale, ne la committez pas dans Git.
+  - Renseignez `base_url` avec `https://api.fishxcode.com` : le SDK Anthropic ajoutera lui-même `/v1/messages`, n'ajoutez pas `/v1`.
+  - La clé de `models` est un alias local ; `model` contient le véritable ID envoyé à FishXCode. Ne les inversez pas.
+  - `max_context_size` est le budget de contexte du client ; ajustez-le selon les capacités réelles du modèle, sans garantie que le serveur offre la même fenêtre.
+</Callout>
+
+Pour éviter d'écrire la clé directement dans le fichier de configuration, remplacez `api_key` par :
+
+```toml
+api_key_env = "FISHXCODE_API_KEY"
+```
+
+Définissez ensuite `FISHXCODE_API_KEY` dans le shell. `api_key` et `api_key_env` ne doivent pas être définis en même temps.
+
+## 4. Lancer et vérifier
+
+```bash
+cd my-project
+kimi
+```
+
+Lors de la première entrée dans un projet, confirmez la confiance accordée au répertoire et les permissions des outils selon les invites. Comme `default_model` est déjà défini, le modèle FishXCode est normalement utilisé directement ; vous pouvez aussi vérifier le modèle courant avec `/model` dans la TUI.
+
+Envoyez une invite de test :
+
+```text
+Réponds uniquement : Kimi Code est connecté à FishXCode
+```
+
+Vous pouvez également vérifier en mode non interactif :
+
+```bash
+kimi -p "Réponds uniquement : connexion réussie"
+```
+
+## 5. Utiliser des modèles d'autres protocoles
+
+Les différents modèles FishXCode appartiennent à des groupes différents : on ne peut pas réutiliser la clé du groupe Claude en changeant seulement le nom du modèle.
+
+- **OpenAI Chat Completions** : le fournisseur utilise `type = "openai"` et `base_url = "https://api.fishxcode.com/v1"`.
+- **OpenAI Responses** : le fournisseur utilise `type = "openai_responses"`, avec une adresse contenant également `/v1`.
+- **Gemini** : le fournisseur utilise `type = "google-genai"`, `base_url = "https://api.fishxcode.com"`, et une clé du groupe `gemini`.
+
+À chaque changement de modèle, ajoutez en même temps la clé du groupe correspondant, l'entrée du fournisseur et l'entrée du modèle.
+
+## 6. Questions fréquentes
+
+| Symptôme | Traitement |
+| - | - |
+| Le démarrage signale l'absence d'identifiants du fournisseur | Vérifiez que `[providers.fishxcode]` existe et que `api_key` / `api_key_env` est configuré ; un simple `export KIMI_API_KEY` ne fournit pas automatiquement la clé à un fournisseur personnalisé |
+| Le modèle ou le fournisseur est déclaré comme non défini | Vérifiez que `default_model` correspond à l'alias dans `models` et que `provider` correspond au nom du fournisseur |
+| Retour 401 | Vérifiez que la clé est complète et valide |
+| Modèle indisponible / 403 | Vérifiez que la clé appartient au groupe `claude` ou `claudemax`, et consultez les journaux d'erreur de la console |
+| L'ancien modèle est encore utilisé après modification de la configuration | Redémarrez la CLI ou sélectionnez à nouveau le modèle avec `/model` ; vérifiez que vous n'avez pas modifié une autre configuration pointée par `KIMI_CODE_HOME` |
+
+Références officielles : [Kimi Code : plateformes et modèles](https://www.kimi.com/code/docs/kimi-code-cli/configuration/providers.html), [fichiers de configuration](https://www.kimi.com/code/docs/kimi-code-cli/configuration/config-files.html).

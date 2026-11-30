@@ -1,12 +1,87 @@
 ---
 title: 在 ZCode 中接入 FishXCode
 navTitle: ZCode
-description: 了解如何在 ZCode 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: 在 ZCode 桌面端的模型设置中创建自定义供应商，用 Anthropic Messages 或 OpenAI 协议接入 FishXCode。
 ---
 
+<Callout type="info" title="适用范围">
+  本页适用于 **Z.ai（智谱）ZCode 桌面端**（核实版本 4.0.0，日期 2026-11-30）。ZCode 支持在图形界面中创建自定义供应商，可选 Anthropic Messages、Chat Completions、Responses 等 API 格式。官方 CLI 目前需要从源码构建，没有官方 npm 包。
+</Callout>
 
-<ClientGuide name="ZCode" icon="/img/clients/zcode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？请先完成 [账户注册与充值](/account)，并在控制台创建对应分组的 API Key。
 
-## 平台说明
+## 一、准备 FishXCode Key
 
-ZCode 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+1. 打开 [API 密钥](https://fishxcode.com/keys) 页面创建 Key。
+2. 本页以 Anthropic Messages + `claude-fable-5-2` 为例，分组选择 `claude` 或 `claudemax`。
+3. 使用 GPT 模型时，改用 Codex 系分组的 Key，并把 API 格式改为 Chat Completions 或 Responses。
+
+| 模型 | 所需分组 | API 格式 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | Anthropic Messages |
+| `claude-opus-5-5` | `claudemax` | Anthropic Messages |
+| `gpt-6.2-sol` | Codex 系 | Chat Completions / Responses |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | Chat Completions |
+
+## 二、安装 ZCode
+
+从 [zcode.z.ai](https://zcode.z.ai) 下载对应平台的安装包：
+
+- macOS：DMG
+- Windows：x64 / ARM64 安装包
+- Linux：AppImage / deb / rpm
+
+按系统提示安装并启动。npm 上的 `zcode-*` 包不是官方 CLI，请不要用它们替代官方客户端。
+
+## 三、创建自定义供应商
+
+1. 打开 **设置 → 模型设置**。
+2. 点击 **添加供应商 → 创建自定义供应商**。
+3. 按下表填写：
+
+| 配置项 | 填写值 |
+| - | - |
+| 供应商名称 | `FishXCode` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API 格式 | `Anthropic Messages` |
+| API Key | 你的 FishXCode Key |
+| 模型 ID | `claude-fable-5-2` |
+
+4. 保存后，在模型列表中点击该模型行的 **测试模型**。ZCode 会发起一次真实请求，成功即表示配置可用。
+
+<Callout type="warn" title="Base URL 以“测试模型”结果为准">
+  ZCode 会在自定义 Base URL 后追加协议路径。Anthropic Messages 与 Chat Completions / Responses 都填 `https://api.fishxcode.com/v1`：前者最终请求 `/v1/messages`，后者请求 `/v1/chat/completions` 或 `/v1/responses`。
+</Callout>
+
+<Callout type="idea" title="配置保存在哪里">
+  ZCode 会把供应商写入 `~/.zcode/v2/provider_config.json`，其中包含 `providerRules[].config.api.type`、`baseUrl`、`access.apiKey`、`personalModelIds` 等字段。文件结构可能随版本变化，建议通过界面修改，不要手工编辑；如确需编辑，先备份原文件。
+</Callout>
+
+## 四、启动并验证
+
+1. 在模型选择器中选择 `FishXCode` 下的 `claude-fable-5-2`。
+2. 新建会话，发送测试提示：
+
+   ```text
+   请只回复：ZCode 已接入 FishXCode
+   ```
+
+3. 再让 ZCode 读取一个项目文件，确认工具调用正常。
+
+## 五、切回官方配置
+
+1. 进入 **设置 → 模型设置**，删除 `FishXCode` 自定义供应商。
+2. 重新选择 Z.ai 官方模型。
+
+## 六、常见问题
+
+| 现象 | 原因与处理 |
+| - | - |
+| 测试模型失败（401） | Key 无效或复制不完整 |
+| 测试模型失败（404） | Base URL 与 API 格式不匹配。Anthropic Messages 与 OpenAI 格式都应填 `https://api.fishxcode.com/v1` |
+| 403 / 模型不可用 | Key 分组不包含该模型。`claude-fable-5-2` 需要 `claude` 或 `claudemax` |
+| 模型不出现在列表中 | 保存供应商后需要刷新或重新打开模型设置 |
+| 手工改配置文件后不生效 | 文件结构随版本变化且约每秒重读；恢复备份后改用界面配置 |
+| 误把 `ZCODE_BASE_URL` 当成模型地址 | 该变量用于命令行安装脚本的下载根地址，不是模型 API 地址 |
+
+官方参考：[ZCode 官网](https://zcode.z.ai)、[ZCode GitHub 仓库](https://github.com/zai-org/ZCode)。

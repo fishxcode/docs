@@ -1,12 +1,154 @@
 ---
-title: Sử dụng FishXCode với Goose
+title: Kết nối FishXCode trong Goose
 navTitle: Goose
-description: Tìm hiểu cách cấu hình FishXCode trong Goose và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Dùng nhà cung cấp OpenAI Compatible tùy chỉnh của Goose để trỏ CLI hoặc Desktop tới FishXCode.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Goose CLI và Goose Desktop** (bản ổn định chính thức, ngày xác minh 2026-11-30). Goose hỗ trợ thêm nhà cung cấp OpenAI Compatible tùy chỉnh, FishXCode có thể kết nối trực tiếp như một trong các nhà cung cấp đó.
+</Callout>
 
-<ClientGuide name="Goose" icon="/img/clients/goose.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [Đăng ký tài khoản và nạp tiền](/vi/account) trước, và tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị FishXCode Key
 
-Goose kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [API Key](https://fishxcode.com/keys) để tạo Key.
+2. Hướng dẫn này dùng `gpt-6.2-sol`, chọn nhóm **Codex** (như `codex-plus`, `codex-team`). Goose có năng lực gọi công cụ khá mạnh, mô hình Claude cũng dùng được, nhưng cần Key nhóm `claude` hoặc `claudemax`.
+
+| Mô hình | Nhóm yêu cầu |
+| - | - |
+| `gpt-6.2-sol` | Nhóm Codex, như `codex-plus`, `codex-team` |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` |
+
+## 2. Cài đặt Goose
+
+```bash tab="macOS / Linux (CLI)"
+curl -fsSL https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh | bash
+```
+
+```bash tab="Homebrew (CLI)"
+brew install block-goose-cli
+```
+
+```powershell tab="Windows (CLI)"
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/aaif-goose/goose/main/download_cli.ps1" -OutFile "download_cli.ps1"
+.\download_cli.ps1
+```
+
+Goose Desktop có thể tải từ [goose-docs.ai](https://goose-docs.ai), macOS cũng có thể chạy `brew install --cask block-goose`.
+
+Xác minh sau khi cài:
+
+```bash
+goose --version
+```
+
+## 3. Thêm nhà cung cấp tùy chỉnh FishXCode
+
+### CLI: dùng goose configure
+
+Chạy:
+
+```bash
+goose configure
+```
+
+Lần lượt chọn:
+
+1. **Add Custom Provider**
+2. **API Type**: `OpenAI Compatible`
+3. **Name**: `fishxcode`
+4. **API URL**: `https://api.fishxcode.com/v1/chat/completions`
+5. **Authentication Required**: `Yes`
+6. **Credential**: `Static API key`, điền Key FishXCode của bạn
+7. **Available Models**: `gpt-6.2-sol`
+8. **Streaming Support**: `Yes`
+9. **Custom Headers**: để trống
+
+### Cách dùng tệp cấu hình (dùng chung cho CLI / Desktop)
+
+Cũng có thể tạo trực tiếp `~/.config/goose/custom_providers/fishxcode.json` (trên Windows là `%APPDATA%\Block\goose\config\custom_providers\fishxcode.json`):
+
+```json
+{
+  "name": "fishxcode",
+  "engine": "openai",
+  "display_name": "FishXCode",
+  "description": "FishXCode OpenAI-compatible endpoint",
+  "api_key_env": "FISHXCODE_API_KEY",
+  "base_url": "https://api.fishxcode.com/v1/chat/completions",
+  "models": [
+    {
+      "name": "gpt-6.2-sol",
+      "context_limit": 128000
+    }
+  ],
+  "supports_streaming": true,
+  "requires_auth": true
+}
+```
+
+Sau đó đặt biến môi trường cho khóa:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell (ghi vĩnh viễn, cần mở lại terminal)"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="Hai cách viết base_url">
+  Ví dụ chính thức viết `base_url` thành địa chỉ đầy đủ `.../v1/chat/completions`, trang này điền theo cách đó. Goose bản mới cũng nhận diện được `https://api.fishxcode.com/v1` và tự bổ sung `/chat/completions`; chọn một trong hai cách, đừng viết thành `/v1/v1/...`.
+</Callout>
+
+### Desktop: Add Custom Provider
+
+Mở Goose Desktop → Settings → Providers, nhấn **Add Custom Provider**, điền theo bảng sau:
+
+| Mục cấu hình | Giá trị điền |
+| - | - |
+| Provider Type | `OpenAI Compatible` |
+| Display Name | `FishXCode` |
+| API URL | `https://api.fishxcode.com/v1/chat/completions` |
+| Authentication | `API Key`, điền Key FishXCode |
+| Available Models | `gpt-6.2-sol` |
+| Streaming Support | bật |
+
+## 4. Khởi chạy và xác minh
+
+CLI có thể chỉ định nhà cung cấp khi khởi chạy:
+
+```bash
+cd my-project
+goose session start --provider fishxcode --model gpt-6.2-sol
+```
+
+Cũng có thể chạy `goose`, chọn `FishXCode` và `gpt-6.2-sol` trong bộ chọn nhà cung cấp/mô hình.
+
+Gửi câu lệnh thử nghiệm:
+
+```text
+Chỉ trả lời: Goose đã kết nối FishXCode
+```
+
+Nhận phản hồi bình thường và gọi công cụ thành công một lần (ví dụ đọc thư mục hiện tại) là hoàn tất kết nối.
+
+## 5. Quay lại cấu hình chính thức
+
+1. Xóa `~/.config/goose/custom_providers/fishxcode.json`, hoặc chọn **Remove Custom Provider** trong `goose configure`.
+2. Bỏ biến môi trường `FISHXCODE_API_KEY`.
+3. Chạy lại `goose configure`, chọn nhà cung cấp chính thức.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Trả về 401 / No api key passed in | `FISHXCODE_API_KEY` chưa có hiệu lực trong terminal hiện tại, hoặc Desktop chưa lưu Key. Lưu ý Goose không đọc khóa trong `config.yaml` |
+| Trả về 404 | Đường dẫn `base_url` không đầy đủ hoặc bị lặp (như `/v1/v1/...`). Dùng địa chỉ đầy đủ theo ví dụ trong trang, hoặc đổi sang địa chỉ gốc `/v1` |
+| Trả về 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình đã chọn. `gpt-6.2-sol` cần nhóm Codex |
+| Nhà cung cấp tùy chỉnh không xuất hiện | Tên tệp phải là `fishxcode.json` và đặt trong thư mục `custom_providers`; mở lại Goose sau khi sửa |
+| Trò chuyện được nhưng không gọi được công cụ | Mô hình hoặc nhóm của Key không hỗ trợ gọi công cụ, hoặc `supports_streaming` chưa bật. Thử lại với `gpt-6.2-sol` hoặc mô hình Claude |
+
+Tham khảo chính thức: [Goose: Configure LLM Provider](https://goose-docs.ai/docs/getting-started/providers/), [Goose: Install](https://goose-docs.ai/docs/getting-started/installation/).

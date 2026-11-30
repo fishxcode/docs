@@ -1,12 +1,149 @@
 ---
 title: Using FishXCode with Pi
 navTitle: Pi
-description: Learn how to configure FishXCode in Pi and call available models through the OpenAI-compatible API.
+description: Add a custom provider to Pi's models.json and call FishXCode through the Anthropic Messages or OpenAI-compatible protocol.
 ---
 
+<Callout type="info" title="Scope">
+  This page applies to **Pi Coding Agent** (npm package `@earendil-works/pi-coding-agent`, version verified: 1.7.0, dated 2026-11-30). Pi supports custom endpoints such as `anthropic-messages`, `openai-completions`, `openai-responses`, and `google-generative-ai`, so it can connect directly to FishXCode.
+</Callout>
 
-<ClientGuide name="Pi" icon="/img/clients/pi.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> First time using FishXCode? Complete [account setup and top-up](/en/account) first, then create an API key for the matching group in the console.
 
-## Platform Notes
+## 1. Prepare a FishXCode Key
 
-Pi connects using the OpenAI-compatible protocol. If the client provides custom Base URL / API Key fields, fill them in with the details above; if it only supports OpenAI-compatible endpoints, make sure the URL includes `/v1`.
+1. Open the [API Keys](https://fishxcode.com/keys) page and create a key.
+2. This page uses `claude-fable-5-2`, so choose the `claude` or `claudemax` group; for GPT models, switch to a key from a Codex-family group.
+
+| Model | Required group | Pi protocol |
+| - | - | - |
+| `claude-fable-5-2` | `claude` or `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex-family | `openai-completions` or `openai-responses` |
+| `gemini-3.6-flash` | `gemini` | `google-generative-ai` |
+
+## 2. Install Pi
+
+```bash tab="macOS / Linux"
+curl -fsSL https://pi.dev/install.sh | sh
+```
+
+```powershell tab="Windows PowerShell"
+powershell -c "irm https://pi.dev/install.ps1 | iex"
+```
+
+```bash tab="npm (requires Node.js ≥ 22.19)"
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+```
+
+Verify after installation:
+
+```bash
+pi --version
+```
+
+## 3. Configure models.json
+
+Pi's user-level configuration directory defaults to `~/.pi/agent` and can be overridden with `PI_CODING_AGENT_DIR`. Edit or create `~/.pi/agent/models.json`.
+
+### Option A: Anthropic Messages (Claude models)
+
+```json tab="~/.pi/agent/models.json"
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseUrl": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "$FISHXCODE_API_KEY",
+      "models": [
+        {
+          "id": "claude-fable-5-2",
+          "name": "Claude Fable 5.2",
+          "contextWindow": 200000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+### Option B: OpenAI Chat Completions (GPT models)
+
+```json tab="~/.pi/agent/models.json"
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "fishxcode-openai": {
+      "name": "FishXCode OpenAI",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "$FISHXCODE_API_KEY",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "contextWindow": 128000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+Set the key environment variable (`$FISHXCODE_API_KEY` in `apiKey` is expanded at request time):
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell (persistent; reopen the terminal)"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="Protocol and address must match">
+  For `anthropic-messages`, `baseUrl` is the root address `https://api.fishxcode.com` (Pi requests `/v1/messages`); for `openai-completions`, `baseUrl` must include `/v1`. Do not mix the two.
+</Callout>
+
+## 4. Launch and Verify
+
+List the loaded models:
+
+```bash
+pi --list-models fishxcode
+```
+
+Once `claude-fable-5-2` appears, start directly with that model:
+
+```bash
+cd my-project
+pi --model fishxcode/claude-fable-5-2
+```
+
+You can also start `pi` and choose with `/model`, then press `Ctrl+S` to make it the default. Send a test prompt:
+
+```text
+Reply only with: Pi is connected to FishXCode
+```
+
+## 5. Switch Back to the Official Configuration
+
+1. Delete the `fishxcode` node in `~/.pi/agent/models.json`, or move the whole file to a backup location.
+2. Unset the `FISHXCODE_API_KEY` environment variable.
+3. Log in to the official provider again with `/login`, and switch models with `/model`.
+
+## 6. FAQ
+
+| Symptom | Cause and fix |
+| - | - |
+| FishXCode models do not appear in `/model` | A JSON syntax error in `models.json`, or `$FISHXCODE_API_KEY` does not resolve to a value (Pi hides models when it cannot resolve credentials) |
+| 401 / Unauthorized | The environment variable is not in effect, or the key was copied incompletely |
+| 404 | `baseUrl` and `api` do not match: Anthropic uses the root address, OpenAI uses `/v1` |
+| Model unavailable / 403 | The key's group does not include the model. Claude needs `claude` / `claudemax`; GPT needs a Codex-family group |
+| Changes to models.json have no effect | `/model` reloads the file when opened; if it still does not take effect, quit Pi and reopen it |
+| Context or output is truncated | Adjust `contextWindow` and `maxTokens` to the model's actual capability |
+
+Official references: [Pi: Choose a Model](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md), [Pi: Models Configuration](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models-configuration.md).

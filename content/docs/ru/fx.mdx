@@ -1,12 +1,141 @@
 ---
-title: Использование FishXCode с Fx
-navTitle: Fx
-description: Узнайте, как настроить FishXCode в Fx и вызывать доступные модели через API, совместимый с OpenAI.
+title: Использование FishXCode в fx
+navTitle: fx
+description: Добавьте пользовательское подключение в ~/.fx/settings.json и вызывайте FishXCode по протоколу Anthropic Messages или OpenAI.
 ---
 
+<Callout type="info" title="Область применения">
+  Эта страница относится к **терминальному агенту fx** (проверенная версия 0.0.18, дата 2026-11-30; официально проект по-прежнему помечен как Experimental). Пользовательские подключения fx поддерживают три протокола: `openai-chat-completions`, `openai-responses` и `anthropic-messages`; FishXCode работает со всеми.
+</Callout>
 
-<ClientGuide name="Fx" icon="/img/clients/fx.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Впервые здесь? Сначала [зарегистрируйте аккаунт и пополните баланс](/ru/account), затем создайте в консоли ключ нужной группы.
 
-## Особенности платформы
+## 1. Подготовка ключа FishXCode
 
-Fx подключается через протокол, совместимый с OpenAI. Если клиент поддерживает собственные поля Base URL / API Key, заполните их данными выше; если он работает только с эндпоинтами, совместимыми с OpenAI, убедитесь, что адрес содержит `/v1`.
+1. Откройте страницу [ключей](https://fishxcode.com/keys) и создайте ключ.
+2. На этой странице используется Anthropic Messages и модель `claude-fable-5-2`, поэтому выберите группу `claude` или `claudemax`.
+3. Для моделей GPT возьмите ключ группы семейства Codex и переключите протокол на OpenAI-совместимый.
+
+| Модель | Требуемая группа | `protocol` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` или `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Семейство Codex | `openai-chat-completions` / `openai-responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai-chat-completions` |
+
+## 2. Установка fx
+
+```bash
+curl -fsSL https://fx.sh/setup.sh | bash
+```
+
+Проверка после установки:
+
+```bash
+fx --version
+```
+
+## 3. Настройка пользовательского подключения
+
+Отредактируйте `~/.fx/settings.json` и добавьте подключение в объект `providers` верхнего уровня:
+
+```jsonc tab="Anthropic Messages (модели Claude)"
+{
+  "provider": "fishxcode",
+  "providers": {
+    "fishxcode": {
+      "protocol": "anthropic-messages",
+      "base_url": "https://api.fishxcode.com/v1",
+      "auth": {
+        "type": "bearer",
+        "env": "FISHXCODE_API_KEY"
+      },
+      "model_metadata": {
+        "claude-fable-5-2": {
+          "context_window": 200000,
+          "max_output_tokens": 32000,
+          "supports_tool_use": true
+        }
+      }
+    }
+  },
+  "models": {
+    "fishxcode": "claude-fable-5-2"
+  }
+}
+```
+
+```jsonc tab="OpenAI Chat Completions (модели GPT)"
+{
+  "provider": "fishxcode-openai",
+  "providers": {
+    "fishxcode-openai": {
+      "protocol": "openai-chat-completions",
+      "base_url": "https://api.fishxcode.com/v1",
+      "auth": {
+        "type": "bearer",
+        "env": "FISHXCODE_API_KEY"
+      },
+      "model_metadata": {
+        "gpt-6.2-sol": {
+          "context_window": 128000,
+          "max_output_tokens": 32000,
+          "supports_tool_use": true
+        }
+      }
+    }
+  },
+  "models": {
+    "fishxcode-openai": "gpt-6.2-sol"
+  }
+}
+```
+
+Задайте переменную окружения с ключом:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell (постоянная запись, требуется заново открыть терминал)"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="base_url — это префикс, fx дополнит путь">
+  fx добавляет к `base_url` путь `/chat/completions`, `/responses` или `/messages`. Поэтому и для Anthropic Messages, и для протокола OpenAI указывается `https://api.fishxcode.com/v1`; итоговые запросы уйдут соответственно на `/v1/messages` и `/v1/chat/completions`.
+</Callout>
+
+## 4. Запуск и проверка
+
+Выберите подключение и запустите:
+
+```bash
+fx provider fishxcode
+fx
+```
+
+Можно также переключаться в сессии командами `/provider` или `/model`. Отправьте тестовый запрос:
+
+```text
+Ответь только: fx подключён к FishXCode
+```
+
+## 5. Возврат к официальной конфигурации
+
+1. Удалите подключение FishXCode из `providers` в `settings.json`, а также соответствующие записи в `models` и `provider`.
+2. Уберите переменную окружения `FISHXCODE_API_KEY`.
+3. Перезапустите `fx` и выберите официального поставщика.
+
+## 6. Частые вопросы
+
+| Симптом | Причина и решение |
+| - | - |
+| `fx provider fishxcode` завершается ошибкой | Имя подключения написано несогласованно; в имени допустимы буквы, цифры, подчёркивания и дефисы, причём оно должно начинаться с буквы |
+| 401 | `FISHXCODE_API_KEY` не экспортирована в текущем терминале |
+| 404 | В `base_url` не хватает `/v1` или в него ошибочно записан полный путь `/chat/completions` |
+| 403 / модель недоступна | Группа ключа не содержит эту модель |
+| Автосжатие срабатывает не вовремя | Дополните `context_window` и `max_output_tokens` в `model_metadata` |
+| Вызов инструментов не работает | Убедитесь, что задано `supports_tool_use: true`, и сама модель поддерживает вызов инструментов |
+| Конфигурация не загружается с сообщением о неизвестном поле | fx строго проверяет имена полей; исправьте написание по пути из ошибки |
+
+Официальные материалы: [fx: Custom model connections](https://fx.sh/docs/configure-fx/custom-model-connections).

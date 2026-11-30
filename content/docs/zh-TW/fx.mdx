@@ -1,12 +1,141 @@
 ---
-title: 在 Fx 中接入 FishXCode
-navTitle: Fx
-description: 瞭解如何在 Fx 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+title: 在 fx 中接入 FishXCode
+navTitle: fx
+description: 在 ~/.fx/settings.json 中新增自訂連線，用 Anthropic Messages 或 OpenAI 協定呼叫 FishXCode。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **fx 終端 Agent**（核實版本 0.0.18，日期 2026-11-30；官方仍標註 Experimental）。fx 的自訂連線支援 `openai-chat-completions`、`openai-responses`、`anthropic-messages` 三種協定，FishXCode 均可接入。
+</Callout>
 
-<ClientGuide name="Fx" icon="/img/clients/fx.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？請先完成 [帳戶註冊與儲值](/zh-TW/account)，並在控制台建立對應分組的 API Key。
 
-## 平台說明
+## 一、準備 FishXCode Key
 
-Fx 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立 Key。
+2. 本頁以 Anthropic Messages + `claude-fable-5-2` 為例，分組選擇 `claude` 或 `claudemax`。
+3. 使用 GPT 模型時，改用 Codex 系分組的 Key，並把協定改為 OpenAI 相容。
+
+| 模型 | 所需分組 | `protocol` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `openai-chat-completions` / `openai-responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai-chat-completions` |
+
+## 二、安裝 fx
+
+```bash
+curl -fsSL https://fx.sh/setup.sh | bash
+```
+
+安裝後驗證：
+
+```bash
+fx --version
+```
+
+## 三、設定自訂連線
+
+編輯 `~/.fx/settings.json`，在頂層 `providers` 下加入連線：
+
+```jsonc tab="Anthropic Messages（Claude 模型）"
+{
+  "provider": "fishxcode",
+  "providers": {
+    "fishxcode": {
+      "protocol": "anthropic-messages",
+      "base_url": "https://api.fishxcode.com/v1",
+      "auth": {
+        "type": "bearer",
+        "env": "FISHXCODE_API_KEY"
+      },
+      "model_metadata": {
+        "claude-fable-5-2": {
+          "context_window": 200000,
+          "max_output_tokens": 32000,
+          "supports_tool_use": true
+        }
+      }
+    }
+  },
+  "models": {
+    "fishxcode": "claude-fable-5-2"
+  }
+}
+```
+
+```jsonc tab="OpenAI Chat Completions（GPT 模型）"
+{
+  "provider": "fishxcode-openai",
+  "providers": {
+    "fishxcode-openai": {
+      "protocol": "openai-chat-completions",
+      "base_url": "https://api.fishxcode.com/v1",
+      "auth": {
+        "type": "bearer",
+        "env": "FISHXCODE_API_KEY"
+      },
+      "model_metadata": {
+        "gpt-6.2-sol": {
+          "context_window": 128000,
+          "max_output_tokens": 32000,
+          "supports_tool_use": true
+        }
+      }
+    }
+  },
+  "models": {
+    "fishxcode-openai": "gpt-6.2-sol"
+  }
+}
+```
+
+設定金鑰環境變數：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永久寫入，需重開終端機）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="base_url 是前綴，fx 會補全路徑">
+  fx 會在 `base_url` 後追加 `/chat/completions`、`/responses` 或 `/messages`。因此 Anthropic Messages 與 OpenAI 協定都填 `https://api.fishxcode.com/v1`，最終分別請求 `/v1/messages` 與 `/v1/chat/completions`。
+</Callout>
+
+## 四、啟動並驗證
+
+選擇連線並啟動：
+
+```bash
+fx provider fishxcode
+fx
+```
+
+也可以在工作階段中用 `/provider` 或 `/model` 切換。傳送測試提示：
+
+```text
+請只回覆：fx 已接入 FishXCode
+```
+
+## 五、切回官方設定
+
+1. 從 `settings.json` 的 `providers` 中刪除 FishXCode 連線，並移除 `models` 與 `provider` 中的對應項目。
+2. 取消 `FISHXCODE_API_KEY` 環境變數。
+3. 重新啟動 `fx`，選擇官方供應商。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| `fx provider fishxcode` 報錯 | 連線名稱拼寫不一致；連線名稱允許字母、數字、底線、連字號，且必須以字母開頭 |
+| 401 | `FISHXCODE_API_KEY` 未匯出到目前終端機 |
+| 404 | `base_url` 少了 `/v1`，或誤寫成了完整的 `/chat/completions` 路徑 |
+| 403 / 模型無法使用 | Key 分組不包含該模型 |
+| 自動壓縮時機不對 | 在 `model_metadata` 中補全 `context_window` 與 `max_output_tokens` |
+| 工具呼叫無法使用 | 確認 `supports_tool_use: true`，且模型本身支援工具呼叫 |
+| 設定載入失敗並提示未知欄位 | fx 會嚴格校驗欄位名稱，按錯誤路徑修正拼寫 |
+
+官方參考：[fx：Custom model connections](https://fx.sh/docs/configure-fx/custom-model-connections)。

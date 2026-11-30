@@ -1,12 +1,141 @@
 ---
-title: Usar FishXCode con Crush
+title: Conectar FishXCode en Crush
 navTitle: Crush
-description: Aprende a configurar FishXCode en Crush y a llamar a los modelos disponibles mediante la API compatible con OpenAI.
+description: Mediante los comandos provider y model de crushrc, dirige las solicitudes de Anthropic Messages o compatibles con OpenAI de Crush a FishXCode.
 ---
 
+<Callout type="info" title="Ámbito de aplicación">
+  Esta página se aplica al **Crush CLI de Charm** (versión verificada 0.104.0, fecha 2026-11-30). Crush admite tres tipos de proveedor personalizado: `messages` (Anthropic Messages), `completions` (OpenAI Chat Completions) y `responses` (OpenAI Responses), y puede conectarse directamente a FishXCode.
+</Callout>
 
-<ClientGuide name="Crush" icon="/img/clients/crush.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> ¿Primera vez? Completa primero el [registro de cuenta y la recarga](/es/account) y crea en la consola una API Key del grupo correspondiente.
 
-## Notas de la plataforma
+## 1. Preparar la clave de FishXCode
 
-Crush se conecta mediante el protocolo compatible con OpenAI. Si el cliente ofrece campos personalizados de Base URL / API Key, complétalos con los datos anteriores; si solo admite endpoints compatibles con OpenAI, comprueba que la URL incluya `/v1`.
+1. Abre la página de [Claves API](https://fishxcode.com/keys) y crea una clave.
+2. Esta página usa el modelo Claude `claude-fable-5-2` con el grupo `claude` o `claudemax`; si quieres usar un modelo GPT, crea una clave de un grupo de la familia Codex.
+
+| Modelo | Grupo necesario | Tipo de proveedor en Crush |
+| - | - | - |
+| `claude-fable-5-2` | `claude` o `claudemax` | `messages` |
+| `claude-opus-5-5` | `claudemax` | `messages` |
+| `gpt-6.2-sol` | Familia Codex, p. ej. `codex-plus`, `codex-team` | `completions` o `responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `completions` |
+
+## 2. Instalar Crush
+
+```bash tab="Homebrew"
+brew install charmbracelet/tap/crush
+```
+
+```bash tab="npm"
+npm install -g @charmland/crush
+```
+
+```powershell tab="Windows (Winget)"
+winget install charmbracelet.crush
+```
+
+Verifica después de instalar:
+
+```bash
+crush --version
+```
+
+## 3. Escribir crushrc
+
+El archivo de configuración de Crush se llama `crushrc` y en esencia es un script Bash con los comandos integrados de Crush. Edita la configuración global `~/.config/crush/crushrc` (en Windows, `%USERPROFILE%\.config\crush\crushrc`) y añade el proveedor y el modelo:
+
+```bash
+# Protocolo Anthropic Messages: la base URL es la dirección raíz; Crush solicitará /v1/messages
+provider add fishxcode \
+  --type messages \
+  --base-url "https://api.fishxcode.com" \
+  --api-key "${FISHXCODE_API_KEY:?set FISHXCODE_API_KEY}"
+
+model add fishxcode/claude-fable-5-2 \
+  --name "Claude Fable 5.2" \
+  --context-window 200000 \
+  --default-max-tokens 32000
+
+model large fishxcode/claude-fable-5-2
+```
+
+Si quieres usar el protocolo compatible con OpenAI:
+
+```bash
+# OpenAI Chat Completions: la base URL debe incluir /v1
+provider add fishxcode-openai \
+  --type completions \
+  --base-url "https://api.fishxcode.com/v1" \
+  --api-key "${FISHXCODE_API_KEY:?set FISHXCODE_API_KEY}"
+
+model add fishxcode-openai/gpt-6.2-sol \
+  --name "GPT-6.2 Sol" \
+  --context-window 128000 \
+  --default-max-tokens 32000
+
+model large fishxcode-openai/gpt-6.2-sol
+```
+
+Configura la variable de entorno de la clave:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-your-fishxcode-key"
+```
+
+```powershell tab="Windows PowerShell (escritura permanente; requiere reabrir la terminal)"
+setx FISHXCODE_API_KEY "sk-your-fishxcode-key"
+```
+
+<Callout type="warn" title="El protocolo y la dirección deben coincidir">
+  `--type messages` usa Anthropic Messages y `--base-url` es `https://api.fishxcode.com`; `--type completions` usa OpenAI Chat Completions y `--base-url` es `https://api.fishxcode.com/v1`. Poner `/v1` de más o de menos provoca un 404.
+</Callout>
+
+<Callout type="warn" title="crushrc es un script que se ejecuta">
+  `crushrc` se ejecuta como un Shell completo, así que `$(...)` se evalúa al cargarse. No pongas configuraciones de origen desconocido directamente en el `.crushrc` del directorio del proyecto; se recomienda guardar la clave en una variable de entorno y referenciarla con `${FISHXCODE_API_KEY}`.
+</Callout>
+
+La prioridad de configuración es: `./.crushrc` → `./crushrc` → `~/.config/crush/crushrc`. La configuración de proyecto sobrescribe la global.
+
+## 4. Iniciar y verificar
+
+Primero confirma que el modelo está registrado:
+
+```bash
+crush models
+```
+
+Cuando veas `fishxcode/claude-fable-5-2` en la salida, entra en el proyecto e inicia:
+
+```bash
+cd my-project
+crush
+```
+
+En la interfaz, selecciona el modelo de FishXCode con `/model` y envía el mensaje de prueba:
+
+```text
+Responde solo: Crush ya está conectado a FishXCode
+```
+
+Si recibes una respuesta normal y consigues leer un archivo del proyecto, la conexión está completa.
+
+## 5. Volver a la configuración oficial
+
+1. Elimina de `crushrc` las tres líneas `provider add fishxcode ...`, `model add ...` y `model large ...`.
+2. `provider remove` es un comando integrado de `crushrc`, no un comando de nivel superior de la CLI `crush`; no ejecutes `crush provider remove` en la terminal. Para limpiar la configuración, edita directamente el archivo.
+3. Elimina la variable de entorno `FISHXCODE_API_KEY` y reinicia Crush.
+
+## 6. Preguntas frecuentes
+
+| Síntoma | Causa y solución |
+| - | - |
+| Al iniciar aparece `set FISHXCODE_API_KEY` | La variable de entorno no surte efecto en la terminal actual. Vuelve a hacer `export` o escribe la clave literal en `crushrc` |
+| 401 / Unauthorized | Clave no válida o copiada de forma incompleta; confirma primero que `${FISHXCODE_API_KEY}` se expande al valor correcto |
+| 404 | El protocolo y la Base URL no coinciden. `messages` usa la dirección raíz y `completions` usa `/v1` |
+| `model not found` | El ID del modelo está mal escrito, o el grupo de la clave no incluye ese modelo. `claude-fable-5-2` requiere los grupos `claude` / `claudemax` |
+| El modelo no aparece en la lista de `/model` | `model add` no se ejecutó, o el prefijo del id no coincide con el ID del proveedor (debe ser `<provider>/<model>`) |
+| Puede conversar pero no editar archivos | Comprueba si `model large` apunta al modelo de FishXCode; algunos modelos sin soporte de llamadas a herramientas se degradan a chat simple |
+
+Referencias oficiales: [Crush README](https://github.com/charmbracelet/crush), [documentación de configuración de Crush](https://github.com/charmbracelet/crush/blob/main/docs/config/README.md).

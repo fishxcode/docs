@@ -1,12 +1,46 @@
 ---
-title: Sử dụng FishXCode với Claude Code
+title: Kết nối FishXCode trong Claude Code
 navTitle: Claude Code
-description: Tìm hiểu cách cấu hình FishXCode trong Claude Code và gọi các mô hình có sẵn qua API tương thích Anthropic.
+description: Claude Code kết nối FishXCode qua giao thức tương thích Anthropic; các bước cài đặt và cấu hình đầy đủ xem trong hướng dẫn Claude Code.
 ---
 
+<Callout type="info" title="Hướng dẫn đầy đủ ở trang khác">
+  Cài đặt Claude Code, cấu hình ZCF, môi trường Windows và các câu hỏi thường gặp đã được tổng hợp tại **[Sử dụng FishXCode trong Claude Code](/vi/start)**. Trang này chỉ đưa ra bảng tra cứu nhanh tham số kết nối để tránh bảo trì trùng lặp.
+</Callout>
 
-<ClientGuide name="Claude Code" icon="/img/clients/claude-code.png" protocol="anthropic" baseUrl="https://api.fishxcode.com" />
+## Tra cứu nhanh tham số kết nối
 
-## Ghi chú về nền tảng
+| Mục cấu hình | Giá trị điền |
+| - | - |
+| Giao thức | Anthropic Messages (`/v1/messages`) |
+| Base URL | `https://api.fishxcode.com` |
+| API Key | Key tạo trong bảng điều khiển. `claude-fable-5-2` dùng `claude` hoặc `claudemax`; `claude-opus-5-5` chỉ dùng `claudemax`; `claude-sonnet-4-6` dùng `claude`, `claudemax` hoặc `kiro-svip` |
+| Mô hình ví dụ | `claude-fable-5-2`, `claude-opus-5-5` (chỉ `claudemax`), `claude-sonnet-4-6` |
 
-Claude Code kết nối bằng giao thức tương thích Anthropic. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; URL cơ sở là `https://api.fishxcode.com`. Nếu ứng dụng yêu cầu địa chỉ đầy đủ, hãy thêm các đường dẫn như `/v1/messages`.
+Biến môi trường cốt lõi:
+
+```bash
+export ANTHROPIC_BASE_URL="https://api.fishxcode.com"
+export ANTHROPIC_AUTH_TOKEN="sk-你的FishXCode-Token"
+```
+
+Cũng có thể ghi vào `env` trong `~/.claude/settings.json`:
+
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://api.fishxcode.com",
+    "ANTHROPIC_AUTH_TOKEN": "sk-你的FishXCode-Token"
+  }
+}
+```
+
+<Callout type="warn" title="Base URL không được kèm /v1">
+  Claude Code sẽ tự gửi yêu cầu `/v1/messages`, nên `ANTHROPIC_BASE_URL` điền địa chỉ gốc `https://api.fishxcode.com`. Thêm `/v1` sẽ gây lỗi 404.
+</Callout>
+
+## Bước tiếp theo
+
+- Cài đặt lần đầu và cấu hình đầy đủ: [Sử dụng FishXCode trong Claude Code](/vi/start)
+- Đối chiếu mô hình và nhóm: [Các mô hình được hỗ trợ](/vi/models), [Quy tắc tính phí và nhóm](/vi/billing-groups)
+- Dùng client khác: [Cline](/vi/cline), [Kilo Code](/vi/kilo), [Zed Agent](/vi/zed-agent)

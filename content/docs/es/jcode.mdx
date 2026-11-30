@@ -1,12 +1,104 @@
 ---
-title: Usar FishXCode con Jcode
+title: Conectar FishXCode en Jcode
 navTitle: Jcode
-description: Aprende a configurar FishXCode en Jcode y a llamar a los modelos disponibles mediante la API compatible con OpenAI.
+description: Añade el proveedor compatible con OpenAI de FishXCode con jcode provider add y ejecútalo mediante provider-profile.
 ---
 
+<Callout type="info" title="Ámbito de aplicación">
+  Esta página se aplica a **Jcode CLI** (versión del binario de plataforma 1.2.0, verificada el 2026-11-30). Jcode permite añadir proveedores personalizados compatibles con OpenAI mediante `jcode provider add`, y la configuración se escribe en `~/.jcode/config.toml`.
+</Callout>
 
-<ClientGuide name="Jcode" icon="/img/clients/jcode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+<Callout type="warn" title="El protocolo Anthropic no tiene soporte público">
+  El código fuente de Jcode incluye un tipo de proveedor compatible con Anthropic, pero ni la CLI ni la documentación oficial exponen esa opción. Esta página solo usa el **protocolo compatible con OpenAI**, que tiene entrada oficial; si tu clave solo puede llamar a modelos Claude, usa [Claude Code](/es/start) o [Cline](/es/cline).
+</Callout>
 
-## Notas de la plataforma
+> ¿Primera vez? Completa primero el [registro de cuenta y la recarga](/es/account) y crea en la consola una API Key del grupo correspondiente.
 
-Jcode se conecta mediante el protocolo compatible con OpenAI. Si el cliente ofrece campos personalizados de Base URL / API Key, complétalos con los datos anteriores; si solo admite endpoints compatibles con OpenAI, comprueba que la URL incluya `/v1`.
+## 1. Preparar la clave de FishXCode
+
+1. Abre la página de [Claves API](https://fishxcode.com/keys) y crea una clave.
+2. Esta página usa `gpt-6.2-sol` con un grupo de la familia Codex (p. ej. `codex-plus`, `codex-team`).
+
+| Modelo | Grupo necesario |
+| - | - |
+| `gpt-6.2-sol` | Familia Codex, p. ej. `codex-plus`, `codex-team` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` |
+| `grok-4.7` | `grok` |
+
+## 2. Instalar Jcode
+
+```bash tab="macOS / Linux"
+curl -fsSL https://jcode.sh/install | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://jcode.sh/install.ps1 | iex
+```
+
+```bash tab="Homebrew"
+brew tap 1jehuang/jcode
+brew install jcode
+```
+
+Verifica después de instalar:
+
+```bash
+jcode --version
+```
+
+## 3. Añadir el proveedor FishXCode
+
+Ejecuta el comando interactivo y pega la clave desde la entrada estándar cuando se solicite:
+
+```bash
+jcode provider add fishxcode \
+  --base-url https://api.fishxcode.com/v1 \
+  --model gpt-6.2-sol \
+  --api-key-stdin \
+  --set-default
+```
+
+Al ejecutarlo se pedirá la API Key; pega tu clave de FishXCode y confirma. El comando escribe una sección `[providers.fishxcode]` en `~/.jcode/config.toml`.
+
+<Callout type="warn" title="base-url debe incluir /v1">
+  Jcode usa el protocolo OpenAI Chat Completions, así que `--base-url` es `https://api.fishxcode.com/v1`. No escribas la ruta completa `/chat/completions`.
+</Callout>
+
+## 4. Iniciar y verificar
+
+Primero prueba la autenticación del proveedor:
+
+```bash
+jcode --provider-profile fishxcode auth-test
+```
+
+Si pasa, envía una solicitud de prueba:
+
+```bash
+jcode --provider-profile fishxcode run "Responde solo: Jcode ya está conectado a FishXCode"
+```
+
+Después puedes iniciar una sesión interactiva directamente con el proveedor predeterminado:
+
+```bash
+cd my-project
+jcode
+```
+
+## 5. Volver a la configuración oficial
+
+1. Ejecuta `jcode provider remove fishxcode` (si la versión actual incluye ese subcomando) o elimina manualmente `[providers.fishxcode]` de `~/.jcode/config.toml`.
+2. Vuelve a establecer el proveedor predeterminado o inicia sesión de nuevo con la cuenta oficial.
+
+## 6. Preguntas frecuentes
+
+| Síntoma | Causa y solución |
+| - | - |
+| `provider add` no reconoce los parámetros | Versión demasiado antigua; actualiza Jcode y vuelve a intentarlo. Los parámetros pueden variar ligeramente entre versiones |
+| auth-test falla (401) | La clave se pegó de forma incompleta o se omitió el paso `--api-key-stdin` |
+| La solicitud devuelve 404 | A `--base-url` le falta `/v1` |
+| 403 / modelo no disponible | El grupo de la clave no incluye ese modelo. `gpt-6.2-sol` requiere un grupo de la familia Codex |
+| Quiero usar modelos Claude | La CLI oficial no expone la opción compatible con Anthropic; no dependas de tipos no públicos del código fuente |
+| El proveedor predeterminado no cambió | Olvidaste `--set-default` al añadirlo; vuelve a ejecutar el comando o configúralo manualmente |
+
+Referencias oficiales: [documentación de Jcode](https://jcode.sh/docs), [repositorio de GitHub de Jcode](https://github.com/1jehuang/jcode).

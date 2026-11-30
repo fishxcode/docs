@@ -1,12 +1,113 @@
 ---
 title: Utiliser FishXCode avec Zed Agent
 navTitle: Zed Agent
-description: Découvrez comment configurer FishXCode dans Zed Agent et appeler les modèles disponibles via l'API compatible OpenAI.
+description: Ajoutez un fournisseur personnalisé compatible OpenAI ou Anthropic dans le panneau Agent de Zed et pointez-le vers FishXCode.
 ---
 
+<Callout type="info" title="Périmètre">
+  Cette page concerne le **panneau Agent intégré à l'éditeur Zed** (version vérifiée 1.30.2, datée du 2026-11-30). Zed prend en charge deux types de fournisseurs personnalisés, `openai_compatible` et `anthropic_compatible` ; FishXCode peut être connecté avec les deux protocoles.
+</Callout>
 
-<ClientGuide name="Zed Agent" icon="/img/clients/zed.webp" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Première utilisation ? Commencez par [créer un compte et le recharger](/fr/account), puis créez dans la console une clé API pour le groupe correspondant.
 
-## Notes sur la plateforme
+## 1. Préparer une clé FishXCode
 
-Zed Agent se connecte via le protocole compatible OpenAI. Si le client propose des champs personnalisés Base URL / API Key, renseignez-les avec les informations ci-dessus ; s'il ne prend en charge que les points de terminaison compatibles OpenAI, vérifiez que l'URL contient `/v1`.
+1. Ouvrez la page [Clés API](https://fishxcode.com/keys) et créez une clé.
+2. Cette page prend pour exemple le mode compatible OpenAI avec `gpt-6.2-sol`, dans un groupe de la famille Codex (par exemple `codex-plus`, `codex-team`).
+3. Pour utiliser un modèle Claude, prenez une clé des groupes `claude` ou `claudemax` et suivez la configuration compatible Anthropic de la section 2.
+
+| Modèle | Groupe requis | Type de fournisseur Zed |
+| - | - | - |
+| `gpt-6.2-sol` | Famille Codex | `openai_compatible` |
+| `claude-fable-5-2` | `claude` ou `claudemax` | `anthropic_compatible` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai_compatible` |
+
+## 2. Configurer un fournisseur personnalisé
+
+Ouvrez `settings.json` (sous macOS / Linux, `~/.config/zed/settings.json` ; sous Windows, `%APPDATA%\Zed\settings.json`), ou utilisez la palette de commandes et exécutez `agent: open settings` pour ouvrir l'interface de réglages de l'agent.
+
+### Méthode A : compatible OpenAI (modèles GPT)
+
+```json tab="settings.json"
+{
+  "language_models": {
+    "openai_compatible": {
+      "fishxcode": {
+        "api_url": "https://api.fishxcode.com/v1",
+        "available_models": [
+          {
+            "name": "gpt-6.2-sol",
+            "display_name": "GPT-6.2 Sol",
+            "max_tokens": 128000,
+            "max_output_tokens": 32000
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+### Méthode B : compatible Anthropic (modèles Claude)
+
+```json tab="settings.json"
+{
+  "language_models": {
+    "anthropic_compatible": {
+      "fishxcode-anthropic": {
+        "api_url": "https://api.fishxcode.com",
+        "available_models": [
+          {
+            "name": "claude-fable-5-2",
+            "display_name": "Claude Fable 5.2",
+            "max_tokens": 200000,
+            "max_output_tokens": 32000
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+### Saisir la clé API
+
+**N'écrivez pas la clé dans `settings.json`.** Utilisez l'une des méthodes suivantes :
+
+- Dans l'interface de réglages de l'agent (`agent: open settings`), section **LLM Providers**, cliquez sur **Add Provider**, choisissez le type correspondant, puis renseignez Provider Name, API URL, Model ID, Context Window et API Key.
+- Ou définissez la variable d'environnement `FISHXCODE_API_KEY` (Zed génère le nom de variable à partir du nom du fournisseur ; le nom exact est indiqué dans l'interface de réglages).
+
+<Callout type="warn" title="Les deux protocoles utilisent des adresses différentes">
+  Pour `openai_compatible`, `api_url` vaut `https://api.fishxcode.com/v1` ; pour `anthropic_compatible`, `api_url` vaut l'adresse racine `https://api.fishxcode.com`, et Zed appellera lui-même `/v1/messages`.
+</Callout>
+
+## 3. Lancer et vérifier
+
+1. Enregistrez `settings.json` ; Zed le recharge automatiquement.
+2. Ouvrez le panneau Agent à droite, cliquez sur le sélecteur de modèles et vérifiez que `GPT-6.2 Sol` (ou `Claude Fable 5.2`) apparaît.
+3. Sélectionnez ce modèle et envoyez une invite de test :
+
+   ```text
+   Répondez uniquement : Zed Agent est connecté à FishXCode
+   ```
+
+4. Demandez ensuite à l'agent de lire un fichier pour confirmer que l'appel d'outils fonctionne.
+
+## 4. Revenir à la configuration officielle
+
+1. Supprimez le nœud correspondant de `settings.json` : `language_models.openai_compatible.fishxcode` ou `language_models.anthropic_compatible.fishxcode-anthropic`.
+2. Supprimez le fournisseur correspondant dans l'interface de réglages de l'agent.
+3. Retirez la variable d'environnement définie pour le fournisseur (le nom exact est indiqué dans l'interface de réglages de l'agent), puis sélectionnez à nouveau un modèle officiel dans le sélecteur.
+
+## 5. Questions fréquentes
+
+| Symptôme | Cause et solution |
+| - | - |
+| Le modèle personnalisé n'apparaît pas dans le sélecteur | Erreur de syntaxe JSON dans `settings.json`, ou modification non enregistrée. Vérifiez avec les indications de validation JSON de Zed |
+| 401 / missing api key | La clé n'a pas été saisie dans l'interface de réglages de l'agent, et la variable d'environnement n'a pas pris effet |
+| 404 | Le protocole et l'adresse ne correspondent pas. OpenAI utilise `/v1`, Anthropic l'adresse racine |
+| Le modèle apparaît mais les requêtes échouent | `name` doit être l'ID exact du modèle FishXCode (respectant la casse et les points) |
+| L'agent ne peut pas appeler d'outils | Par défaut, les modèles personnalisés ne figurent pas dans la table des capacités connues de Zed. Vérifiez que vous utilisez `gpt-6.2-sol` ou un modèle Claude, et activez la capacité d'appel d'outils dans les réglages du modèle |
+| Vous voulez utiliser les deux types de modèles en même temps | Configurez à la fois les nœuds `openai_compatible` et `anthropic_compatible`, avec les clés des groupes correspondants (Zed ne lit qu'une seule clé par fournisseur ; il est conseillé de créer deux noms de fournisseurs distincts) |
+
+Références officielles : [Zed : Use API Access](https://zed.dev/docs/ai/use-api-access), [Zed : LLM Providers](https://zed.dev/docs/ai/llm-providers).

@@ -1,12 +1,145 @@
 ---
 title: Utiliser FishXCode avec Reasonix
 navTitle: Reasonix
-description: Découvrez comment configurer FishXCode dans Reasonix et appeler les modèles disponibles via l'API compatible OpenAI.
+description: Pointez le CLI reasonix vers FishXCode via le fournisseur personnalisé compatible OpenAI de Reasonix.
 ---
 
+<Callout type="info" title="Périmètre">
+  Cette page concerne le **CLI Reasonix** (paquet npm `reasonix`, version vérifiée 2.61.0). Reasonix prend en charge les fournisseurs personnalisés compatibles OpenAI et compatibles Anthropic ; FishXCode peut donc être intégré comme l'un de ces fournisseurs. Dans l'application de bureau Reasonix Studio, l'entrée de configuration se trouve dans **Settings → Model → Access → Add model service → Custom provider**.
+</Callout>
 
-<ClientGuide name="Reasonix" icon="/img/clients/generic.svg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+<Callout type="warn" title="Projet archivé">
+  Le dépôt GitHub de Reasonix est archivé (dernière mise à jour le 2026-11-12, la publication npm 2.61.0 s'étant arrêtée le même jour). Les versions existantes restent installables et utilisables, mais ne recevront plus de mises à jour fonctionnelles ni de compatibilité ; pour les nouveaux projets, privilégiez des clients encore maintenus, comme [Cline](/fr/cline), [Kilo Code](/fr/kilo) ou [Pi](/fr/pi).
+</Callout>
 
-## Notes sur la plateforme
+> Première utilisation ? Commencez par [créer un compte et le recharger](/fr/account), puis créez dans la console une clé API pour le groupe correspondant.
 
-Reasonix se connecte via le protocole compatible OpenAI. Si le client propose des champs personnalisés Base URL / API Key, renseignez-les avec les informations ci-dessus ; s'il ne prend en charge que les points de terminaison compatibles OpenAI, vérifiez que l'URL contient `/v1`.
+## 1. Préparer une clé FishXCode
+
+1. Ouvrez la page [Clés API](https://fishxcode.com/keys) et créez une clé.
+2. Ce tutoriel utilise `gpt-6.2-sol`, avec un groupe **de la famille Codex** (par exemple `codex-plus`, `codex-team`).
+
+| Modèle | Groupe requis | Protocole d'accès |
+| - | - | - |
+| `gpt-6.2-sol` | Groupe de la famille Codex, par exemple `codex-plus`, `codex-team` | Compatible OpenAI |
+| `claude-fable-5-2` | `claude` ou `claudemax` | Compatible Anthropic ou compatible OpenAI |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | Compatible OpenAI |
+| `grok-4.7` | `grok` | Compatible OpenAI |
+
+<Callout type="warn" title="Une clé n'appartient qu'à un seul groupe">
+  `gpt-6.2-sol` ne peut pas utiliser une clé du groupe Claude. Pour changer de catégorie de modèle, créez aussi une clé du groupe correspondant et ajoutez une nouvelle entrée de fournisseur dans Reasonix.
+</Callout>
+
+## 2. Installer le CLI Reasonix
+
+```bash
+npm install -g reasonix
+```
+
+Vérifiez l'installation :
+
+```bash
+reasonix --version
+```
+
+## 3. Configurer le fournisseur FishXCode
+
+La configuration des fournisseurs de Reasonix n'enregistre que le nom de la variable d'environnement qui contient la clé ; la clé elle-même réside dans le fichier `.env` du home de Reasonix.
+
+Commencez par écrire la clé :
+
+```bash tab="macOS / Linux"
+mkdir -p ~/.reasonix
+printf 'FISHXCODE_API_KEY=%s\n' 'sk-你的FishXCode-Token' >> ~/.reasonix/.env
+```
+
+```powershell tab="Windows PowerShell"
+New-Item -ItemType Directory -Force "$env:APPDATA\reasonix" | Out-Null
+Add-Content "$env:APPDATA\reasonix\.env" 'FISHXCODE_API_KEY=sk-你的FishXCode-Token'
+```
+
+Lancez ensuite la configuration interactive :
+
+```bash
+reasonix setup
+```
+
+Choisissez **Add provider**, puis renseignez les champs suivants :
+
+| Élément de configuration | Valeur à saisir |
+| - | - |
+| Provider name | `fishxcode` |
+| Connection protocol | `OpenAI-compatible` |
+| API address | `https://api.fishxcode.com/v1` |
+| API key environment variable | `FISHXCODE_API_KEY` |
+| Models | `gpt-6.2-sol` |
+| Context window | `128000` (ajustable selon le modèle réel) |
+
+<Callout type="idea" title="Comment renseigner l'adresse API">
+  Reasonix ajoute `/chat/completions` à la suite de l'API address : saisissez donc `https://api.fishxcode.com/v1` ici, et non le chemin complet `/v1/chat/completions`. N'activez **Full URL** que si vous disposez d'une URL de requête complète.
+</Callout>
+
+Vous pouvez aussi éditer directement le fichier de configuration global `~/.reasonix/config.toml` (sous Windows, `%APPDATA%\reasonix\config.toml`) :
+
+```toml
+default_model = "gpt-6.2-sol"
+
+[[providers]]
+name        = "fishxcode"
+kind        = "openai"
+base_url    = "https://api.fishxcode.com/v1"
+models      = ["gpt-6.2-sol"]
+api_key_env = "FISHXCODE_API_KEY"
+```
+
+<Callout type="warn" title="La clé va dans le .env du home de Reasonix">
+  `api_key_env` ne contient que le nom de la variable. La valeur de cette variable doit être placée dans `~/.reasonix/.env` (sous Windows, `%APPDATA%\reasonix\.env`) ; le `.env` d'un projet n'est pas utilisé comme source de clé pour un fournisseur. N'écrivez pas la vraie clé dans `config.toml`.
+</Callout>
+
+## 4. Lancer et vérifier
+
+```bash
+cd my-project
+reasonix
+```
+
+Le premier démarrage charge `default_model`. Si le modèle n'est pas sélectionné automatiquement, exécutez dans la session :
+
+```text
+/model
+```
+
+Choisissez `fishxcode/gpt-6.2-sol`, puis envoyez une invite de test :
+
+```text
+Répondez uniquement : Reasonix est connecté à FishXCode
+```
+
+Vous pouvez aussi vérifier en mode ponctuel :
+
+```bash
+reasonix run "Répondez uniquement : connexion réussie"
+```
+
+<Callout type="idea" title="Modèles Claude">
+  Pour utiliser un modèle Claude, ajoutez un fournisseur dans `reasonix setup`, choisissez le protocole `Anthropic-compatible`, renseignez `https://api.fishxcode.com` comme API address et `claude-fable-5-2` comme modèle, puis utilisez une clé des groupes `claude` ou `claudemax`. En mode compatible Anthropic, n'ajoutez pas `/v1`.
+</Callout>
+
+## 5. Revenir à la configuration officielle
+
+1. Sauvegardez `~/.reasonix/config.toml`.
+2. Supprimez l'entrée `name = "fishxcode"` de `[[providers]]`, ou repointez `default_model` vers un modèle officiel.
+3. Supprimez `FISHXCODE_API_KEY` de `~/.reasonix/.env`.
+4. Relancez `reasonix setup` et choisissez le fournisseur officiel.
+
+## 6. Questions fréquentes
+
+| Symptôme | Cause et solution |
+| - | - |
+| Retour 401 | `FISHXCODE_API_KEY` n'a pas été écrit dans `~/.reasonix/.env`, ou la clé n'est plus valide. Vérifiez que le nom du fichier et celui de la variable d'environnement sont strictement identiques |
+| Retour 403 / modèle indisponible | Le groupe de la clé ne couvre pas le modèle courant. `gpt-6.2-sol` exige un groupe de la famille Codex |
+| La requête part vers `/v1/v1/chat/completions` | L'API address contient un `/v1` en trop, ou **Full URL** a également été activé. Ne conservez qu'une seule forme |
+| La liste des modèles est vide | Renseignez `models` à la main, ou vérifiez que `https://api.fishxcode.com/v1/models` est accessible avec la clé |
+| La configuration modifiée ne prend pas effet | Redémarrez `reasonix` ; si `config.toml` et le `reasonix.toml` du projet coexistent, la configuration du projet est prioritaire |
+
+Références officielles : [fournisseurs personnalisés Reasonix](https://github.com/esengine/DeepSeek-Reasonix/blob/studio/docs/GUIDE.md#custom-openai-compatible-providers), [chemin du fichier de configuration](https://github.com/esengine/DeepSeek-Reasonix/blob/studio/docs/CONFIG_PATHS.md), [référence du CLI](https://github.com/esengine/DeepSeek-Reasonix/blob/studio/docs/CLI.md).

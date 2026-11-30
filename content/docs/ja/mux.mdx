@@ -1,12 +1,70 @@
 ---
-title: Mux で FishXCode を使う
+title: Mux で FishXCode を使用する
 navTitle: Mux
-description: Mux で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Mux は tmux セッションマネージャーであり、自身はモデルを呼び出しません。Mux が管理する Claude Code、Codex などの CLI を正しく設定する方法を説明します。
 ---
 
+<Callout type="warn" title="まず位置づけの説明">
+  **Mux はモデルクライアントではなく**、tmux セッションマネージャーです。実行中の AI CLI セッションのプレビュー、切り替え、管理を担当し、自身には Base URL、API Key、モデル設定の入口がありません。そのため Mux に FishXCode の接続パラメーターを直接入力することはできません。
+</Callout>
 
-<ClientGuide name="Mux" icon="/img/clients/mux.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+Mux は `claude`、`codex`、`aider`、`gemini` などの CLI セッションを検出して表示します。これらのセッションで FishXCode を使うには、まず対応する CLI を設定し、そのうえで Mux から管理します。
 
-## プラットフォームの注意点
+## 1. 先に基盤の CLI を設定する
 
-Mux は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+実際に使用するツールに合わせてチュートリアルを 1 つ選んでください。
+
+| 基盤ツール | 設定チュートリアル |
+| - | - |
+| Claude Code | [Claude Code で FishXCode を使用する](/ja/start) |
+| Codex CLI | [Codex で FishXCode を使用する](/ja/codex) |
+| Gemini CLI | [Gemini CLI で FishXCode を使用する](/ja/gemini-cli) |
+
+これらのチュートリアルでは FishXCode の Base URL、Key のグループ、モデル設定を案内します。設定が完了したら、まず通常のターミナルで CLI が正常に会話できることを確認してから、Mux に進んでください。
+
+## 2. Mux をインストールする
+
+```bash tab="macOS / Linux（推奨）"
+curl -sSL https://raw.githubusercontent.com/lunemis/mux/main/install.sh | bash
+```
+
+```bash tab="Homebrew"
+brew install lunemis/tap/mux
+```
+
+```bash tab="Go"
+go install github.com/lunemis/mux/cmd/mux@latest
+```
+
+インストール後に確認します。
+
+```bash
+mux --version
+```
+
+## 3. Mux で FishXCode のセッションを使用する
+
+1. tmux 内で、FishXCode の設定が済んだ CLI を起動します。たとえば次のとおりです。
+
+   ```bash
+   claude
+   # または
+   codex
+   ```
+
+2. 別のターミナルを開いて `mux` を実行します。
+3. Mux は現在の tmux セッション、ウィンドウ、ペインを一覧表示し、Claude / Codex などの AI CLI に識別マークを付けます。
+4. `j` / `k` でセッションを選択し、`Enter` でアタッチします。`Tab` を押すと出力をプレビューできます。
+
+CLI から正常な応答が返れば、FishXCode が基盤ツール経由で有効になっています。
+
+## 4. よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| Mux に FishXCode の設定が見当たらない | Mux はモデル設定を読み取りません。基盤の CLI が対応するチュートリアルどおりに設定され、tmux 内で起動されているか確認してください |
+| CLI は Mux の外では使えるが、Mux 内で 401 になる | tmux セッションの起動時に現在のシェルの環境変数を継承していません。tmux を開き直すか、そのセッション内でキーを再度 `export` してください |
+| セッション一覧に AI マークがない | Mux は対応する CLI のコマンド名しか認識しません。`claude`、`codex` などの公式コマンドで起動しているか（エイリアススクリプトになっていないか）確認してください |
+| モデルを切り替えたい | 基盤の CLI 側で切り替えます（Claude Code の `/model`、Codex のモデル設定など）。Mux はセッション管理のみを担当します |
+
+公式リファレンス：[Mux GitHub リポジトリ](https://github.com/lunemis/mux)。

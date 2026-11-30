@@ -1,12 +1,127 @@
 ---
-title: Utiliser FishXCode avec DeepSeekRuntime
+title: Utiliser FishXCode avec DeepSeek Harness
 navTitle: DeepSeekRuntime
-description: Découvrez comment configurer FishXCode dans DeepSeekRuntime et appeler les modèles disponibles via l'API compatible OpenAI.
+description: Ajoutez une API de modèle personnalisée dans les paramètres Models de DeepSeek Harness et connectez FishXCode via le protocole Anthropic Messages ou OpenAI.
 ---
 
+<Callout type="info" title="Périmètre">
+  Cette page concerne l'**interface web de DeepSeek Harness (`dsh`)** (paquet npm `@deepseek-ai/dsh`, version vérifiée 0.2.2-rc.5, datée du 2026-11-30). DeepSeek Harness est en **developer preview** : la structure de configuration peut évoluer d'une version à l'autre. Il prend en charge les API de modèles personnalisées, avec quatre protocoles au choix : OpenAI Chat Completions, OpenAI Responses, Anthropic Messages et Gemini API.
+</Callout>
 
-<ClientGuide name="DeepSeekRuntime" icon="/img/clients/dsh.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Première utilisation ? Commencez par [créer un compte et le recharger](/fr/account), puis créez dans la console une clé API pour le groupe correspondant.
 
-## Notes sur la plateforme
+## 1. Préparer une clé FishXCode
 
-DeepSeekRuntime se connecte via le protocole compatible OpenAI. Si le client propose des champs personnalisés Base URL / API Key, renseignez-les avec les informations ci-dessus ; s'il ne prend en charge que les points de terminaison compatibles OpenAI, vérifiez que l'URL contient `/v1`.
+1. Ouvrez la page [Clés API](https://fishxcode.com/keys) et créez une clé.
+2. Cette page prend pour exemple Anthropic Messages + `claude-fable-5-2`, avec un groupe `claude` ou `claudemax`.
+3. Pour un modèle GPT, utilisez une clé d'un groupe de la famille Codex et passez le protocole à OpenAI Chat Completions ou OpenAI Responses.
+
+| Modèle | Groupe requis | Protocole API |
+| - | - | - |
+| `claude-fable-5-2` | `claude` ou `claudemax` | Anthropic Messages |
+| `claude-opus-5-5` | `claudemax` | Anthropic Messages |
+| `gpt-6.2-sol` | Famille Codex | OpenAI Chat Completions / Responses |
+| `gemini-3.6-flash` | `gemini` | Gemini API |
+
+## 2. Démarrer DeepSeek Harness
+
+Node.js est requis (24.9 ou supérieur recommandé) :
+
+```bash
+npx @deepseek-ai/dsh web
+```
+
+L'interface web s'ouvre par défaut sur `http://127.0.0.1:3080`. Ajoutez `--no-open` pour démarrer le service sans ouvrir automatiquement le navigateur.
+
+## 3. Ajouter une API de modèle personnalisée
+
+1. Ouvrez **Settings → Models**.
+2. Cliquez sur **Add model provider**, puis basculez la carte sur **Custom model API**.
+3. Renseignez les champs selon le tableau suivant :
+
+| Élément de configuration | Valeur à saisir |
+| - | - |
+| Provider ID | `fishxcode` (en minuscules, non modifiable après création) |
+| Display name | `FishXCode` |
+| Base URL | `https://api.fishxcode.com` |
+| API protocol | `Anthropic Messages` |
+| API Key | Votre clé FishXCode |
+| Models | `claude-fable-5-2` |
+
+4. Dépliez la ligne du modèle et complétez **Context window** (par exemple `200000`) et **Max output tokens** (par exemple `32000`).
+5. Après l'enregistrement, le modèle apparaît dans le sélecteur de modèles et prend effet immédiatement, sans redémarrage du service.
+
+<Callout type="warn" title="La Base URL dépend du protocole">
+  - **Anthropic Messages** : saisissez l'adresse racine `https://api.fishxcode.com` ; l'adaptateur appellera `/v1/messages`.
+  - **OpenAI Chat Completions / Responses** : saisissez `https://api.fishxcode.com/v1`.
+  - **Gemini API** : saisissez l'adresse incluant la version, `https://api.fishxcode.com/v1beta`.
+  Un fournisseur ne peut utiliser qu'un seul protocole ; pour combiner Claude et GPT, ajoutez deux fournisseurs personnalisés.
+</Callout>
+
+### Récupérer automatiquement les modèles
+
+Sous **Models**, cliquez sur **Fetch available models** : dsh appelle `GET /models` sur l'endpoint et affiche une liste consultable. Si la récupération échoue ou si le format retourné n'est pas reconnu, saisissez directement l'ID du modèle à la main ; les deux méthodes sont équivalentes.
+
+### Utiliser le fichier de configuration (facultatif)
+
+Les opérations ci-dessus écrivent dans `$DSH_HOME/profiles/web/cordis.patch.yml` (`DSH_HOME` vaut `~/.dsh` par défaut). Vous pouvez aussi éditer ce fichier directement :
+
+```yaml
+- id: llm-pi-ai
+  config:
+    providers:
+      fishxcode:
+        apiKeyEnv: FISHXCODE_API_KEY
+        api: anthropic-messages
+        baseURL: https://api.fishxcode.com
+        models:
+          - id: claude-fable-5-2
+```
+
+Pour le protocole OpenAI, utilisez plutôt :
+
+```yaml
+- id: llm-pi-ai
+  config:
+    providers:
+      fishxcode-openai:
+        apiKeyEnv: FISHXCODE_API_KEY
+        api: openai-completions
+        baseURL: https://api.fishxcode.com/v1
+        models:
+          - id: gpt-6.2-sol
+```
+
+<Callout type="warn" title="La surcharge remplace tout le bloc">
+  La surcharge de configuration Cordis remplace l'intégralité de la configuration de l'entrée concernée. Si vous modifiez une entrée `llm-pi-ai` existante, conservez les autres fournisseurs et champs déjà présents pour ne pas les effacer.
+</Callout>
+
+## 4. Lancer et vérifier
+
+1. Choisissez `claude-fable-5-2` dans le sélecteur de modèles : il devient aussi le modèle par défaut des nouvelles sessions.
+2. Envoyez une invite de test :
+
+   ```text
+   Répondez uniquement : DeepSeek Harness est connecté à FishXCode
+   ```
+
+3. Demandez ensuite à l'agent de lire un fichier pour confirmer que l'appel d'outils fonctionne.
+
+## 5. Revenir à la configuration officielle
+
+1. Ouvrez **Settings → Models** et supprimez le fournisseur personnalisé `fishxcode`.
+2. Renseignez à nouveau la clé officielle dans la carte DeepSeek, ou choisissez un autre fournisseur.
+
+## 6. Questions fréquentes
+
+| Symptôme | Cause et solution |
+| - | - |
+| `MISSING_CREDENTIAL` | La clé n'a pas été enregistrée, ou la variable d'environnement pointée par `apiKeyEnv` n'existe pas |
+| `UNKNOWN_MODEL` | Le modèle n'a pas été ajouté à la liste de modèles du fournisseur, ou son ID comporte une faute de frappe |
+| La récupération des modèles renvoie 401 | Clé invalide ; si l'endpoint n'expose pas `/models`, ajoutez le modèle à la main |
+| 404 | Le protocole et la Base URL ne correspondent pas. Anthropic utilise l'adresse racine, OpenAI `/v1`, Gemini `/v1beta` |
+| La passerelle rejette toutes les requêtes (protocole OpenAI) | La forme de la requête ne correspond pas exactement à OpenAI. Essayez `compat.supportsDeveloperRole: false` et `compat.maxTokensField: max_tokens` au niveau de la route ou du modèle dans `cordis.patch.yml` |
+| 403 / modèle indisponible | Le groupe de la clé ne couvre pas ce modèle. Claude exige `claude` / `claudemax` |
+| Le menu Effort ne s'affiche pas pour le modèle | Les modèles ajoutés manuellement ne déclarent pas de niveau de raisonnement par défaut ; activez Reasoning levels dans les options du modèle |
+
+Références officielles : [DeepSeek Harness : Configure models](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/providers.md), [documentation DeepSeek Harness](https://deepseek-harness.github.io/deepseek-harness/).

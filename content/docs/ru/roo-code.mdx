@@ -1,12 +1,32 @@
 ---
-title: Использование FishXCode с Roo Code
+title: Использование FishXCode в Roo Code
 navTitle: Roo Code
-description: Узнайте, как настроить FishXCode в Roo Code и вызывать доступные модели через API, совместимый с OpenAI.
+description: Roo Code подключается к FishXCode через провайдера OpenAI Compatible; полные пошаговые инструкции — на странице подключения RooCode.
 ---
 
+<Callout type="info" title="Полное руководство на другой странице">
+  Установка Roo Code и настройка провайдера уже описаны в разделе **[Использование FishXCode в RooCode](/ru/roocode)**. На этой странице приведена только краткая сводка параметров, чтобы содержимое двух страниц не расходилось.
+</Callout>
 
-<ClientGuide name="Roo Code" icon="/img/clients/roo-code.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Краткая сводка параметров подключения
 
-## Особенности платформы
+| Параметр | Значение |
+| - | - |
+| Provider | `OpenAI Compatible` |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | ключ, созданный в консоли |
+| Модель | `gpt-6.2-sol` (группа семейства Codex) или `claude-fable-5-2` (группа `claude` / `claudemax`) |
 
-Roo Code подключается через протокол, совместимый с OpenAI. Если клиент поддерживает собственные поля Base URL / API Key, заполните их данными выше; если он работает только с эндпоинтами, совместимыми с OpenAI, убедитесь, что адрес содержит `/v1`.
+<Callout type="idea" title="Тот же OpenAI-совместимый эндпоинт работает и с моделями Claude">
+  `/v1/chat/completions` FishXCode работает и для моделей Claude. Достаточно заменить ID модели на `claude-fable-5-2` и использовать ключ соответствующей группы Claude; менять тип провайдера не нужно.
+</Callout>
+
+<Callout type="warn" title="Модель и группа ключа должны совпадать">
+  Для `gpt-6.2-sol` нужна группа семейства Codex, для `claude-fable-5-2` — группа `claude` или `claudemax`. ID моделей можно посмотреть в разделе [Поддерживаемые модели](/ru/models).
+</Callout>
+
+## Что дальше
+
+- Пошаговая установка с иллюстрациями: [Использование FishXCode в RooCode](/ru/roocode)
+- Похожие клиенты: [Cline](/ru/cline), [Kilo Code](/ru/kilo)
+- Тарификация и группы: [Правила тарификации и группы](/ru/billing-groups)

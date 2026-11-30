@@ -1,12 +1,139 @@
 ---
 title: Prime Agent で FishXCode を使う
 navTitle: Prime Agent
-description: Prime Agent で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: ~/.prime/agent/models.json でカスタムプロバイダーを宣言し、Prime Agent から FishXCode 経由でモデルを呼び出します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Prime Intellect の Prime Agent CLI**（コマンド `prime-agent`、検証バージョン 0.10.5、日付 2026-11-30）を対象とします。Prime Agent は `models.json` でカスタムプロバイダーを宣言でき、`anthropic-messages`、`openai-completions`、`openai-responses` などのプロトコルを選択できます。
+</Callout>
 
-<ClientGuide name="Prime Agent" icon="/img/clients/prime-agent.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+<Callout type="warn" title="設定方法はソースコード由来で、公式チュートリアルは未提供">
+  Prime Agent の公式 README は `/login` と組み込みプロバイダーのみを説明しており、`models.json` のカスタムプロバイダー形式はソースコード実装（`pa-core` の設定構造）に基づきます。以下の設定はソースコードのフィールドと照合済みですが、公式のユーザードキュメントは未公開で、バージョンアップによりフィールドが変わる可能性があります。
+</Callout>
 
-## プラットフォームの注意点
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで対応するグループの API Key を作成してください。
 
-Prime Agent は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+## 1. FishXCode Key の準備
+
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページは Anthropic Messages + `claude-fable-5-2` を例とし、グループは `claude` または `claudemax` を選択します。
+3. GPT モデルを使う場合は、Codex 系グループの Key に切り替え、`api` を `openai-completions` または `openai-responses` に変更します。
+
+| モデル | 必要なグループ | `api` の値 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. Prime Agent のインストール
+
+```bash tab="macOS / Linux"
+curl -fsSL https://app.primeintellect.ai/prime-agent/install.sh | sh
+```
+
+```powershell tab="Windows PowerShell"
+irm https://app.primeintellect.ai/prime-agent/install.ps1 | iex
+```
+
+インストール後に確認します：
+
+```bash
+prime-agent --version
+```
+
+初回起動時は公式フローに従って `/login` を実行し、Prime Intellect アカウントへのログインを完了します。カスタムプロバイダーとアカウントログインは互いに独立しています。ログインは Prime 標準モデル用で、FishXCode モデルは `models.json` から提供されます。
+
+## 3. models.json の設定
+
+`~/.prime/agent/models.json` を編集します（`PRIME_AGENT_CODING_AGENT_DIR` で agent ディレクトリを上書きできます）。ファイルは JSON コメントと末尾カンマを許可します：
+
+```jsonc tab="Anthropic Messages（Claude モデル）"
+{
+  "providers": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseUrl": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "sk-你的FishXCode-Token",
+      "models": [
+        {
+          "id": "claude-fable-5-2",
+          "name": "Claude Fable 5.2",
+          "contextWindow": 200000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+```jsonc tab="OpenAI Chat Completions（GPT モデル）"
+{
+  "providers": {
+    "fishxcode-openai": {
+      "name": "FishXCode OpenAI",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "sk-你的FishXCode-Token",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "contextWindow": 128000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+<Callout type="warn" title="プロトコルとアドレスを一致させる">
+  `anthropic-messages` にはルートアドレス `https://api.fishxcode.com` を、`openai-completions` / `openai-responses` には `https://api.fishxcode.com/v1` を指定します。
+</Callout>
+
+<Callout type="warn" title="設定ファイルを保護する">
+  `apiKey` は `models.json` に平文で保存されます。`chmod 600 ~/.prime/agent/models.json` を実行し、このファイルがバージョン管理に入らないようにしてください。
+</Callout>
+
+## 4. 起動と確認
+
+モデルを一覧表示します：
+
+```bash
+prime-agent model list fishxcode
+```
+
+続いて対話画面を起動します：
+
+```bash
+cd my-project
+prime-agent
+```
+
+`/model` で `fishxcode/claude-fable-5-2` を選択し、テストプロンプトを送信します：
+
+```text
+「Prime Agent は FishXCode に接続済み」とだけ返してください
+```
+
+## 5. 公式設定に戻す
+
+1. `models.json` の `fishxcode` ノードを削除するか、バックアップ後にファイル全体を削除します。
+2. `prime-agent` を再起動し、`/model` で Prime 標準モデルを選択します。
+
+## 6. よくある質問
+
+| 症状 | 原因と対処 |
+| - | - |
+| モデル一覧に FishXCode がない | `models.json` の構文エラー、またはファイルが agent ディレクトリにない。まず `~/.prime/agent/models.json` が存在するか確認する |
+| 起動時に Invalid models.json が出る | そのバージョンで JSONC のコメントや末尾カンマが受け付けられない場合は、厳密な JSON に変更する |
+| 401 | `apiKey` が無効、またはコピーが不完全 |
+| 404 | `baseUrl` と `api` が一致していない。Anthropic はルートアドレス、OpenAI は `/v1` を使う |
+| 403 / モデル利用不可 | Key のグループにそのモデルが含まれていない。Claude には `claude` / `claudemax` が必要 |
+| FishXCode だけを使い、ログインしたくない | 公式は `/login` を完全に省略できるか明言していない。起動時にログインが必須の場合は、アカウントを 1 つログインしておけばよく、カスタムモデルのリクエストには影響しない |
+
+公式リファレンス：[Prime Agent GitHub リポジトリ](https://github.com/PrimeIntellect-ai/prime-agent)。

@@ -1,12 +1,117 @@
 ---
-title: Junie で FishXCode を使う
+title: JetBrains Junie で FishXCode を使用する
 navTitle: Junie
-description: Junie で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: ~/.junie/models/ にカスタムモデル profile を追加し、完全な chat/completions アドレスで FishXCode に接続する方法を説明します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **JetBrains Junie CLI**（確認時点の npm パッケージは 3110.7.0、公式 issue に記録されている現行 CLI は 26.11.3、日付 2026-11-30）を対象としています。Junie の **Custom LLM Models** はモデルをカスタムエンドポイントに向けることができ、FishXCode の OpenAI 互換エンドポイントを直接接続できます。
+</Callout>
 
-<ClientGuide name="Junie" icon="/img/clients/junie.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、先に [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 1. FishXCode の Key を準備する
 
-Junie は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API Key](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは `gpt-6.2-sol` を使用し、グループは Codex 系（`codex-plus`、`codex-team` など）を選択します。
+
+| モデル | 必要なグループ |
+| - | - |
+| `gpt-6.2-sol` | Codex 系（`codex-plus`、`codex-team` など） |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` |
+
+<Callout type="warn" title="Junie のカスタムモデルは OpenAI Chat Completions のみ">
+  Junie で検証済みなのは `OpenAICompletion` タイプです。本ページは Anthropic Messages の `apiType` の値について保証しません。Claude モデルを使う場合は、FishXCode の OpenAI 互換エンドポイントに Claude のモデル ID を指定するか、[Claude Code](/ja/start) に切り替えてください。
+</Callout>
+
+## 2. Junie CLI をインストールする
+
+```bash tab="macOS / Linux"
+curl -fsSL https://junie.jetbrains.com/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://junie.jetbrains.com/install.ps1 | iex
+```
+
+```bash tab="Homebrew"
+brew tap jetbrains-junie/junie
+brew install junie
+```
+
+```bash tab="npm"
+npm install -g @jetbrains/junie
+```
+
+インストール後に確認します。
+
+```bash
+junie --version
+```
+
+## 3. カスタムモデル profile を追加する
+
+ユーザーレベルまたはプロジェクトレベルのディレクトリに `models` ディレクトリを作成し、profile ファイルを新規作成します。たとえば `~/.junie/models/fishxcode.json`（プロジェクトレベルは `.junie/models/fishxcode.json`）です。
+
+```json
+{
+  "id": "gpt-6.2-sol",
+  "baseUrl": "https://api.fishxcode.com/v1/chat/completions",
+  "apiType": "OpenAICompletion",
+  "apiKey": "sk-你的FishXCode-Token"
+}
+```
+
+任意フィールドの `fasterModel` は、より高速な小型モデルを指定するためのものです。不要であれば省略できます。
+
+<Callout type="warn" title="baseUrl は完全なエンドポイントである必要があります">
+  Junie の `baseUrl` はパスを自動補完しないため、`/v1/chat/completions` まで含めて `https://api.fishxcode.com/v1/chat/completions` と書く必要があります。この点は `/v1` だけでよい他のクライアントとは異なります。
+</Callout>
+
+<Callout type="warn" title="Key をリポジトリにコミットしない">
+  Profile の `apiKey` は平文です。`~/.junie/models/` に置いて権限を制限してください。プロジェクトの `.junie/models/` に置く場合は必ず `.gitignore` に追加します。
+</Callout>
+
+## 4. 起動して確認する
+
+`custom:<profile>` でモデルを指定して起動します。
+
+```bash
+cd my-project
+junie --model custom:fishxcode
+```
+
+環境変数でモデルを固定することもできます。
+
+```bash
+export JUNIE_MODEL=custom:fishxcode
+junie
+```
+
+テスト用のプロンプトを送信します。
+
+```text
+「Junie は FishXCode に接続済み」とだけ返してください
+```
+
+<Callout type="idea" title="./junie/config.json でモデルを設定しても反映されない理由">
+  既知の問題：`~/.junie/config.json` の `model` はカスタム profile には反映されません。`--model` パラメーターまたは `JUNIE_MODEL` 環境変数で指定する必要があります。
+</Callout>
+
+## 5. 公式設定に戻す
+
+1. `~/.junie/models/fishxcode.json`（またはプロジェクトレベルの profile）を削除します。
+2. Junie を再起動し、モデルセレクターで公式モデルを選択するか、公式のログインフローを使用します。
+
+## 6. よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| 401 | `apiKey` が誤っている、または profile のファイル名と `--model custom:<名前>` が一致していません |
+| 404 | `baseUrl` に `/chat/completions` まで書いていない、または `/v1` を余分に書いています |
+| 422 / リクエストが拒否される | 既知の問題：Junie は `user`/`seed` などのフィールドを余分に送信するため、一部のエンドポイントと互換性がありません。`gpt-6.2-sol` に切り替えるか、FishXCode サポートに確認してください |
+| 403 / モデルが利用不可 | Key のグループにそのモデルが含まれていません |
+| `config.json` でモデルを設定しても変わらない | `--model custom:fishxcode` または `JUNIE_MODEL` に切り替えてください |
+| Anthropic プロトコルを使いたい | Junie はこの `apiType` を公開検証していません。ドキュメント化されていない値に依存しないでください |
+
+公式リファレンス：[Junie GitHub リポジトリ](https://github.com/JetBrains/junie)、[Junie カスタム LLM ドキュメント](https://junie.jetbrains.com/docs/custom-llm-litellm.html)（このドキュメントサイトは一部のネットワークで 403 を返す場合があります。しばらくして再試行してください）。

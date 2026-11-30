@@ -1,12 +1,149 @@
 ---
-title: Sử dụng FishXCode với Pi
+title: Kết nối FishXCode trong Pi
 navTitle: Pi
-description: Tìm hiểu cách cấu hình FishXCode trong Pi và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Thêm nhà cung cấp tùy chỉnh trong models.json của Pi, gọi FishXCode bằng Anthropic Messages hoặc giao thức tương thích OpenAI.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Pi Coding Agent** (gói npm `@earendil-works/pi-coding-agent`, phiên bản xác minh 1.7.0, ngày 2026-11-30). Pi hỗ trợ các endpoint tùy chỉnh `anthropic-messages`, `openai-completions`, `openai-responses`, `google-generative-ai`, có thể kết nối trực tiếp FishXCode.
+</Callout>
 
-<ClientGuide name="Pi" icon="/img/clients/pi.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [Đăng ký tài khoản và nạp tiền](/vi/account) trước, và tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị FishXCode Key
 
-Pi kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [API Key](https://fishxcode.com/keys) để tạo Key.
+2. Trang này dùng `claude-fable-5-2`, chọn nhóm `claude` hoặc `claudemax`; khi dùng mô hình GPT thì đổi sang Key nhóm Codex.
+
+| Mô hình | Nhóm yêu cầu | Giao thức Pi |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Nhóm Codex | `openai-completions` hoặc `openai-responses` |
+| `gemini-3.6-flash` | `gemini` | `google-generative-ai` |
+
+## 2. Cài đặt Pi
+
+```bash tab="macOS / Linux"
+curl -fsSL https://pi.dev/install.sh | sh
+```
+
+```powershell tab="Windows PowerShell"
+powershell -c "irm https://pi.dev/install.ps1 | iex"
+```
+
+```bash tab="npm (cần Node.js ≥ 22.19)"
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+```
+
+Xác minh sau khi cài:
+
+```bash
+pi --version
+```
+
+## 3. Cấu hình models.json
+
+Thư mục cấu hình cấp người dùng của Pi mặc định là `~/.pi/agent`, có thể ghi đè bằng `PI_CODING_AGENT_DIR`. Sửa hoặc tạo `~/.pi/agent/models.json`.
+
+### Cách A: Anthropic Messages (mô hình Claude)
+
+```json tab="~/.pi/agent/models.json"
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseUrl": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "$FISHXCODE_API_KEY",
+      "models": [
+        {
+          "id": "claude-fable-5-2",
+          "name": "Claude Fable 5.2",
+          "contextWindow": 200000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+### Cách B: OpenAI Chat Completions (mô hình GPT)
+
+```json tab="~/.pi/agent/models.json"
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "fishxcode-openai": {
+      "name": "FishXCode OpenAI",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "$FISHXCODE_API_KEY",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "contextWindow": 128000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+Đặt biến môi trường cho khóa (`$FISHXCODE_API_KEY` trong `apiKey` sẽ được mở rộng khi gửi yêu cầu):
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell (ghi vĩnh viễn, cần mở lại terminal)"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="Giao thức và địa chỉ phải khớp nhau">
+  `baseUrl` của `anthropic-messages` điền địa chỉ gốc `https://api.fishxcode.com` (Pi sẽ gửi `/v1/messages`); `baseUrl` của `openai-completions` phải có `/v1`. Không được dùng lẫn hai loại.
+</Callout>
+
+## 4. Khởi chạy và xác minh
+
+Liệt kê các mô hình đã tải:
+
+```bash
+pi --list-models fishxcode
+```
+
+Sau khi thấy `claude-fable-5-2`, chỉ định mô hình để khởi chạy:
+
+```bash
+cd my-project
+pi --model fishxcode/claude-fable-5-2
+```
+
+Cũng có thể khởi chạy `pi` rồi chọn bằng `/model`, nhấn `Ctrl+S` để đặt làm mô hình mặc định. Gửi câu lệnh thử nghiệm:
+
+```text
+Chỉ trả lời: Pi đã kết nối FishXCode
+```
+
+## 5. Quay lại cấu hình chính thức
+
+1. Xóa nút `fishxcode` trong `~/.pi/agent/models.json`, hoặc chuyển toàn bộ tệp tới vị trí sao lưu.
+2. Bỏ biến môi trường `FISHXCODE_API_KEY`.
+3. Dùng lại `/login` để đăng nhập nhà cung cấp chính thức, dùng `/model` để chuyển mô hình.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Không thấy mô hình FishXCode trong `/model` | `models.json` sai cú pháp JSON, hoặc `$FISHXCODE_API_KEY` không phân giải được giá trị (Pi không hiển thị mô hình khi không phân giải được thông tin đăng nhập) |
+| 401 / Unauthorized | Biến môi trường chưa có hiệu lực, hoặc Key sao chép không đầy đủ |
+| 404 | `baseUrl` không khớp `api`: Anthropic dùng địa chỉ gốc, OpenAI dùng `/v1` |
+| Mô hình không khả dụng / 403 | Nhóm của Key không bao gồm mô hình đó. Claude cần `claude` / `claudemax`, GPT cần nhóm Codex |
+| Sửa models.json không có hiệu lực | `/model` sẽ tải lại tệp khi mở; nếu vẫn không được, thoát Pi rồi mở lại |
+| Ngữ cảnh hoặc đầu ra bị cắt | Điều chỉnh `contextWindow` và `maxTokens` theo năng lực thực tế của mô hình |
+
+Tham khảo chính thức: [Pi: Choose a Model](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md), [Pi: Models Configuration](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models-configuration.md).

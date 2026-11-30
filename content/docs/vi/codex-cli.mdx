@@ -1,12 +1,53 @@
 ---
-title: Sử dụng FishXCode với Codex CLI
+title: Kết nối FishXCode trong Codex CLI
 navTitle: Codex CLI
-description: Tìm hiểu cách cấu hình FishXCode trong Codex CLI và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Codex CLI kết nối FishXCode qua giao thức tương thích OpenAI; các bước cài đặt và cấu hình đầy đủ xem ở hướng dẫn Codex.
 ---
 
+<Callout type="info" title="Hướng dẫn đầy đủ ở trang khác">
+  Việc cài đặt Codex CLI, cấu hình đầy đủ `config.toml` và câu hỏi thường gặp đã được tổng hợp tại **[Sử dụng FishXCode trong Codex](/vi/codex)**. Trang này chỉ đưa ra bảng tra cứu tham số nhanh.
+</Callout>
 
-<ClientGuide name="Codex CLI" icon="/img/clients/codex.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## Bảng tra cứu tham số kết nối
 
-## Ghi chú về nền tảng
+| Mục cấu hình | Giá trị |
+| - | - |
+| Giao thức | OpenAI (Chat Completions / Responses) |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | Key tạo trong bảng điều khiển, cần nhóm họ Codex (như `codex-plus`, `codex-team`) |
+| Model ví dụ | `gpt-6.2-sol` |
 
-Codex CLI kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+Cấu hình chính (`~/.codex/config.toml`):
+
+```toml
+model_provider = "fishxcode"
+model = "gpt-6.2-sol"
+
+[model_providers.fishxcode]
+name = "FishXCode"
+base_url = "https://api.fishxcode.com/v1"
+wire_api = "responses"
+requires_openai_auth = true
+```
+
+Sau đó ghi Key vào `~/.codex/auth.json`:
+
+```json
+{
+  "OPENAI_API_KEY": "sk-your-fishxcode-key"
+}
+```
+
+```bash
+codex
+```
+
+<Callout type="warn" title="Nhóm của Key phải là họ Codex">
+  `gpt-6.2-sol` chỉ dùng được Key thuộc nhóm họ Codex; Key nhóm Claude hoặc nhóm `china` khi gọi sẽ báo model không khả dụng.
+</Callout>
+
+## Bước tiếp theo
+
+- Cài đặt lần đầu và cấu hình đầy đủ: [Sử dụng FishXCode trong Codex](/vi/codex)
+- Đối chiếu model và nhóm: [Các model được hỗ trợ](/vi/models), [Quy tắc tính phí và nhóm](/vi/billing-groups)
+- Dùng model Claude: [Claude Code](/vi/start), [Cline](/vi/cline)

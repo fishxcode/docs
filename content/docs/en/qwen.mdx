@@ -1,15 +1,47 @@
 ---
-title: Qwen and Qwen Code
+title: Qwen vs. Qwen Code
 navTitle: Qwen
-description: The Qwen chat website and apps do not accept custom endpoints. Use Qwen Code to connect FishXCode.
+description: The Qwen chat clients do not support custom endpoint addresses; to use FishXCode, use Qwen Code instead.
 ---
 
-Qwen Code supports OpenAI, Anthropic, and Gemini compatible endpoints. The Qwen website, desktop chat client, and mobile app use the Alibaba Cloud account system and have no generic Base URL or API key field.
-
-## Use Qwen Code
-
-Create ~/.qwen/settings.json with modelProviders, select the protocol with security.auth.selectedType, and set the model ID. For gpt-6.2-sol use a Codex-family key and https://api.fishxcode.com/v1. The full setup is in the Qwen Code guide.
-
-<Callout type="warn" title="注意">
-  The key group must match the model. Claude uses claude or claudemax, Gemini uses gemini, and GLM/DeepSeek uses china.
+<Callout type="warn" title="The Qwen chat clients cannot connect to FishXCode">
+  Qwen's web version, desktop chat client, and mobile app use the Alibaba Cloud account system and have **no** generic custom Base URL / API key entry, so they cannot point requests at `https://api.fishxcode.com`.
 </Callout>
+
+## Which Guide to Read
+
+| Product you use | Can it connect? | Guide |
+| - | - | - |
+| Qwen Code (terminal command `qwen`) | Yes; supports OpenAI / Anthropic / Gemini compatible endpoints | [Using FishXCode with Qwen Code](/en/qwencode) |
+| Qwen Code Companion (VS Code extension) | Yes; shares Qwen Code's `~/.qwen/settings.json` | [Using FishXCode with Qwen Code](/en/qwencode) |
+| Qwen web version / app | No custom endpoints | None |
+
+## Minimal Qwen Code Configuration
+
+```json
+{
+  "modelProviders": {
+    "openai": [
+      {
+        "id": "gpt-6.2-sol",
+        "name": "FishXCode GPT-6.2 Sol",
+        "baseUrl": "https://api.fishxcode.com/v1",
+        "envKey": "FISHXCODE_API_KEY"
+      }
+    ]
+  },
+  "env": {
+    "FISHXCODE_API_KEY": "sk-你的FishXCode-Token"
+  },
+  "security": {
+    "auth": {
+      "selectedType": "openai"
+    }
+  },
+  "model": {
+    "name": "gpt-6.2-sol"
+  }
+}
+```
+
+After writing it to `~/.qwen/settings.json`, run `qwen`, confirm the model with `/model`, and send a test prompt. For full steps, group requirements, and troubleshooting, see the [Qwen Code guide](/en/qwencode).

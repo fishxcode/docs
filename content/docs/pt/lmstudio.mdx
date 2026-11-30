@@ -1,15 +1,59 @@
 ---
-title: O LM Studio pode se conectar ao FishXCode?
+title: É possível integrar o FishXCode ao LM Studio?
 navTitle: LM Studio
-description: O OpenAI Adapter oficial do LM Studio expõe apenas quatro IDs fixos e não seleciona modelos FishXCode diretamente.
+description: O OpenAI Adapter oficial do LM Studio só aceita 4 IDs de modelo fixos e não permite indicar modelos do FishXCode; a integração direta ainda não é possível.
 ---
 
-O LM Studio executa modelos locais. O adaptador permite mudar a URL, mas fixa a lista de modelos, portanto mudar apenas a URL não basta.
+<Callout type="warn" title="Conclusão: o recurso oficial ainda não permite a integração">
+  O LM Studio é, por padrão, um **executor de modelos locais**. Seu plugin oficial OpenAI Adapter (`lmstudio/openai-compat-endpoint`) permite alterar a Base URL, mas a caixa de seleção de modelo tem **4 IDs fixos codificados no código**, sem campo para modelo personalizado:
 
-## Opções disponíveis
+  - `claude-sonnet-4-20250514`
+  - `claude-opus-4-20250514`
+  - `gpt-4.1-2025-04-14`
+  - `gpt-4.1-mini-2025-04-14`
 
-Um fork comunitário pode adicionar um campo de modelo personalizado. Se usá-lo, selecione Use Custom Model, informe um modelo e uma chave FishXCode e use https://api.fishxcode.com/v1. É software de terceiros.
-
-<Callout type="warn" title="注意">
-  Para uma configuração compatível, use Cherry Studio, Qwen Code ou Claude Code.
+  Nenhum desses 4 IDs corresponde a modelos vendidos pelo FishXCode, então mesmo apontando a Base URL para `https://api.fishxcode.com/v1`, a requisição falhará porque o modelo não existe.
 </Callout>
+
+## Por que não dá para preencher três campos como em outros clientes
+
+O LM Studio tem como proposta "carregar e executar modelos na máquina local" e expor um servidor compatível com OpenAI. Ele não é um cliente de chat que chama APIs remotas, por isso não oferece a entrada genérica "provedor + Base URL + ID do modelo".
+
+O plugin oficial tem apenas estas opções de configuração:
+
+| Item de configuração | Função real |
+| - | - |
+| Model | Só permite escolher entre os 4 modelos fixos acima, sem aceitar um ID qualquer |
+| OpenAI API Key | Para o endereço oficial da OpenAI |
+| Anthropic API Key | Para o endereço oficial da Anthropic |
+| (Optional) Override Base URL | Só altera o endereço, não o modelo |
+
+O endereço pode ser trocado, o modelo não; essa é a causa raiz da impossibilidade de integração.
+
+## Opcional: fork da comunidade (não oficial, avalie por conta própria)
+
+Há um fork de terceiros no Hub (por exemplo, `sonct/openai-compat-endpoint`) que adiciona `Use Custom Model`, `Custom API Key` e um campo de modelo personalizado. Ele **não é mantido oficialmente pelo LM Studio**, e não há garantia de estabilidade nem de atualizações futuras. Se você aceitar isso, configure assim:
+
+| Campo | Valor |
+| - | - |
+| Model | `Use Custom Model` |
+| Custom Model | `gpt-6.2-sol` (requer Key de grupo da família Codex) ou `claude-fable-5-2` (requer grupo `claude` / `claudemax`) |
+| Custom API Key | Sua Key do FishXCode |
+| (Optional) Override Base URL | `https://api.fishxcode.com/v1` |
+
+Depois, envie um prompt de teste para validar. Se a interface do plugin for diferente da tabela, siga o README do fork.
+
+<Callout type="info" title="Alternativas mais seguras">
+  Se o objetivo é apenas conversar ou programar com modelos do FishXCode, recomendamos usar diretamente um cliente que aceite provedores personalizados, como [Cherry Studio](/pt/cherrystudio), [Qwen Code](/pt/qwencode) ou [Claude Code](/pt/start), sem depender de plugins da comunidade do LM Studio.
+</Callout>
+
+## Perguntas frequentes
+
+| Sintoma | Causa |
+| - | - |
+| Mesmo alterando a Base URL, ainda aparece modelo inexistente | O plugin oficial continua requisitando os 4 IDs fixos, e o FishXCode não tem esses modelos |
+| Não encontro o campo Custom Model | Você instalou o plugin oficial, não o fork com modelo personalizado |
+| O fork também falha após a configuração | Verifique se o Model foi trocado para `Use Custom Model` e se o grupo da Key corresponde |
+| Não há entrada de plugin | A versão atual do LM Studio não aceita plugins, então não é possível integrar |
+
+Referências oficiais: [plugin LM Studio OpenAI Adapter](https://lmstudio.ai/lmstudio/openai-compat-endpoint), [código-fonte da configuração do plugin](https://lmstudio.ai/lmstudio/openai-compat-endpoint/files/src/config.ts).

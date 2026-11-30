@@ -1,15 +1,47 @@
 ---
-title: Qwen и Qwen Code
+title: Разница между Qwen и Qwen Code
 navTitle: Qwen
-description: Сайт и приложения Qwen Chat не поддерживают пользовательские endpoint. Для FishXCode используйте Qwen Code.
+description: Чат Qwen не поддерживает пользовательский адрес API; для FishXCode используйте Qwen Code.
 ---
 
-Qwen Code поддерживает совместимые с OpenAI, Anthropic и Gemini endpoint. Сайт и приложения Qwen используют аккаунт Alibaba Cloud и не имеют общих полей Base URL или API key.
-
-## Используйте Qwen Code
-
-Создайте ~/.qwen/settings.json с modelProviders, выберите протокол через security.auth.selectedType и задайте ID модели. Для gpt-6.2-sol используйте ключ семейства Codex и https://api.fishxcode.com/v1. Полная настройка описана в руководстве Qwen Code.
-
-<Callout type="warn" title="注意">
-  Группа ключа должна соответствовать модели. Claude использует claude или claudemax, Gemini — gemini, GLM/DeepSeek — china.
+<Callout type="warn" title="К чату Qwen подключить FishXCode нельзя">
+  Веб-версия, настольный чат и мобильное приложение Qwen используют систему аккаунтов Alibaba Cloud и **не имеют** общего входа для пользовательских Base URL / API Key, поэтому направить запросы на `https://api.fishxcode.com` невозможно.
 </Callout>
+
+## Какую статью читать
+
+| Ваш продукт | Можно ли подключить | Соответствующее руководство |
+| - | - | - |
+| Qwen Code (терминальная команда `qwen`) | Да, поддерживаются OpenAI-, Anthropic- и Gemini-совместимые эндпоинты | [Использование FishXCode в Qwen Code](/ru/qwencode) |
+| Qwen Code Companion (расширение VS Code) | Да, использует общий `~/.qwen/settings.json` Qwen Code | [Использование FishXCode в Qwen Code](/ru/qwencode) |
+| Веб-версия / приложение Qwen | Пользовательские эндпоинты не поддерживаются | Нет |
+
+## Минимальная конфигурация Qwen Code
+
+```json
+{
+  "modelProviders": {
+    "openai": [
+      {
+        "id": "gpt-6.2-sol",
+        "name": "FishXCode GPT-6.2 Sol",
+        "baseUrl": "https://api.fishxcode.com/v1",
+        "envKey": "FISHXCODE_API_KEY"
+      }
+    ]
+  },
+  "env": {
+    "FISHXCODE_API_KEY": "sk-你的FishXCode-Token"
+  },
+  "security": {
+    "auth": {
+      "selectedType": "openai"
+    }
+  },
+  "model": {
+    "name": "gpt-6.2-sol"
+  }
+}
+```
+
+Запишите это в `~/.qwen/settings.json`, запустите `qwen`, проверьте модель через `/model` и отправьте тестовый запрос. Полные шаги, требования к группам и диагностика описаны в [руководстве по Qwen Code](/ru/qwencode).

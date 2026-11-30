@@ -1,12 +1,78 @@
 ---
-title: 在 Orca 中接入 FishXCode
+title: 在 Orca 中配合 FishXCode 使用
 navTitle: Orca
-description: 瞭解如何在 Orca 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: Orca 是 Agent IDE，本身不填模型端點；先給底層的 Claude Code / Codex 設定好 FishXCode，Orca 會自動重複使用。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **Orca Agent IDE**（核實版本 1.4.283，日期 2026-11-30）。Orca 本身沒有模型 API Key 或 Base URL 設定；它執行本機的 CLI Agent（如 Claude Code、Codex），模型設定來自這些 CLI 自己的設定檔。
+</Callout>
 
-<ClientGuide name="Orca" icon="/img/clients/orca.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？請先完成 [帳戶註冊與充值](/zh-TW/account)，並在控制台建立對應分組的 API 金鑰。
 
-## 平台說明
+## 一、Orca 的模型來自哪裡
 
-Orca 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+Orca 是 **Agent IDE / 終端機殼**：它負責工作區、工作階段與多 Agent 編排，推理請求由底層 CLI 發出。官方說明 Orca 不包含也不轉售模型存取，因此：
+
+| 你想在 Orca 裡用的模型 | 實際要設定的地方 |
+| - | - |
+| Claude 模型 | 本機 Claude Code 的設定（Orca 會自動讀取 `~/.claude`） |
+| GPT 模型 | 本機 Codex 的 `~/.codex/config.toml` |
+| 其他 CLI Agent | 該 CLI 自己的供應商設定 |
+
+## 二、安裝 Orca
+
+從 [orca.dev/download](https://orca.dev/download) 下載對應平台安裝包，或：
+
+```bash
+brew install --cask stablyai/orca/orca
+```
+
+## 三、設定底層 CLI
+
+### Claude Code（Orca 會自動重複使用）
+
+按 [Claude Code 接入教學](/zh-TW/start) 完成設定。核心是 `~/.claude/settings.json` 的 `env`：
+
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://api.fishxcode.com",
+    "ANTHROPIC_AUTH_TOKEN": "sk-你的FishXCode-Token"
+  }
+}
+```
+
+儲存後先在一般終端機驗證 Claude Code 能正常對話，再回到 Orca。
+
+### Codex
+
+按 [Codex 接入教學](/zh-TW/codex) 編輯 `~/.codex/config.toml`，把 `model_provider` 指向 FishXCode，模型填 `gpt-6.2-sol`。
+
+## 四、在 Orca 中啟動 Agent
+
+1. 開啟 Orca，選擇包含底層 CLI 的工作區。
+2. 新建工作階段時選擇 Claude Code 或 Codex Agent。
+3. 傳送測試提示：
+
+   ```text
+   請只回覆：Orca 已接入 FishXCode
+   ```
+
+請求由底層 CLI 發出，FishXCode 的用量可在控制台 **使用日誌** 中按金鑰核對。
+
+## 五、切回官方設定
+
+刪除或還原 `~/.claude/settings.json` 中的 `ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN`，並還原 Codex 設定；Orca 不需要單獨切換。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| Orca 設定裡找不到 API Key | Orca 不直連模型，設定應放在底層 CLI |
+| Orca 內報 401 | 底層 CLI 的設定沒有生效；先在一般終端機執行該 CLI 驗證 |
+| 修改設定後 Orca 仍用舊值 | 退出 Orca 與底層 CLI 工作階段後重開，讓它重新讀取設定 |
+| 403 / 模型無法使用 | 底層 CLI 使用的金鑰分組不包含該模型 |
+| 多個 Agent 共用同一金鑰 | 可以在 Orca 中為不同工作區使用不同 CLI 設定，但金鑰的權限仍由 FishXCode 分組決定 |
+
+官方參考：[Orca 支援的 Agent](https://orca.dev/docs/agents/supported)、[Orca 文件](https://orca.dev/docs/)。

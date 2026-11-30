@@ -1,12 +1,87 @@
 ---
-title: Sử dụng FishXCode với Cline
+title: Kết nối FishXCode trong Cline
 navTitle: Cline
-description: Tìm hiểu cách cấu hình FishXCode trong Cline và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Điền Base URL, API Key và Model ID của FishXCode vào provider OpenAI Compatible của Cline, hoàn tất kiểm chứng kết nối.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **tiện ích Cline cho VS Code / Cursor / Windsurf / VSCodium** (ngày kiểm chứng 2026-11-30, lấy bản mới nhất trên chợ tiện ích làm chuẩn). Provider `OpenAI Compatible` của Cline có thể kết nối trực tiếp endpoint tương thích OpenAI của FishXCode.
+</Callout>
 
-<ClientGuide name="Cline" icon="/img/clients/cline.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị Key FishXCode
 
-Cline kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Hướng dẫn này dùng `gpt-6.2-sol`, chọn nhóm **họ Codex** (như `codex-plus`, `codex-team`).
+
+| Model | Nhóm cần thiết |
+| - | - |
+| `gpt-6.2-sol` | Nhóm họ Codex, như `codex-plus`, `codex-team` |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` |
+| `gemini-3.6-flash` | `gemini` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` |
+| `grok-4.7` | `grok` |
+
+<Callout type="warn" title="Nhóm của Key quyết định model dùng được">
+  Khi chuyển model trong Cline, nhóm của Key cũng phải khớp theo. `gpt-6.2-sol` không thể dùng Key nhóm Claude; khi cần dùng nhiều loại model cùng lúc, hãy tạo Key riêng và cấu hình nhiều provider trong Cline.
+</Callout>
+
+## 2. Cài đặt Cline
+
+1. Mở cửa hàng tiện ích của VS Code (hoặc Cursor, Windsurf, VSCodium).
+2. Tìm **Cline**, chọn tiện ích có nhà phát hành là Cline và cài đặt.
+3. Sau khi cài, mở Cline từ thanh bên.
+
+## 3. Cấu hình provider OpenAI Compatible
+
+1. Trong panel Cline, nhấn **biểu tượng cài đặt (bánh răng)** ở góc trên bên phải.
+2. Trong dropdown **API Provider**, chọn **OpenAI Compatible**.
+3. Điền theo bảng sau:
+
+| Mục cấu hình | Giá trị |
+| - | - |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | Key FishXCode của bạn |
+| Model ID | `gpt-6.2-sol` |
+
+4. Mở rộng **Model Configuration**, điền theo nhu cầu:
+
+| Mục cấu hình | Giá trị khuyến nghị | Mô tả |
+| - | - | - |
+| Max Output Tokens | `32000` | Giới hạn đầu ra một lần, điều chỉnh theo năng lực model |
+| Context Window | `128000` | Ngân sách ngữ cảnh phía client |
+| Image Support | Bật theo model | Bật khi cần đọc ảnh; không cần có thể tắt |
+| Computer Use | Bật | Cần cho tác vụ Agent dùng gọi công cụ |
+| Input / Output Price | Để trống | FishXCode tính phí theo bội số nhóm, ước tính cục bộ của Cline chỉ để hiển thị |
+
+5. Nhấn **Verify**. Cline sẽ gửi một yêu cầu thử với cấu hình hiện tại; hiển thị kết nối thành công là được.
+
+<Callout type="idea" title="Base URL phải có /v1">
+  Địa chỉ tương thích OpenAI của FishXCode là `https://api.fishxcode.com/v1`. Base URL của Cline phải điền tới tiền tố `/v1` này, không điền đầy đủ `/v1/chat/completions`.
+</Callout>
+
+## 4. Khởi động và kiểm chứng
+
+1. Mở một dự án trong VS Code.
+2. Tạo tác vụ mới trong panel Cline.
+3. Gửi prompt kiểm tra:
+
+   ```text
+   Chỉ trả lời: Cline đã kết nối FishXCode
+   ```
+
+4. Sau khi nhận phản hồi bình thường, cho Cline đọc tệp hoặc thực hiện một tác vụ nhỏ, xác nhận gọi công cụ hoạt động bình thường.
+
+## 5. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Verify báo Invalid API Key | Key sao chép không đầy đủ, đã bị xóa, hoặc bị điền vào ô của provider khác. Sao chép lại Key rồi Verify lại |
+| Model Not Found | Model ID viết sai, hoặc nhóm của Key không bao gồm model đó. `gpt-6.2-sol` cần nhóm họ Codex |
+| Trả về 403 | Ưu tiên kiểm tra quyền của nhóm và model, không phải số dư; có thể xem nhật ký lỗi trong bảng điều khiển để biết nguyên nhân cụ thể |
+| Connection Errors | Kiểm tra Base URL có đúng `https://api.fishxcode.com/v1` không, và mạng máy có truy cập được tên miền đó không |
+| Chat được nhưng không sửa được tệp | Tắt Computer Use hoặc gọi công cụ sẽ khiến Agent không thực hiện được thao tác; bật Computer Use trong Model Configuration |
+| Muốn đổi sang model Claude | Tạo Key nhóm `claude` hoặc `claudemax`, thêm một provider OpenAI Compatible mới trong Cline, Model ID điền `claude-fable-5-2` |
+
+Tham khảo chính thức: [Cline: provider OpenAI Compatible](https://docs.cline.bot/provider-config/openai-compatible).

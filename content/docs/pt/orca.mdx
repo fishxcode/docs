@@ -1,12 +1,78 @@
 ---
-title: Como usar o FishXCode com Orca
+title: Usar o FishXCode com o Orca
 navTitle: Orca
-description: Saiba como configurar o FishXCode no Orca e chamar os modelos disponíveis pela API compatível com OpenAI.
+description: O Orca é uma Agent IDE e não preenche endpoint de modelo; configure o FishXCode no Claude Code / Codex subjacente e o Orca reutiliza automaticamente.
 ---
 
+<Callout type="info" title="Escopo">
+  Esta página se aplica ao **Orca Agent IDE** (versão verificada 1.4.283, em 2026-11-30). O Orca não tem configuração própria de API Key ou Base URL de modelo; ele executa os agentes CLI locais (como Claude Code e Codex), e a configuração de modelo vem dos arquivos desses próprios CLIs.
+</Callout>
 
-<ClientGuide name="Orca" icon="/img/clients/orca.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Primeira vez aqui? Conclua primeiro o [cadastro da conta e recarga](/pt/account) e crie no Console a API Key do grupo correspondente.
 
-## Notas da plataforma
+## 1. De onde vêm os modelos do Orca
 
-O Orca se conecta usando o protocolo compatível com OpenAI. Se o cliente oferecer campos personalizados de Base URL / API Key, preencha-os com as informações acima; se ele aceitar apenas endpoints compatíveis com OpenAI, verifique se a URL inclui `/v1`.
+O Orca é uma **Agent IDE / shell de terminal**: cuida de workspaces, sessões e orquestração multiagente, enquanto as requisições de inferência partem do CLI subjacente. A documentação oficial informa que o Orca não inclui nem revende acesso a modelos; portanto:
+
+| Modelo que você quer usar no Orca | Onde configurar de fato |
+| - | - |
+| Modelos Claude | Configuração do Claude Code local (o Orca lê `~/.claude` automaticamente) |
+| Modelos GPT | `~/.codex/config.toml` do Codex local |
+| Outros agentes CLI | Configuração de provedor do próprio CLI |
+
+## 2. Instalar o Orca
+
+Baixe o pacote da sua plataforma em [orca.dev/download](https://orca.dev/download), ou:
+
+```bash
+brew install --cask stablyai/orca/orca
+```
+
+## 3. Configurar o CLI subjacente
+
+### Claude Code (o Orca reutiliza automaticamente)
+
+Conclua a configuração seguindo o [tutorial de integração do Claude Code](/pt/start). O essencial é o `env` em `~/.claude/settings.json`:
+
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://api.fishxcode.com",
+    "ANTHROPIC_AUTH_TOKEN": "sk-你的FishXCode-Token"
+  }
+}
+```
+
+Depois de salvar, valide primeiro em um terminal comum que o Claude Code conversa normalmente, e só então volte ao Orca.
+
+### Codex
+
+Siga o [tutorial de integração do Codex](/pt/codex), edite `~/.codex/config.toml`, aponte `model_provider` para o FishXCode e use o modelo `gpt-6.2-sol`.
+
+## 4. Iniciar o agente no Orca
+
+1. Abra o Orca e escolha um workspace que contenha o CLI subjacente.
+2. Ao criar uma sessão, escolha o agente Claude Code ou Codex.
+3. Envie um prompt de teste:
+
+   ```text
+   Responda apenas: Orca conectado ao FishXCode
+   ```
+
+As requisições partem do CLI subjacente; o consumo no FishXCode pode ser conferido por Key em **Console → Logs de uso**.
+
+## 5. Voltar à configuração oficial
+
+Remova ou restaure `ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN` em `~/.claude/settings.json` e restaure a configuração do Codex; o Orca não precisa de troca própria.
+
+## 6. Perguntas frequentes
+
+| Sintoma | Causa e solução |
+| - | - |
+| Não encontro API Key nas configurações do Orca | O Orca não se conecta direto ao modelo; a configuração fica no CLI subjacente |
+| Erro 401 dentro do Orca | A configuração do CLI subjacente não entrou em vigor; execute esse CLI em um terminal comum para validar |
+| O Orca continua usando valores antigos após a alteração | Saia do Orca e das sessões do CLI subjacente e reabra, para que a configuração seja relida |
+| 403 / modelo indisponível | O grupo da Key usada pelo CLI subjacente não inclui o modelo |
+| Vários agentes compartilham a mesma Key | É possível usar configurações de CLI diferentes por workspace no Orca, mas as permissões da Key continuam definidas pelo grupo no FishXCode |
+
+Referências oficiais: [Agentes suportados pelo Orca](https://orca.dev/docs/agents/supported), [documentação do Orca](https://orca.dev/docs/).

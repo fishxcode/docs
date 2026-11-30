@@ -1,12 +1,114 @@
 ---
 title: 在 OpenCodeReview 中接入 FishXCode
 navTitle: OpenCodeReview
-description: 瞭解如何在 OpenCodeReview 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: 用 ocr config 建立自訂供應商，把程式碼審查的模型呼叫指向 FishXCode。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **OpenCodeReview（`ocr`，阿里巴巴開源）**（npx 套件 `@alibaba-group/open-code-review`，核實日期 2026-11-30）。它是程式碼審查 CLI，不是互動式編碼助理；支援 `anthropic`、`openai`、`openai-responses` 等協定的自訂供應商。
+</Callout>
 
-<ClientGuide name="OpenCodeReview" icon="/img/clients/opencodereview.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？請先完成 [帳戶註冊與充值](/zh-TW/account)，並在控制台建立對應分組的 API 金鑰。
 
-## 平台說明
+## 一、準備 FishXCode 金鑰
 
-OpenCodeReview 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立金鑰。
+2. 本頁以 Anthropic 協定 + `claude-fable-5-2` 為例，分組選擇 `claude` 或 `claudemax`。
+3. 使用 GPT 模型時，改用 Codex 系分組的金鑰，並把協定改為 `openai`。
+
+| 模型 | 所需分組 | `protocol` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `anthropic` |
+| `claude-opus-5-5` | `claudemax` | `anthropic` |
+| `gpt-6.2-sol` | Codex 系 | `openai` / `openai-responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai` |
+
+## 二、安裝 OpenCodeReview
+
+需要 Node.js 與 Git 2.41 以上版本：
+
+```bash
+npm install -g @alibaba-group/open-code-review
+```
+
+安裝後驗證：
+
+```bash
+ocr --version
+```
+
+## 三、建立 FishXCode 自訂供應商
+
+依序執行：
+
+```bash tab="Anthropic 協定（Claude 模型）"
+ocr config set provider fishxcode
+ocr config set custom_providers.fishxcode.url https://api.fishxcode.com
+ocr config set custom_providers.fishxcode.protocol anthropic
+ocr config set custom_providers.fishxcode.model claude-fable-5-2
+ocr config set custom_providers.fishxcode.api_key sk-你的FishXCode-Token
+```
+
+```bash tab="OpenAI 協定（GPT 模型）"
+ocr config set provider fishxcode-openai
+ocr config set custom_providers.fishxcode-openai.url https://api.fishxcode.com/v1
+ocr config set custom_providers.fishxcode-openai.protocol openai
+ocr config set custom_providers.fishxcode-openai.model gpt-6.2-sol
+ocr config set custom_providers.fishxcode-openai.api_key sk-你的FishXCode-Token
+```
+
+設定儲存在 `~/.opencodereview/config.json`。也可以執行 `ocr config provider` 使用互動式介面完成同樣的設定。
+
+<Callout type="warn" title="自訂供應商必須明確寫 api_key">
+  內建供應商會回退到 `ANTHROPIC_API_KEY`、`OPENAI_API_KEY` 等環境變數；**自訂供應商沒有這個備援**，必須設定 `api_key` 或 `api_key_cmd`，否則請求會因缺少憑證失敗。
+</Callout>
+
+<Callout type="warn" title="URL 與協定要對齊">
+  `anthropic` 協定填根位址 `https://api.fishxcode.com`；`openai` / `openai-responses` 協定填 `https://api.fishxcode.com/v1`。OCR 會自行追加 `/v1/messages`、`/chat/completions` 或 `/responses`。
+</Callout>
+
+<Callout type="idea" title="模型必須支援原生工具呼叫">
+  OCR 透過工具呼叫讀取程式碼與提交評論。模型不支援 native tool calls 時，會報 `No tool calls parsed`。FishXCode 的 `claude-fable-5-2` 與 `gpt-6.2-sol` 均支援工具呼叫。
+</Callout>
+
+## 四、驗證並執行
+
+先測試連線：
+
+```bash
+ocr llm test
+```
+
+看到 `Connection test successful` 後執行審查：
+
+```bash
+cd my-project
+ocr review
+```
+
+或掃描指定範圍：
+
+```bash
+ocr scan
+```
+
+## 五、切回官方設定
+
+```bash
+ocr config set provider anthropic
+```
+
+或重新執行 `ocr config provider` 選擇內建供應商。自訂供應商設定會保留在 `~/.opencodereview/config.json` 中，可手動刪除對應的 `custom_providers` 項目。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| `ocr llm test` 報 401 | `api_key` 沒有設定，或複製不完整 |
+| 請求 404 | `url` 與 `protocol` 不匹配。Anthropic 用根位址，OpenAI 用 `/v1` |
+| 403 / 模型無法使用 | 金鑰分組不包含該模型 |
+| `No tool calls parsed` | 模型不支援原生工具呼叫，或請求被代理改寫；換用 `claude-fable-5-2` / `gpt-6.2-sol` |
+| 大型儲存庫審查逾時 | 調整 `--timeout`（任務分鐘數）或 `timeout_sec`（單一請求秒數） |
+| 設定改錯了想重來 | 刪除 `~/.opencodereview/config.json` 中對應項目，或用 `ocr config provider` 重設 |
+
+官方參考：[OpenCodeReview：Configuration](https://github.com/alibaba/open-code-review/blob/main/pages/src/content/docs/en/configuration.md)。

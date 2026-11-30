@@ -1,12 +1,139 @@
 ---
 title: 在 Prime Agent 中接入 FishXCode
 navTitle: Prime Agent
-description: 瞭解如何在 Prime Agent 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: 在 ~/.prime/agent/models.json 中宣告自訂供應商，讓 Prime Agent 透過 FishXCode 呼叫模型。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **Prime Intellect 的 Prime Agent CLI**（指令 `prime-agent`，核實版本 0.10.5，日期 2026-11-30）。Prime Agent 支援在 `models.json` 中宣告自訂供應商，可選擇 `anthropic-messages`、`openai-completions`、`openai-responses` 等協定。
+</Callout>
 
-<ClientGuide name="Prime Agent" icon="/img/clients/prime-agent.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+<Callout type="warn" title="設定方式來自原始碼，官方暫無教學">
+  Prime Agent 官方 README 只介紹 `/login` 與內建供應商，`models.json` 的自訂供應商格式來自其原始碼實作（`pa-core` 的設定結構）。以下設定已依原始碼欄位核對，但官方尚未發布對應的使用者文件，版本升級後欄位可能變更。
+</Callout>
 
-## 平台說明
+> 首次使用？請先完成 [帳戶註冊與儲值](/zh-TW/account)，並在控制台建立對應分組的 API Key。
 
-Prime Agent 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+## 一、準備 FishXCode Key
+
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立 Key。
+2. 本頁以 Anthropic Messages + `claude-fable-5-2` 為例，分組選擇 `claude` 或 `claudemax`。
+3. 使用 GPT 模型時，改用 Codex 系列分組的 Key，並把 `api` 改為 `openai-completions` 或 `openai-responses`。
+
+| 模型 | 所需分組 | `api` 取值 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系列 | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 二、安裝 Prime Agent
+
+```bash tab="macOS / Linux"
+curl -fsSL https://app.primeintellect.ai/prime-agent/install.sh | sh
+```
+
+```powershell tab="Windows PowerShell"
+irm https://app.primeintellect.ai/prime-agent/install.ps1 | iex
+```
+
+安裝後驗證：
+
+```bash
+prime-agent --version
+```
+
+首次啟動時依官方流程執行 `/login`，完成 Prime Intellect 帳號登入。自訂供應商與帳號登入相互獨立：登入用於 Prime 內建模型，FishXCode 模型由 `models.json` 提供。
+
+## 三、設定 models.json
+
+編輯 `~/.prime/agent/models.json`（可用 `PRIME_AGENT_CODING_AGENT_DIR` 覆寫 agent 目錄）。檔案允許 JSON 註解與尾隨逗號：
+
+```jsonc tab="Anthropic Messages（Claude 模型）"
+{
+  "providers": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseUrl": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "sk-你的FishXCode-Token",
+      "models": [
+        {
+          "id": "claude-fable-5-2",
+          "name": "Claude Fable 5.2",
+          "contextWindow": 200000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+```jsonc tab="OpenAI Chat Completions（GPT 模型）"
+{
+  "providers": {
+    "fishxcode-openai": {
+      "name": "FishXCode OpenAI",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "sk-你的FishXCode-Token",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "contextWindow": 128000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+<Callout type="warn" title="協定與位址要對齊">
+  `anthropic-messages` 填根位址 `https://api.fishxcode.com`；`openai-completions` / `openai-responses` 填 `https://api.fishxcode.com/v1`。
+</Callout>
+
+<Callout type="warn" title="保護設定檔">
+  `apiKey` 以明文保存在 `models.json`。建議執行 `chmod 600 ~/.prime/agent/models.json`，並確保該檔案不進入任何版本控制。
+</Callout>
+
+## 四、啟動並驗證
+
+列出模型：
+
+```bash
+prime-agent model list fishxcode
+```
+
+然後啟動互動介面：
+
+```bash
+cd my-project
+prime-agent
+```
+
+用 `/model` 選擇 `fishxcode/claude-fable-5-2`，傳送測試提示：
+
+```text
+請只回覆：Prime Agent 已接入 FishXCode
+```
+
+## 五、切回官方設定
+
+1. 刪除 `models.json` 中的 `fishxcode` 節點，或備份後刪除整個檔案。
+2. 重新啟動 `prime-agent`，在 `/model` 中選擇 Prime 內建模型。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| 模型清單沒有 FishXCode | `models.json` 語法錯誤，或檔案不在 agent 目錄；先確認 `~/.prime/agent/models.json` 存在 |
+| 啟動報 Invalid models.json | JSONC 註解或尾隨逗號在該版本不被接受時，改為嚴格 JSON |
+| 401 | `apiKey` 無效或複製不完整 |
+| 404 | `baseUrl` 與 `api` 不相符。Anthropic 用根位址，OpenAI 用 `/v1` |
+| 403 / 模型無法使用 | Key 分組不包含該模型。Claude 需要 `claude` / `claudemax` |
+| 只想用 FishXCode、不想登入 | 官方未說明能否完全跳過 `/login`；若啟動強制要求登入，保留一個帳號登入即可，不影響自訂模型請求 |
+
+官方參考：[Prime Agent GitHub 儲存庫](https://github.com/PrimeIntellect-ai/prime-agent)。

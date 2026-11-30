@@ -1,12 +1,78 @@
 ---
-title: Using FishXCode with Orca
+title: Using Orca with FishXCode
 navTitle: Orca
-description: Learn how to configure FishXCode in Orca and call available models through the OpenAI-compatible API.
+description: Orca is an Agent IDE that has no model endpoint of its own; configure FishXCode for the underlying Claude Code or Codex, and Orca reuses it automatically.
 ---
 
+<Callout type="info" title="Scope">
+  This page applies to **Orca Agent IDE** (verified version 1.4.283, dated 2026-11-30). Orca itself has no model API key or Base URL settings; it runs local CLI agents (such as Claude Code and Codex), and model configuration comes from those CLIs' own configuration files.
+</Callout>
 
-<ClientGuide name="Orca" icon="/img/clients/orca.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> First time here? Complete [account registration and top-up](/en/account) first, then create an API key for the matching group in the console.
 
-## Platform Notes
+## 1. Where Orca's Models Come From
 
-Orca connects using the OpenAI-compatible protocol. If the client provides custom Base URL / API Key fields, fill them in with the details above; if it only supports OpenAI-compatible endpoints, make sure the URL includes `/v1`.
+Orca is an **Agent IDE / terminal shell**: it handles workspaces, sessions, and multi-agent orchestration, while inference requests are sent by the underlying CLI. The official docs state that Orca does not include or resell model access, so:
+
+| The model you want to use in Orca | Where it is actually configured |
+| - | - |
+| Claude models | The local Claude Code configuration (Orca reads `~/.claude` automatically) |
+| GPT models | The local Codex `~/.codex/config.toml` |
+| Other CLI agents | That CLI's own provider configuration |
+
+## 2. Install Orca
+
+Download the installer for your platform from [orca.dev/download](https://orca.dev/download), or run:
+
+```bash
+brew install --cask stablyai/orca/orca
+```
+
+## 3. Configure the Underlying CLI
+
+### Claude Code (Orca reuses it automatically)
+
+Configure it according to the [Claude Code guide](/en/start). The key part is the `env` block in `~/.claude/settings.json`:
+
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://api.fishxcode.com",
+    "ANTHROPIC_AUTH_TOKEN": "sk-你的FishXCode-Token"
+  }
+}
+```
+
+After saving, first verify in a regular terminal that Claude Code can chat normally, then return to Orca.
+
+### Codex
+
+Follow the [Codex guide](/en/codex) to edit `~/.codex/config.toml`, point `model_provider` at FishXCode, and set the model to `gpt-6.2-sol`.
+
+## 4. Start an Agent in Orca
+
+1. Open Orca and select a workspace containing the underlying CLI.
+2. When creating a new session, choose the Claude Code or Codex agent.
+3. Send a test prompt:
+
+   ```text
+   Reply only with: Orca is connected to FishXCode
+   ```
+
+Requests are sent by the underlying CLI; you can verify FishXCode usage by key in the console's **Usage Logs**.
+
+## 5. Switch Back to the Official Configuration
+
+Remove or restore `ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN` in `~/.claude/settings.json`, and restore the Codex configuration; Orca does not need a separate switch.
+
+## 6. FAQ
+
+| Symptom | Cause and fix |
+| - | - |
+| No API key setting in Orca | Orca does not call models directly; configuration belongs in the underlying CLI |
+| 401 inside Orca | The underlying CLI's configuration is not in effect; first run that CLI in a regular terminal to verify |
+| Orca still uses old values after config changes | Quit Orca and the underlying CLI sessions, then reopen them so the configuration is reread |
+| 403 / model unavailable | The key group used by the underlying CLI does not include the model |
+| Several agents share one key | You can use different CLI configurations for different workspaces in Orca, but key permissions are still determined by FishXCode groups |
+
+Official references: [Agents supported by Orca](https://orca.dev/docs/agents/supported), [Orca documentation](https://orca.dev/docs/).

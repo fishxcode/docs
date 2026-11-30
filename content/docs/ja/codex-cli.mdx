@@ -1,12 +1,53 @@
 ---
 title: Codex CLI で FishXCode を使う
 navTitle: Codex CLI
-description: Codex CLI で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Codex CLI は OpenAI 互換プロトコルで FishXCode に接続します。完全なインストールと設定手順は Codex の入門チュートリアルを参照してください。
 ---
 
+<Callout type="info" title="完全なチュートリアルは別ページ">
+  Codex CLI のインストール、`config.toml` の完全な設定、よくある問題は **[Codex で FishXCode を使う](/ja/codex)** にまとめています。本ページでは接続パラメーターの早見表のみを示します。
+</Callout>
 
-<ClientGuide name="Codex CLI" icon="/img/clients/codex.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 接続パラメーター早見表
 
-## プラットフォームの注意点
+| 設定項目 | 入力値 |
+| - | - |
+| プロトコル | OpenAI（Chat Completions / Responses） |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | コンソールで作成した Key。Codex 系グループ（`codex-plus`、`codex-team` など）が必要 |
+| モデル例 | `gpt-6.2-sol` |
 
-Codex CLI は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+主要設定（`~/.codex/config.toml`）：
+
+```toml
+model_provider = "fishxcode"
+model = "gpt-6.2-sol"
+
+[model_providers.fishxcode]
+name = "FishXCode"
+base_url = "https://api.fishxcode.com/v1"
+wire_api = "responses"
+requires_openai_auth = true
+```
+
+次に Key を `~/.codex/auth.json` に書き込みます：
+
+```json
+{
+  "OPENAI_API_KEY": "sk-你的FishXCode-Token"
+}
+```
+
+```bash
+codex
+```
+
+<Callout type="warn" title="Key のグループは Codex 系である必要がある">
+  `gpt-6.2-sol` は Codex 系グループの Key でのみ使用できます。Claude グループや `china` グループの Key で呼び出すと、モデル利用不可のエラーになります。
+</Callout>
+
+## 次のステップ
+
+- 初回インストールと完全な設定：[Codex で FishXCode を使う](/ja/codex)
+- モデルとグループの対応：[対応モデル](/ja/models)、[課金ルールとグループ](/ja/billing-groups)
+- Claude モデルを使う：[Claude Code](/ja/start)、[Cline](/ja/cline)

@@ -1,12 +1,145 @@
 ---
-title: Utiliser FishXCode avec Senpi (OmO Native)
-navTitle: Senpi (OmO Native)
-description: Découvrez comment configurer FishXCode dans Senpi (OmO Native) et appeler les modèles disponibles via l'API compatible OpenAI.
+title: Utiliser FishXCode avec Senpi
+navTitle: Senpi
+description: Déclarer le fournisseur FishXCode dans ~/.senpi/agent/models.json pour piloter Senpi via Anthropic Messages ou le protocole OpenAI.
 ---
 
+<Callout type="info" title="Périmètre">
+  Cette page s'applique à **Senpi (OmO Native)** (paquet npm `@code-yeongyu/senpi`, vérifié le 2026-11-30). Senpi prend en charge les points de terminaison personnalisés `openai-completions`, `openai-responses`, `anthropic-messages`, `google-generative-ai`, etc. ; FishXCode peut s'y connecter directement.
+</Callout>
 
-<ClientGuide name="Senpi (OmO Native)" icon="/img/clients/senpi.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Première utilisation ? Commencez par [créer votre compte et le recharger](/fr/account), puis créez dans la console une clé API pour le groupe correspondant.
 
-## Notes sur la plateforme
+## 1. Préparer une clé FishXCode
 
-Senpi (OmO Native) se connecte via le protocole compatible OpenAI. Si le client propose des champs personnalisés Base URL / API Key, renseignez-les avec les informations ci-dessus ; s'il ne prend en charge que les points de terminaison compatibles OpenAI, vérifiez que l'URL contient `/v1`.
+1. Ouvrez la page [Clés API](https://fishxcode.com/keys) pour créer une clé.
+2. Cette page prend l'exemple d'Anthropic Messages avec `claude-fable-5-2` ; choisissez le groupe `claude` ou `claudemax`.
+3. Pour utiliser un modèle GPT, prenez une clé d'un groupe de la famille Codex et remplacez `api` par `openai-completions` ou `openai-responses`.
+
+| Modèle | Groupe requis | Valeur de `api` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` ou `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Famille Codex | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. Installer Senpi
+
+Privilégiez Bun (1.4 ou supérieur) :
+
+```bash
+bun add -g @code-yeongyu/senpi
+```
+
+Vous pouvez aussi installer globalement avec npm / pnpm / yarn (la méthode npm exige Node.js 24 ou supérieur) :
+
+```bash
+npm install -g @code-yeongyu/senpi
+```
+
+Après l'installation, vérifiez :
+
+```bash
+senpi --version
+```
+
+## 3. Configurer models.json
+
+Modifiez `~/.senpi/agent/models.json` :
+
+```json tab="Anthropic Messages (modèles Claude)"
+{
+  "providers": {
+    "fishxcode": {
+      "baseUrl": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "$FISHXCODE_API_KEY",
+      "models": [
+        {
+          "id": "claude-fable-5-2",
+          "name": "Claude Fable 5.2",
+          "contextWindow": 200000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+```json tab="OpenAI Chat Completions (modèles GPT)"
+{
+  "providers": {
+    "fishxcode-openai": {
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "$FISHXCODE_API_KEY",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "contextWindow": 128000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+Définissez la variable d'environnement de la clé :
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell (écriture permanente, rouvrez le terminal)"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="apiKey référence les variables d'environnement avec le préfixe $">
+  L'`apiKey` de Senpi accepte l'interpolation de variables d'environnement `$VAR` / `${VAR}`, ainsi que `!command` et les valeurs littérales. Une chaîne entièrement en majuscules est traitée comme une valeur littérale : pour référencer une variable d'environnement, écrivez obligatoirement `$FISHXCODE_API_KEY`.
+</Callout>
+
+<Callout type="warn" title="baseUrl et protocole doivent correspondre">
+  `anthropic-messages` utilise l'adresse racine `https://api.fishxcode.com` ; `openai-completions` / `openai-responses` utilisent `https://api.fishxcode.com/v1`.
+</Callout>
+
+## 4. Lancer et vérifier
+
+Listez les modèles :
+
+```bash
+senpi --list-models
+```
+
+Une fois `claude-fable-5-2` présent et disponible, lancez l'interface interactive :
+
+```bash
+cd my-project
+senpi
+```
+
+Choisissez `fishxcode/claude-fable-5-2` dans `/model`, puis envoyez une invite de test :
+
+```text
+Répondez uniquement : Senpi est connecté à FishXCode
+```
+
+## 5. Revenir à la configuration officielle
+
+1. Supprimez le nœud de fournisseur `fishxcode` de `models.json`.
+2. Supprimez la variable d'environnement `FISHXCODE_API_KEY`.
+3. Relancez `senpi` et choisissez un modèle officiel avec `/model`.
+
+## 6. Questions fréquentes
+
+| Symptôme | Cause et solution |
+| - | - |
+| Le modèle se charge mais reste indisponible | Les identifiants ne sont pas résolus. Vérifiez que `$FISHXCODE_API_KEY` est active, ou exécutez d'abord `/login` |
+| 401 | Clé incorrecte, ou nom de variable d'environnement traité comme valeur littérale au lieu d'une référence `$VAR` |
+| 404 | `baseUrl` et `api` ne correspondent pas |
+| 403 / modèle indisponible | Le groupe de la clé ne contient pas ce modèle |
+| Requête rejetée par la passerelle | Une passerelle compatible OpenAI peut ne pas prendre en charge le rôle `developer` ou `reasoning_effort` ; définissez `compat.supportsDeveloperRole: false` et `compat.supportsReasoningEffort: false` sous le provider |
+
+Références officielles : [Senpi : Models](https://github.com/code-yeongyu/senpi/blob/main/packages/coding-agent/docs/models.md).

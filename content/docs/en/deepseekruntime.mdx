@@ -1,12 +1,127 @@
 ---
-title: Using FishXCode with DeepSeekRuntime
+title: Using FishXCode with DeepSeek Harness
 navTitle: DeepSeekRuntime
-description: Learn how to configure FishXCode in DeepSeekRuntime and call available models through the OpenAI-compatible API.
+description: Add a custom model API in DeepSeek Harness under Settings → Models and connect to FishXCode over Anthropic Messages or the OpenAI protocol.
 ---
 
+<Callout type="info" title="Scope">
+  This page applies to the **DeepSeek Harness (`dsh`) Web UI** (npm package `@deepseek-ai/dsh`, verified version 0.2.2-rc.5, dated 2026-11-30). DeepSeek Harness is in **developer preview**, so the configuration structure may change between versions. It supports custom model APIs with four protocols: OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Gemini API.
+</Callout>
 
-<ClientGuide name="DeepSeekRuntime" icon="/img/clients/dsh.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> First time here? Complete [account registration and top-up](/en/account) first, then create an API key for the matching group in the console.
 
-## Platform Notes
+## 1. Prepare a FishXCode Key
 
-DeepSeekRuntime connects using the OpenAI-compatible protocol. If the client provides custom Base URL / API Key fields, fill them in with the details above; if it only supports OpenAI-compatible endpoints, make sure the URL includes `/v1`.
+1. Open the [API Keys](https://fishxcode.com/keys) page and create a key.
+2. This page uses Anthropic Messages with `claude-fable-5-2` as the example, so choose the `claude` or `claudemax` group.
+3. To use GPT models, switch to a key from a Codex-family group and change the protocol to OpenAI Chat Completions or OpenAI Responses.
+
+| Model | Required group | API protocol |
+| - | - | - |
+| `claude-fable-5-2` | `claude` or `claudemax` | Anthropic Messages |
+| `claude-opus-5-5` | `claudemax` | Anthropic Messages |
+| `gpt-6.2-sol` | Codex family | OpenAI Chat Completions / Responses |
+| `gemini-3.6-flash` | `gemini` | Gemini API |
+
+## 2. Start DeepSeek Harness
+
+Node.js is required (24.9 or later recommended):
+
+```bash
+npx @deepseek-ai/dsh web
+```
+
+The Web UI opens at `http://127.0.0.1:3080` by default. Add `--no-open` to start the service without opening a browser automatically.
+
+## 3. Add a Custom Model API
+
+1. Open **Settings → Models**.
+2. Click **Add model provider**, then switch the card to **Custom model API**.
+3. Fill in the values below:
+
+| Setting | Value |
+| - | - |
+| Provider ID | `fishxcode` (lowercase; cannot be renamed after creation) |
+| Display name | `FishXCode` |
+| Base URL | `https://api.fishxcode.com` |
+| API protocol | `Anthropic Messages` |
+| API Key | Your FishXCode key |
+| Models | `claude-fable-5-2` |
+
+4. Expand the model row and fill in **Context window** (for example `200000`) and **Max output tokens** (for example `32000`).
+5. After saving, the model appears in the model selector and takes effect immediately; no service restart is needed.
+
+<Callout type="warn" title="The Base URL depends on the protocol">
+  - **Anthropic Messages**: enter the root address `https://api.fishxcode.com`; the adapter requests `/v1/messages`.
+  - **OpenAI Chat Completions / Responses**: enter `https://api.fishxcode.com/v1`.
+  - **Gemini API**: enter the versioned address `https://api.fishxcode.com/v1beta`.
+  A provider can use only one protocol; to use Claude and GPT together, add two custom providers.
+</Callout>
+
+### Fetch models automatically
+
+Under **Models**, click **Fetch available models**; `dsh` calls the endpoint's `GET /models` and shows a searchable list. If fetching fails or the response format is not recognized, enter the model ID manually — both approaches have the same effect.
+
+### Use the configuration file (optional)
+
+The steps above write to `$DSH_HOME/profiles/web/cordis.patch.yml` (`DSH_HOME` defaults to `~/.dsh`). You can also edit that file directly:
+
+```yaml
+- id: llm-pi-ai
+  config:
+    providers:
+      fishxcode:
+        apiKeyEnv: FISHXCODE_API_KEY
+        api: anthropic-messages
+        baseURL: https://api.fishxcode.com
+        models:
+          - id: claude-fable-5-2
+```
+
+For the OpenAI protocol, change it to:
+
+```yaml
+- id: llm-pi-ai
+  config:
+    providers:
+      fishxcode-openai:
+        apiKeyEnv: FISHXCODE_API_KEY
+        api: openai-completions
+        baseURL: https://api.fishxcode.com/v1
+        models:
+          - id: gpt-6.2-sol
+```
+
+<Callout type="warn" title="Overrides replace the whole block">
+  Cordis configuration overrides replace the entry's complete configuration. When editing an existing `llm-pi-ai` entry, keep its other providers and fields so they are not cleared.
+</Callout>
+
+## 4. Launch and Verify
+
+1. Select `claude-fable-5-2` in the model selector; it also becomes the default model for new sessions.
+2. Send a test prompt:
+
+   ```text
+   Reply only with: DeepSeek Harness is connected to FishXCode
+   ```
+
+3. Then have the agent read a file to confirm tool calls work.
+
+## 5. Switch Back to the Official Configuration
+
+1. Go to **Settings → Models** and delete the `fishxcode` custom provider.
+2. On the DeepSeek card, re-enter the official key, or choose another provider.
+
+## 6. FAQ
+
+| Symptom | Cause and fix |
+| - | - |
+| `MISSING_CREDENTIAL` | The key was not saved, or the environment variable referenced by `apiKeyEnv` does not exist |
+| `UNKNOWN_MODEL` | The model was not added to the provider's model list, or the ID is misspelled |
+| Fetching models returns 401 | The key is invalid; if the endpoint does not offer `/models`, add models manually |
+| 404 | The protocol and Base URL do not match. Anthropic uses the root address, OpenAI uses `/v1`, Gemini uses `/v1beta` |
+| The gateway rejects all requests (OpenAI protocol) | The request shape does not exactly match OpenAI. Under the route or model in `cordis.patch.yml`, try `compat.supportsDeveloperRole: false` and `compat.maxTokensField: max_tokens` |
+| 403 / model unavailable | The key's group does not include the model. Claude requires `claude` / `claudemax` |
+| No Effort menu for the model | Manually added models do not declare reasoning levels by default; enable Reasoning levels in the model options |
+
+Official references: [DeepSeek Harness: Configure models](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/providers.md), [DeepSeek Harness documentation](https://deepseek-harness.github.io/deepseek-harness/).

@@ -1,50 +1,163 @@
 ---
-title: 在 Qwen Code 中使用 FishXCode
+title: 在 Qwen Code 中接入 FishXCode
 navTitle: Qwen Code
+description: 透過 ~/.qwen/settings.json 的 modelProviders 設定，把 Qwen Code 指向 FishXCode 的 OpenAI 相容介面。
 ---
 
-## 安裝 Qwen Code
+Qwen Code 透過 `~/.qwen/settings.json` 的 `modelProviders` 宣告模型，並用 `security.auth.selectedType` 指定啟動時使用的協定。只設定環境變數在部分版本中不會自動切換驗證方式，建議直接使用下方的單一檔案設定。
 
-```bash tab="pnpm"
-pnpm install -g @qwen-code/qwen-code
+## 一、準備 FishXCode Key
+
+1. 完成 [帳戶註冊與儲值](/zh-TW/account)。
+2. 在 [API 金鑰](https://fishxcode.com/keys) 頁面建立 Key。
+3. 本教學使用 `gpt-6.2-sol`，分組選擇 **Codex 系列**（如 `codex-plus`、`codex-team`）。
+
+<Callout type="warn" title="模型與分組必須相符">
+  `gpt-6.2-sol` 只在 Codex 系列分組可用；Claude 模型需要 `claude` / `claudemax`，Gemini 需要 `gemini`，GLM / DeepSeek 需要 `china`。詳見 [計費規則與分組](/zh-TW/billing-groups)。
+</Callout>
+
+## 二、安裝 Qwen Code
+
+```bash tab="macOS / Linux（推薦）"
+curl -fsSL https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.sh | bash
 ```
 
-```bash tab="npm"
+```powershell tab="Windows PowerShell（推薦）"
+irm https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.ps1 | iex
+```
+
+```bash tab="npm（備選，需要 Node.js 22+）"
 npm install -g @qwen-code/qwen-code
 ```
 
-```bash tab="yarn"
-yarn global add @qwen-code/qwen-code
+安裝後重開終端機並驗證：
+
+```bash
+qwen --version
 ```
 
-```bash tab="bunx"
-bunx --global @qwen-code/qwen-code
-```
+## 三、設定模型供應商
 
-## 設定 Qwen Code
-
-建立或編輯 `~/.qwen/settings.json`，設定 `modelProviders.openai`、`security.auth.selectedType: "openai"` 與 `model.name: "gpt-6.2-sol"`。使用 `https://api.fishxcode.com/v1` 和 Codex 系金鑰。
+建立或編輯 `~/.qwen/settings.json`（檔案已有其他設定時，只合併以下欄位）：
 
 ```json
 {
   "modelProviders": {
-    "openai": [{
-      "id": "gpt-6.2-sol",
-      "name": "FishXCode GPT-6.2 Sol",
-      "baseUrl": "https://api.fishxcode.com/v1",
-      "envKey": "FISHXCODE_API_KEY"
-    }]
+    "openai": [
+      {
+        "id": "gpt-6.2-sol",
+        "name": "FishXCode GPT-6.2 Sol",
+        "baseUrl": "https://api.fishxcode.com/v1",
+        "description": "FishXCode Codex 分組",
+        "envKey": "FISHXCODE_API_KEY"
+      }
+    ]
   },
   "env": {
-    "FISHXCODE_API_KEY": "sk-xxx"
+    "FISHXCODE_API_KEY": "sk-你的FishXCode-Token"
   },
-  "security": { "auth": { "selectedType": "openai" } },
-  "model": { "name": "gpt-6.2-sol" }
+  "security": {
+    "auth": {
+      "selectedType": "openai"
+    }
+  },
+  "model": {
+    "name": "gpt-6.2-sol"
+  }
 }
 ```
 
-## 快速啟動
+各欄位的作用：
+
+| 欄位 | 說明 |
+| - | - |
+| `modelProviders.openai` | 宣告一個 OpenAI 相容模型；鍵名 `openai` 代表協定類型 |
+| `id` | 傳送給 FishXCode 的真實模型 ID，必須與 [支援的模型](/zh-TW/models) 一致 |
+| `baseUrl` | FishXCode 的 OpenAI 相容位址，需要包含 `/v1` |
+| `envKey` | 存放金鑰的環境變數名稱，與下方的 `env` 對應 |
+| `security.auth.selectedType` | 啟動時使用的協定；缺少這一項會進入互動式 `/auth` |
+| `model.name` | 啟動時預設使用的模型，必須等於某個 `id` |
+
+<Callout type="idea" title="金鑰放在哪裡更安全">
+  `settings.json` 裡的 `env` 是明文，適合本機快速驗證。長期使用建議把金鑰放到 `~/.qwen/.env`（優先於 `settings.json`），或在 shell 中 `export FISHXCODE_API_KEY`（優先級最高），然後從設定中刪掉 `env` 裡對應的鍵值。
+</Callout>
+
+## 四、啟動並驗證
 
 ```bash
+cd my-project
 qwen
 ```
+
+進入後先確認驗證方式與模型：
+
+```text
+/auth
+/model
+```
+
+應當能看到 `openai` 協定下的 `gpt-6.2-sol`。也可以直接檢查目前狀態：
+
+```text
+/doctor
+```
+
+然後傳送：
+
+```text
+請只回覆：Qwen Code 已接入 FishXCode
+```
+
+## 五、可選：接入 Claude 或 Gemini
+
+Qwen Code 支援多協定，但不同模型分屬不同 FishXCode 分組，需要各自建立 Key：
+
+```json
+{
+  "modelProviders": {
+    "anthropic": [
+      {
+        "id": "claude-fable-5-2",
+        "name": "FishXCode Claude Fable 5.2",
+        "baseUrl": "https://api.fishxcode.com",
+        "envKey": "FISHXCODE_CLAUDE_KEY"
+      }
+    ],
+    "gemini": [
+      {
+        "id": "gemini-3.6-flash",
+        "name": "FishXCode Gemini 3.6 Flash",
+        "baseUrl": "https://api.fishxcode.com",
+        "envKey": "FISHXCODE_GEMINI_KEY"
+      }
+    ]
+  },
+  "env": {
+    "FISHXCODE_CLAUDE_KEY": "sk-你的Claude分组Key",
+    "FISHXCODE_GEMINI_KEY": "sk-你的Gemini分组Key"
+  },
+  "security": {
+    "auth": {
+      "selectedType": "openai"
+    }
+  },
+  "model": {
+    "name": "gpt-6.2-sol"
+  }
+}
+```
+
+設定多個協定後，用 `/model` 在協定分組之間切換；切換後如果報模型無法使用，優先檢查對應 Key 的分組。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| 啟動仍要求選擇登入方式 | `security.auth.selectedType` 未設定或值不是 `openai` |
+| `/model` 裡看不到設定的模型 | `modelProviders` 結構寫錯，或 `id` 與 `model.name` 不一致 |
+| 提示模型不存在 / 403 | Key 分組不包含該模型；`gpt-6.2-sol` 需要 Codex 系列分組 |
+| 返回 401 | `envKey` 指向的變數未設定，或 Key 已失效 |
+| 修改設定後不生效 | 確認修改的是 `~/.qwen/settings.json`；專案層級設定與使用者層級設定合併時可能衝突 |
+| 同時設定了 shell 變數和 `env` | shell 優先級更高，實際使用的是 shell 裡的值 |
+
+官方參考：[Qwen Code：身分驗證](https://qwenlm.github.io/qwen-code-docs/zh/users/configuration/auth/)、[Qwen Code 概述](https://qwenlm.github.io/qwen-code-docs/zh/users/overview/)。

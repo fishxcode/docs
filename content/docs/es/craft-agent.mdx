@@ -1,12 +1,99 @@
 ---
-title: Usar FishXCode con Craft Agent
-navTitle: Craft Agent
-description: Aprende a configurar FishXCode en Craft Agent y a llamar a los modelos disponibles mediante la API compatible con OpenAI.
+title: Conectar FishXCode en Craft Agents
+navTitle: Craft Agents
+description: Añade un endpoint de API personalizado en los ajustes de conexión de Craft Agents y conecta FishXCode con Anthropic Messages o el protocolo OpenAI.
 ---
 
+<Callout type="info" title="Ámbito de aplicación">
+  Esta página se aplica a **la aplicación de escritorio Craft Agents y `craft-cli`** (versión verificada 0.16.2, fecha 2026-11-30). Las conexiones de Craft Agents admiten una Base URL personalizada, con protocolo `anthropic-messages` u `openai-completions`.
+</Callout>
 
-<ClientGuide name="Craft Agent" icon="/img/clients/craft-agent.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> ¿Primera vez? Completa primero el [registro de cuenta y la recarga](/es/account) y crea en la consola una API Key del grupo correspondiente.
 
-## Notas de la plataforma
+## 1. Preparar la clave de FishXCode
 
-Craft Agent se conecta mediante el protocolo compatible con OpenAI. Si el cliente ofrece campos personalizados de Base URL / API Key, complétalos con los datos anteriores; si solo admite endpoints compatibles con OpenAI, comprueba que la URL incluya `/v1`.
+1. Abre la página de [Claves API](https://fishxcode.com/keys) y crea una clave.
+2. Esta página usa Anthropic Messages + `claude-fable-5-2` como ejemplo, con el grupo `claude` o `claudemax`.
+3. Para usar modelos GPT, cambia a una clave de un grupo de la familia Codex y cambia el protocolo al compatible con OpenAI.
+
+| Modelo | Grupo necesario | Protocolo |
+| - | - | - |
+| `claude-fable-5-2` | `claude` o `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Familia Codex | `openai-completions` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. Instalar Craft Agents
+
+```bash tab="macOS / Linux"
+curl -fsSL https://thecraftagents.com/install-app.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://thecraftagents.com/install-app.ps1 | iex
+```
+
+Después de instalar, inicia la aplicación. `craft-cli` es un cliente CLI independiente que debe compilarse desde el código fuente o instalarse según las instrucciones del repositorio oficial; el script de instalación de la aplicación de escritorio solo instala la aplicación y no garantiza que también instale `craft-cli`.
+
+## 3. Añadir una conexión personalizada
+
+1. Abre **Settings → Connections → Add Connection**.
+2. Selecciona **Claude / Anthropic API Key** (o el tipo de conexión OpenAI correspondiente) y cambia el método de autenticación a **Custom**.
+3. Rellena según la tabla:
+
+| Elemento de configuración | Valor |
+| - | - |
+| Provider Type | `anthropic` (o `openai`) |
+| Base URL | `https://api.fishxcode.com` (OpenAI: `https://api.fishxcode.com/v1`) |
+| API Key | Tu clave de FishXCode |
+| Protocolo de API | `anthropic-messages` (o `openai-completions`) |
+| Models | `claude-fable-5-2` |
+
+4. Guarda y selecciona esa conexión en el selector de modelos de la conversación.
+
+La configuración se escribe en `~/.craft-agent/config.json` y las credenciales se guardan cifradas en `credentials.enc`, en el mismo directorio.
+
+<Callout type="warn" title="El protocolo determina la Base URL">
+  `anthropic-messages` usa la dirección raíz `https://api.fishxcode.com`; `openai-completions` usa `https://api.fishxcode.com/v1`. No se pueden mezclar.
+</Callout>
+
+### Verificación rápida con la CLI
+
+```bash
+craft-cli run \
+  --provider anthropic \
+  --model claude-fable-5-2 \
+  --api-key "sk-your-fishxcode-key" \
+  --base-url https://api.fishxcode.com \
+  "Responde solo: Craft Agents ya está conectado a FishXCode"
+```
+
+Para el protocolo OpenAI, cambia `--provider` a `openai` y `--base-url` a `https://api.fishxcode.com/v1`.
+
+## 4. Iniciar y verificar
+
+1. Crea una conversación en la aplicación de escritorio y selecciona la conexión de FishXCode y `claude-fable-5-2`.
+2. Envía un mensaje de prueba:
+
+   ```text
+   Responde solo: Craft Agents ya está conectado a FishXCode
+   ```
+
+3. Después pide al Agent que lea un archivo para confirmar que las llamadas a herramientas funcionan.
+
+## 5. Volver a la configuración oficial
+
+1. Entra en **Settings → Connections** y elimina la conexión personalizada de FishXCode.
+2. Vuelve a seleccionar la conexión del proveedor oficial.
+
+## 6. Preguntas frecuentes
+
+| Síntoma | Causa y solución |
+| - | - |
+| La prueba de conexión falla (401) | Clave incorrecta, o `--api-key` no se pasó en los parámetros de la CLI |
+| 404 | La Base URL no coincide con el protocolo. Anthropic usa la dirección raíz y OpenAI `/v1` |
+| 403 / modelo no disponible | El grupo de la clave no incluye ese modelo |
+| La aplicación de escritorio funciona pero la CLI falla | La CLI requiere pasar explícitamente `--base-url` y `--api-key`; no reutiliza automáticamente la conexión de la aplicación de escritorio |
+| Quiero cambiar las credenciales pero falla el guardado | Comprueba los permisos de escritura de `~/.craft-agent/`; las credenciales se guardan cifradas en `credentials.enc` |
+
+Referencias oficiales: [repositorio de GitHub de Craft Agents](https://github.com/craft-ai-agents/craft-agents-oss), [documentación de Craft Agents CLI](https://github.com/craft-ai-agents/craft-agents-oss/blob/main/docs/cli.md).

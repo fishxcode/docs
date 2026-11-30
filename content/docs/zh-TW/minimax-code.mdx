@@ -1,12 +1,130 @@
 ---
 title: 在 MiniMax Code 中接入 FishXCode
 navTitle: MiniMax Code
-description: 瞭解如何在 MiniMax Code 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: 透過 MiniMax Code 的 custom_provider 設定，用 Anthropic Messages 或 OpenAI 相容協定接入 FishXCode。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **MiniMax Code CLI**（npm 套件 `@minimax-ai/code`，命令 `mcode`，核實版本 0.8.0，日期 2026-11-30）。MiniMax Code 支援 `custom_provider`，可選擇 `anthropic-messages`、`openai-completions`、`openai-responses` 三種協定接入 FishXCode。
+</Callout>
 
-<ClientGuide name="MiniMax Code" icon="/img/clients/micode.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？請先完成 [帳戶註冊與充值](/zh-TW/account)，並在控制台建立對應分組的 API 金鑰。
 
-## 平台說明
+## 一、準備 FishXCode 金鑰
 
-MiniMax Code 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立金鑰。
+2. 本頁以 Anthropic Messages + `claude-fable-5-2` 為例，分組選擇 `claude` 或 `claudemax`。
+3. 使用 GPT 模型時，改用 Codex 系分組的金鑰，並把 `api` 改為 `openai-completions` 或 `openai-responses`。
+
+| 模型 | 所需分組 | `api` 取值 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 二、安裝 MiniMax Code
+
+需要 Node.js 22.19，或 24 至 26：
+
+```bash
+npm install -g @minimax-ai/code \
+  --allow-scripts=@minimax-ai/code,better-sqlite3 \
+  --registry=https://registry.npmjs.org/
+```
+
+安裝後驗證：
+
+```bash
+mcode --version
+```
+
+## 三、設定 custom_provider
+
+編輯 `~/.minimax/config.yaml`（不同安裝方式的資料目錄可能不同，以 `mcode` 首次啟動提示為準），加入：
+
+```yaml tab="Anthropic 協定"
+custom_provider:
+  fishxcode:
+    kind: custom
+    enabled: true
+    api: anthropic-messages
+    options:
+      baseURL: https://api.fishxcode.com
+      apiKey: sk-你的FishXCode-Token
+    models:
+      claude-fable-5-2:
+        limit:
+          context: 200000
+          output: 32000
+        tool_call: true
+```
+
+```yaml tab="OpenAI 協定"
+custom_provider:
+  fishxcode-openai:
+    kind: custom
+    enabled: true
+    api: openai-completions
+    options:
+      baseURL: https://api.fishxcode.com/v1
+      apiKey: sk-你的FishXCode-Token
+    models:
+      gpt-6.2-sol:
+        limit:
+          context: 128000
+          output: 32000
+        tool_call: true
+```
+
+<Callout type="warn" title="協定決定 baseURL">
+  `anthropic-messages` 填根位址 `https://api.fishxcode.com`，MiniMax Code 會規範化為 `/v1/messages`；`openai-completions` / `openai-responses` 填 `https://api.fishxcode.com/v1`。兩者不能混用。
+</Callout>
+
+<Callout type="warn" title="關於環境變數引用">
+  MiniMax Code 的不同版本文件對 `${ENV}` 形式的變數展開說法不一致。為避免設定不生效，本頁直接寫入字面金鑰；請確保該檔案不進入版本控制，並限制檔案權限（如 `chmod 600 ~/.minimax/config.yaml`）。
+</Callout>
+
+<Callout type="idea" title="models 是字典">
+  `models` 下的每一項以模型 ID 為鍵，不是一個陣列。模型 ID 必須與 FishXCode 傳回的 ID 完全一致。
+</Callout>
+
+## 四、啟動並驗證
+
+1. 先測試供應商是否可用：
+
+   ```bash
+   mcode provider test fishxcode
+   ```
+
+   也可以在互動介面的 `/provider` 或 `/model` 中選擇該供應商進行測試。
+2. 測試通過後，用命令列指定模型啟動：
+
+   ```bash
+   cd my-project
+   mcode --model custom_provider:fishxcode/claude-fable-5-2
+   ```
+
+3. 傳送測試提示：
+
+   ```text
+   請只回覆：MiniMax Code 已接入 FishXCode
+   ```
+
+## 五、切回官方設定
+
+1. 刪除 `config.yaml` 中的 `custom_provider.fishxcode` 節點。
+2. 重新啟動 `mcode`，在設定中切回官方模型。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| `mcode provider test` 失敗 | `baseURL` 與 `api` 不匹配，或金鑰無效 |
+| 401 | 金鑰複製不完整；如果使用了 `${ENV}` 引用，改為字面金鑰重試 |
+| 404 | Anthropic 協定誤填了 `/v1`，或 OpenAI 協定漏填 `/v1` |
+| 403 / 模型無法使用 | 金鑰分組不包含該模型。Claude 與 GPT 需要分別建立金鑰 |
+| 模型列表裡沒有自訂模型 | `models` 使用了陣列寫法，或模型鍵名與真實 ID 不一致 |
+| 工具呼叫異常 | 確認 `tool_call: true`，並換用支援工具呼叫的模型 |
+
+官方參考：[MiniMax Code 文件](https://agent.minimax.io/docs)。

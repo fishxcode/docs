@@ -1,15 +1,62 @@
 ---
 title: Utiliser FishXCode avec Cherry Studio
 navTitle: Cherry Studio
-description: Le fournisseur New API intégré à Cherry Studio permet d’ajouter, tester et utiliser les modèles FishXCode.
+description: Utilisez le fournisseur New API intégré à Cherry Studio pour connecter FishXCode, ajouter le modèle, tester la connexion et vérifier le chat.
 ---
 
-Le fournisseur New API adapte OpenAI Chat, OpenAI Responses, Anthropic Messages et Gemini depuis une seule URL racine.
+Cherry Studio intègre un fournisseur **New API** : une même adresse s'adapte automatiquement aux protocoles OpenAI Chat, OpenAI Responses, Anthropic Messages et Gemini. Pour connecter FishXCode, privilégiez cette entrée plutôt que la notation `/v1` des fournisseurs OpenAI ordinaires.
 
-## Préparer une clé FishXCode
+## 1. Préparer une clé FishXCode
 
-Créez une clé dans le groupe correspondant, puis ouvrez Paramètres → Service de modèles → New API. Utilisez https://api.fishxcode.com sans /v1. Ajoutez l’identifiant du modèle, testez la connexion, activez le fournisseur et démarrez une conversation.
+1. Effectuez d'abord la [création de compte et le rechargement](/fr/account).
+2. Ouvrez la page [Clés API](https://fishxcode.com/keys) et créez une clé.
+3. Choisissez le groupe selon le modèle que vous comptez utiliser. Ce tutoriel utilise par exemple `claude-fable-5-2`, avec un groupe de clé `claude` ou `claudemax`.
 
-<Callout type="warn" title="注意">
-  Le groupe de la clé doit correspondre au modèle. Créez un fournisseur distinct pour Claude, GPT, Gemini et GLM/DeepSeek.
+<Callout type="warn" title="Ne mélangez pas plusieurs groupes de modèles sur une même clé">
+  Claude, GPT, Gemini et GLM/DeepSeek appartiennent à des groupes différents. Pour utiliser ces modèles en même temps, créez séparément une clé pour chaque groupe et ajoutez chaque fournisseur dans Cherry Studio. Voir [Tarification et groupes](/fr/billing-groups) pour plus de détails.
 </Callout>
+
+## 2. Ajouter le fournisseur New API
+
+1. Installez et ouvrez [Cherry Studio](https://cherryai.com.cn/).
+2. Cliquez à gauche sur **Paramètres (icône d'engrenage) → Services de modèles → New API**.
+3. Renseignez les champs selon le tableau suivant :
+
+| Élément de configuration | Valeur à saisir |
+| - | - |
+| Clé API | Votre clé FishXCode, de la forme `sk-...` |
+| Adresse API | `https://api.fishxcode.com` |
+
+<Callout type="idea" title="Ici, saisissez l'adresse racine, sans /v1">
+  Cherry Studio ajoute automatiquement `/v1` ou `/v1beta` selon le protocole du modèle. Ne saisissez pas `https://api.fishxcode.com/v1`, ne collez pas de chemin de requête complet comme `/chat/completions`, et n'ajoutez pas de `#`.
+</Callout>
+
+## 3. Ajouter et vérifier le modèle
+
+1. Sur la page du fournisseur New API, cliquez sur **Gérer / Récupérer la liste des modèles**.
+2. Sélectionnez ou ajoutez manuellement l'ID de modèle : `claude-fable-5-2`.
+3. Cliquez sur **Vérifier / Contrôle de connexion** et lancez le test sur le modèle que vous venez d'ajouter.
+4. Une fois le test réussi, activez l'**interrupteur d'activation** en haut à droite de ce fournisseur.
+
+Si la récupération de la liste des modèles échoue, l'ajout manuel reste possible ; l'ID du modèle doit être strictement identique à celui de la [liste des modèles pris en charge](/fr/models).
+
+## 4. Démarrer une conversation et vérifier
+
+1. Revenez à l'interface principale de Cherry Studio et créez une nouvelle conversation.
+2. Dans le sélecteur de modèles en haut, choisissez **New API → claude-fable-5-2**.
+3. Envoyez : `Répondez uniquement : connexion FishXCode réussie`.
+
+Une réponse normale signifie que la connexion est établie. Vous pouvez aussi poser une question nécessitant un raisonnement continu pour vérifier le bon fonctionnement des échanges multi-tours.
+
+## 5. Questions fréquentes
+
+| Symptôme | Cause et solution |
+| - | - |
+| Modèle inexistant ou accès non autorisé | Vérifiez que l'ID du modèle est complet et que le groupe de la clé contient bien ce modèle ; les modèles Claude utilisent les groupes `claude` / `claudemax` |
+| Retour 401 | Clé API erronée, supprimée ou non activée ; copiez à nouveau la clé complète |
+| Retour 403 | Vérifiez d'abord les permissions du modèle et du groupe, puis consultez les journaux d'erreurs de la console pour en connaître la cause exacte |
+| Le test échoue mais vous voulez quand même l'utiliser | Vérifiez d'abord que l'adresse API ne contient que l'adresse racine ; consultez ensuite **Console → Journaux d'utilisation** pour voir si la requête atteint FishXCode |
+| Seuls certains protocoles échouent | Si une ancienne version a enregistré une ancienne adresse pour d'autres protocoles, ouvrez les réglages New API, videz l'ancienne adresse et relancez le test |
+| Vous voulez passer à GPT / Gemini / un modèle chinois | Créez une nouvelle clé FishXCode dans le groupe correspondant, puis ajoutez un autre fournisseur ; ne réutilisez pas directement une clé du groupe Claude |
+
+Références officielles : [Cherry Studio : configuration New API](https://docs.cherryai.com.cn/pre-basic/providers/newapi), [fournisseurs personnalisés](https://docs.cherryai.com.cn/pre-basic/providers/zi-ding-yi-fu-wu-shang).

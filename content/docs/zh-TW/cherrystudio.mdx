@@ -1,15 +1,62 @@
 ---
-title: 在 Cherry Studio 中使用 FishXCode
+title: 在 Cherry Studio 中接入 FishXCode
 navTitle: Cherry Studio
-description: 使用 Cherry Studio 內建的 New API 服務商新增、檢測並使用 FishXCode 模型。
+description: 使用 Cherry Studio 內建的 New API 供應商接入 FishXCode，完成模型新增、連線檢查和對話驗證。
 ---
 
-New API 可用同一個根網址自動適配 OpenAI Chat、OpenAI Responses、Anthropic Messages 與 Gemini。
+Cherry Studio 已內建 **New API** 供應商，同一個位址可自動適配 OpenAI Chat、OpenAI Responses、Anthropic Messages 和 Gemini 協定。接入 FishXCode 時優先使用這個入口，不要套用一般 OpenAI 供應商的 `/v1` 位址寫法。
 
-## 準備 FishXCode 金鑰
+## 一、準備 FishXCode 金鑰
 
-建立對應分組的金鑰，開啟設定 → 模型服務 → New API。API 位址填 https://api.fishxcode.com，不要加 /v1。新增模型 ID、檢測連線、啟用服務商後開始對話。
+1. 先完成 [帳戶註冊與充值](/zh-TW/account)。
+2. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面並建立金鑰。
+3. 依準備使用的模型選擇分組。例如本教學使用 `claude-fable-5-2`，金鑰分組選擇 `claude` 或 `claudemax`。
 
-<Callout type="warn" title="注意">
-  金鑰分組必須與模型相符。Claude、GPT、Gemini、GLM/DeepSeek 請分別建立服務商。
+<Callout type="warn" title="一個金鑰不要混用不同分組的模型">
+  Claude、GPT、Gemini、GLM/DeepSeek 分屬不同分組。要同時使用這些模型，請分別建立對應分組的金鑰，並在 Cherry Studio 中分別新增供應商。詳見 [計費規則與分組](/zh-TW/billing-groups)。
 </Callout>
+
+## 二、新增 New API 供應商
+
+1. 安裝並開啟 [Cherry Studio](https://cherryai.com.cn/)。
+2. 點擊左側 **設定（齒輪圖示）→ 模型服務 → New API**。
+3. 依下表填寫：
+
+| 設定項目 | 填寫值 |
+| - | - |
+| API 金鑰 | 你的 FishXCode 金鑰，形如 `sk-...` |
+| API 位址 | `https://api.fishxcode.com` |
+
+<Callout type="idea" title="這裡填根位址，不帶 /v1">
+  Cherry Studio 會依模型所用協定自動追加 `/v1` 或 `/v1beta`。不要填寫 `https://api.fishxcode.com/v1`，也不要貼上 `/chat/completions` 等完整請求路徑，更不要加上 `#`。
+</Callout>
+
+## 三、新增並檢查模型
+
+1. 在 New API 供應商頁面點擊 **管理 / 取得模型列表**。
+2. 選擇或手動新增模型 ID：`claude-fable-5-2`。
+3. 點擊 **檢查 / 連線檢查**，選擇剛新增的模型執行測試。
+4. 檢查通過後，開啟該供應商右上角的**啟用開關**。
+
+如果取得模型列表失敗，不影響手動新增；模型 ID 必須與 [支援的模型](/zh-TW/models) 完全一致。
+
+## 四、開始對話並驗證
+
+1. 回到 Cherry Studio 主介面，新建一個對話。
+2. 在頂部模型選擇器中選擇 **New API → claude-fable-5-2**。
+3. 傳送：`請只回覆：FishXCode 接入成功`。
+
+收到正常回覆即接入完成。也可以傳送一個需要連續推理的問題，檢查多輪對話是否正常。
+
+## 五、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| 提示模型不存在或無權限 | 檢查模型 ID 是否完整，以及金鑰分組是否包含該模型；Claude 模型使用 `claude` / `claudemax` 分組 |
+| 傳回 401 | API Key 錯誤、已刪除或未啟用，重新複製完整金鑰 |
+| 傳回 403 | 優先檢查模型與分組權限，再到控制台錯誤日誌查看具體原因 |
+| 檢查失敗但仍想用 | 先確認 API 位址只填了根位址；再到 **控制台 → 使用日誌** 查看請求是否到達 FishXCode |
+| 只有部分協定失敗 | 如果舊版本曾儲存其他協定的舊位址，進入 New API 設定清空舊位址後重新檢查 |
+| 想改用 GPT / Gemini / 中國國產模型 | 新建對應分組的 FishXCode 金鑰，再新增一個供應商；不要直接重用 Claude 分組金鑰 |
+
+官方參考：[Cherry Studio：New API 設定](https://docs.cherryai.com.cn/pre-basic/providers/newapi)、[自訂供應商](https://docs.cherryai.com.cn/pre-basic/providers/zi-ding-yi-fu-wu-shang)。

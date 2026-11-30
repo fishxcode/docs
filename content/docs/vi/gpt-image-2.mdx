@@ -8,13 +8,18 @@ navTitle: Tạo ảnh với GPT-Image-2
 Trước khi bắt đầu, bạn cần chuẩn bị sẵn:
 
 1. Một tài khoản FishXCode
-2. Khóa API phải thuộc nhóm `fishxlab`. Các nhóm khác không thể truy cập `gpt-image-2`.
+2. Một API Token thuộc **nhóm `fishxlab`**
+3. Số dư khả dụng trong tài khoản
 
 Lấy token:
 
-- Địa chỉ bảng điều khiển: [https://fishxcode.com/keys](https://fishxcode.com/keys)
+1. Mở trang [API Keys](https://fishxcode.com/keys) trong bảng điều khiển và nhấn **Tạo API Key**.
+2. **Bắt buộc chọn nhóm `fishxlab`** (nhóm tạo hình ảnh, video và âm thanh). `gpt-image-2` hiện chỉ khả dụng trong nhóm này; khóa của nhóm khác sẽ báo mô hình không khả dụng.
+3. Sau khi lưu, sao chép token có dạng `sk-xxx`.
 
-
+<Callout type="idea" title="Mẹo">
+  Nếu bạn đã có khóa của nhóm khác (như `claude` hoặc `codex-plus`), không thể dùng khóa đó để gọi `gpt-image-2`; hãy tạo một khóa riêng trong nhóm `fishxlab`. Để biết cách nhóm tương ứng với mô hình, xem [Quy tắc tính phí và nhóm](/vi/billing-groups).
+</Callout>
 
 ## Công cụ trực quan mã nguồn mở
 

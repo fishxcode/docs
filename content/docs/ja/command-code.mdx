@@ -1,12 +1,131 @@
 ---
 title: Command Code で FishXCode を使う
 navTitle: Command Code
-description: Command Code で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: ~/.commandcode/providers.json で FishXCode プロバイダーを宣言し、Anthropic Messages または OpenAI プロトコルで BYOK を利用します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Command Code CLI**（npm パッケージ `command-code`、コマンド `cmd`、Windows では `cmdc`、検証日 2026-11-30）を対象とします。Command Code の BYOK（Bring Your Own Key）は `openai-completions`、`openai-responses`、`anthropic-messages` の 3 プロトコルに対応しており、現在は Beta と表示されています。
+</Callout>
 
-<ClientGuide name="Command Code" icon="/img/clients/commandcode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで対応するグループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 1. FishXCode Key の準備
 
-Command Code は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページは Anthropic Messages + `claude-fable-5-2` を例とし、グループは `claude` または `claudemax` を選択します。
+3. GPT モデルを使う場合は、Codex 系グループの Key に切り替え、`api` を `openai-completions` または `openai-responses` に変更します。
+
+| モデル | 必要なグループ | `api` の値 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. Command Code のインストール
+
+Node.js 22 以上が必要です：
+
+```bash
+npm install -g command-code
+```
+
+インストール後に確認します：
+
+```bash
+cmd --version
+```
+
+Windows では `cmd` の代わりに `cmdc` を使用します。
+
+## 3. providers.json の設定
+
+`~/.commandcode/providers.json` を編集します。トップレベルのキーが単数形の `provider` である点に注意してください：
+
+```jsonc tab="Anthropic Messages（Claude モデル）"
+{
+  "provider": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseURL": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "{env:FISHXCODE_API_KEY}",
+      "models": {
+        "claude-fable-5-2": {}
+      }
+    }
+  }
+}
+```
+
+```jsonc tab="OpenAI Chat Completions（GPT モデル）"
+{
+  "provider": {
+    "fishxcode-openai": {
+      "name": "FishXCode OpenAI",
+      "baseURL": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "{env:FISHXCODE_API_KEY}",
+      "models": {
+        "gpt-6.2-sol": {}
+      }
+    }
+  }
+}
+```
+
+キーの環境変数を設定します：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（恒久的に書き込み、ターミナルの再起動が必要）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="apiKey には参照のみを書き、リテラルの Key は書かない">
+  `providers.json` の `apiKey` は `{env:VAR}`、`$ENV`、`!command`、`false` といった参照形式に対応しており、`sk-...` のようなリテラル値は直接受け付けません。`/connect` で対話的に貼り付けた Key は別途 `~/.commandcode/auth.json` に保存されます。
+</Callout>
+
+<Callout type="idea" title="Anthropic のアドレスには /v1 が自動で補われる">
+  `anthropic-messages` にはルートアドレス `https://api.fishxcode.com` を指定すると、Command Code が `/v1/messages` にリクエストします。OpenAI プロトコルの場合は `https://api.fishxcode.com/v1` を指定します。
+</Callout>
+
+## 4. 起動と確認
+
+まずモデルを一覧表示します：
+
+```bash
+cmd --list-models
+```
+
+`cmd` を起動してから `/model` で選択するか、`/connect` でプロバイダーを確認することもできます。テストプロンプトを送信します：
+
+```text
+「Command Code は FishXCode に接続済み」とだけ返してください
+```
+
+<Callout type="idea" title="完全ローカルで実行する">
+  Command Code は既定でバックエンドを経由してセッション管理を行います。`--local-only` を付けると、リクエストが Command Code のバックエンドをまったく通らず、設定した FishXCode エンドポイントだけを呼び出すようになります。
+</Callout>
+
+## 5. 公式設定に戻す
+
+1. `providers.json` の `provider.fishxcode` ノードを削除します。
+2. `FISHXCODE_API_KEY` 環境変数を解除します。
+3. `cmd` を再起動し、公式モデルを選択します。
+
+## 6. よくある質問
+
+| 症状 | 原因と対処 |
+| - | - |
+| プロバイダーが読み込まれない | トップレベルのキーを複数形の `providers` と書いている、または `models` を配列で書いている |
+| 401 | `{env:FISHXCODE_API_KEY}` が値を解決できていない、または `/connect` に認証情報が保存されていない |
+| 404 | `baseURL` と `api` が一致していない。Anthropic はルートアドレス、OpenAI は `/v1` を使う |
+| 403 / モデル利用不可 | Key のグループにそのモデルが含まれていない。Claude には `claude` / `claudemax` が必要 |
+| モデル一覧が空 | `models` の下のモデル ID の綴りが誤っている、またはそのモデルが Key のグループで許可されていない |
+| BYOK 機能でエラーになる | この機能はまだ Beta 表示です。まず最新版の `command-code` にアップグレードしてから再試行してください |
+
+公式リファレンス：[Command Code：BYOK](https://commandcode.ai/docs/byok)。

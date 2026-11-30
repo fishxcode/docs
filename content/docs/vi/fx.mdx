@@ -1,12 +1,141 @@
 ---
-title: Sử dụng FishXCode với Fx
-navTitle: Fx
-description: Tìm hiểu cách cấu hình FishXCode trong Fx và gọi các mô hình có sẵn qua API tương thích OpenAI.
+title: Kết nối FishXCode trong fx
+navTitle: fx
+description: Thêm kết nối tùy chỉnh trong ~/.fx/settings.json, gọi FishXCode bằng Anthropic Messages hoặc giao thức OpenAI.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Agent terminal fx** (phiên bản xác minh 0.0.18, ngày 2026-11-30; chính thức vẫn ghi Experimental). Kết nối tùy chỉnh của fx hỗ trợ ba giao thức `openai-chat-completions`, `openai-responses`, `anthropic-messages`, FishXCode đều kết nối được.
+</Callout>
 
-<ClientGuide name="Fx" icon="/img/clients/fx.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [Đăng ký tài khoản và nạp tiền](/vi/account) trước, và tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị FishXCode Key
 
-Fx kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [API Key](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy Anthropic Messages + `claude-fable-5-2` làm ví dụ, chọn nhóm `claude` hoặc `claudemax`.
+3. Khi dùng mô hình GPT, hãy đổi sang Key nhóm Codex và chuyển giao thức sang tương thích OpenAI.
+
+| Mô hình | Nhóm yêu cầu | `protocol` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Nhóm Codex | `openai-chat-completions` / `openai-responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai-chat-completions` |
+
+## 2. Cài đặt fx
+
+```bash
+curl -fsSL https://fx.sh/setup.sh | bash
+```
+
+Xác minh sau khi cài:
+
+```bash
+fx --version
+```
+
+## 3. Cấu hình kết nối tùy chỉnh
+
+Sửa `~/.fx/settings.json`, thêm kết nối dưới `providers` cấp cao nhất:
+
+```jsonc tab="Anthropic Messages (mô hình Claude)"
+{
+  "provider": "fishxcode",
+  "providers": {
+    "fishxcode": {
+      "protocol": "anthropic-messages",
+      "base_url": "https://api.fishxcode.com/v1",
+      "auth": {
+        "type": "bearer",
+        "env": "FISHXCODE_API_KEY"
+      },
+      "model_metadata": {
+        "claude-fable-5-2": {
+          "context_window": 200000,
+          "max_output_tokens": 32000,
+          "supports_tool_use": true
+        }
+      }
+    }
+  },
+  "models": {
+    "fishxcode": "claude-fable-5-2"
+  }
+}
+```
+
+```jsonc tab="OpenAI Chat Completions (mô hình GPT)"
+{
+  "provider": "fishxcode-openai",
+  "providers": {
+    "fishxcode-openai": {
+      "protocol": "openai-chat-completions",
+      "base_url": "https://api.fishxcode.com/v1",
+      "auth": {
+        "type": "bearer",
+        "env": "FISHXCODE_API_KEY"
+      },
+      "model_metadata": {
+        "gpt-6.2-sol": {
+          "context_window": 128000,
+          "max_output_tokens": 32000,
+          "supports_tool_use": true
+        }
+      }
+    }
+  },
+  "models": {
+    "fishxcode-openai": "gpt-6.2-sol"
+  }
+}
+```
+
+Đặt biến môi trường cho khóa:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell (ghi vĩnh viễn, cần mở lại terminal)"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="base_url là tiền tố, fx sẽ tự nối đường dẫn">
+  fx sẽ nối thêm `/chat/completions`, `/responses` hoặc `/messages` sau `base_url`. Vì vậy Anthropic Messages và giao thức OpenAI đều điền `https://api.fishxcode.com/v1`, cuối cùng lần lượt gửi `/v1/messages` và `/v1/chat/completions`.
+</Callout>
+
+## 4. Khởi chạy và xác minh
+
+Chọn kết nối và khởi chạy:
+
+```bash
+fx provider fishxcode
+fx
+```
+
+Cũng có thể chuyển bằng `/provider` hoặc `/model` trong phiên. Gửi câu lệnh thử nghiệm:
+
+```text
+Chỉ trả lời: fx đã kết nối FishXCode
+```
+
+## 5. Quay lại cấu hình chính thức
+
+1. Xóa kết nối FishXCode khỏi `providers` trong `settings.json`, đồng thời xóa mục tương ứng trong `models` và `provider`.
+2. Bỏ biến môi trường `FISHXCODE_API_KEY`.
+3. Khởi động lại `fx`, chọn nhà cung cấp chính thức.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| `fx provider fishxcode` báo lỗi | Tên kết nối viết không khớp; tên kết nối cho phép chữ cái, chữ số, dấu gạch dưới, dấu gạch nối và phải bắt đầu bằng chữ cái |
+| 401 | `FISHXCODE_API_KEY` chưa được export vào terminal hiện tại |
+| 404 | `base_url` thiếu `/v1`, hoặc viết nhầm thành đường dẫn đầy đủ `/chat/completions` |
+| 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình đó |
+| Thời điểm tự động nén không đúng | Bổ sung `context_window` và `max_output_tokens` trong `model_metadata` |
+| Không dùng được gọi công cụ | Xác nhận `supports_tool_use: true`, và bản thân mô hình hỗ trợ gọi công cụ |
+| Tải cấu hình thất bại và báo trường không xác định | fx kiểm tra nghiêm ngặt tên trường, sửa chính tả theo đường dẫn trong thông báo lỗi |
+
+Tham khảo chính thức: [fx: Custom model connections](https://fx.sh/docs/configure-fx/custom-model-connections).

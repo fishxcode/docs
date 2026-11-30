@@ -1,12 +1,149 @@
 ---
 title: 在 Pi 中接入 FishXCode
 navTitle: Pi
-description: 了解如何在 Pi 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: 在 Pi 的 models.json 中添加自定义供应商，用 Anthropic Messages 或 OpenAI 兼容协议调用 FishXCode。
 ---
 
+<Callout type="info" title="适用范围">
+  本页适用于 **Pi Coding Agent**（npm 包 `@earendil-works/pi-coding-agent`，核实版本 1.7.0，日期 2026-11-30）。Pi 支持 `anthropic-messages`、`openai-completions`、`openai-responses`、`google-generative-ai` 等自定义端点，可以直接接入 FishXCode。
+</Callout>
 
-<ClientGuide name="Pi" icon="/img/clients/pi.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？请先完成 [账户注册与充值](/account)，并在控制台创建对应分组的 API Key。
 
-## 平台说明
+## 一、准备 FishXCode Key
 
-Pi 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+1. 打开 [API 密钥](https://fishxcode.com/keys) 页面创建 Key。
+2. 本页使用 `claude-fable-5-2`，分组选择 `claude` 或 `claudemax`；使用 GPT 模型时改为 Codex 系分组的 Key。
+
+| 模型 | 所需分组 | Pi 协议 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `openai-completions` 或 `openai-responses` |
+| `gemini-3.6-flash` | `gemini` | `google-generative-ai` |
+
+## 二、安装 Pi
+
+```bash tab="macOS / Linux"
+curl -fsSL https://pi.dev/install.sh | sh
+```
+
+```powershell tab="Windows PowerShell"
+powershell -c "irm https://pi.dev/install.ps1 | iex"
+```
+
+```bash tab="npm（需要 Node.js ≥ 22.19）"
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+```
+
+安装后验证：
+
+```bash
+pi --version
+```
+
+## 三、配置 models.json
+
+Pi 的用户级配置目录默认是 `~/.pi/agent`，可用 `PI_CODING_AGENT_DIR` 覆盖。编辑或创建 `~/.pi/agent/models.json`。
+
+### 方式 A：Anthropic Messages（Claude 模型）
+
+```json tab="~/.pi/agent/models.json"
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseUrl": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "$FISHXCODE_API_KEY",
+      "models": [
+        {
+          "id": "claude-fable-5-2",
+          "name": "Claude Fable 5.2",
+          "contextWindow": 200000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+### 方式 B：OpenAI Chat Completions（GPT 模型）
+
+```json tab="~/.pi/agent/models.json"
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "fishxcode-openai": {
+      "name": "FishXCode OpenAI",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "$FISHXCODE_API_KEY",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "contextWindow": 128000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+设置密钥环境变量（`apiKey` 中的 `$FISHXCODE_API_KEY` 会在请求时展开）：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永久写入，需重开终端）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="协议与地址要对齐">
+  `anthropic-messages` 的 `baseUrl` 填根地址 `https://api.fishxcode.com`（Pi 会请求 `/v1/messages`）；`openai-completions` 的 `baseUrl` 必须带 `/v1`。两者不能混用。
+</Callout>
+
+## 四、启动并验证
+
+列出已加载的模型：
+
+```bash
+pi --list-models fishxcode
+```
+
+能看到 `claude-fable-5-2` 后，直接指定模型启动：
+
+```bash
+cd my-project
+pi --model fishxcode/claude-fable-5-2
+```
+
+也可以启动 `pi` 后用 `/model` 选择，按 `Ctrl+S` 设为默认模型。发送测试提示：
+
+```text
+请只回复：Pi 已接入 FishXCode
+```
+
+## 五、切回官方配置
+
+1. 删除 `~/.pi/agent/models.json` 中的 `fishxcode` 节点，或把整个文件移到备份位置。
+2. 取消 `FISHXCODE_API_KEY` 环境变量。
+3. 重新用 `/login` 登录官方供应商，用 `/model` 切换模型。
+
+## 六、常见问题
+
+| 现象 | 原因与处理 |
+| - | - |
+| `/model` 中看不到 FishXCode 模型 | `models.json` 的 JSON 语法错误，或 `$FISHXCODE_API_KEY` 未解析到值（Pi 在无法解析凭据时不会展示模型） |
+| 401 / Unauthorized | 环境变量未生效，或 Key 复制不完整 |
+| 404 | `baseUrl` 与 `api` 不匹配：Anthropic 用根地址，OpenAI 用 `/v1` |
+| 模型不可用 / 403 | Key 分组不包含该模型。Claude 需要 `claude` / `claudemax`，GPT 需要 Codex 系分组 |
+| 修改 models.json 不生效 | `/model` 打开时会重新加载文件；如仍不生效，退出 Pi 后重开 |
+| 上下文或输出被截断 | 按模型实际能力调整 `contextWindow` 与 `maxTokens` |
+
+官方参考：[Pi：Choose a Model](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md)、[Pi：Models Configuration](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models-configuration.md)。

@@ -1,12 +1,113 @@
 ---
 title: Zed Agent で FishXCode を使う
 navTitle: Zed Agent
-description: Zed Agent で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Zed の Agent Panel に OpenAI-compatible または Anthropic-compatible のカスタムプロバイダーを追加し、FishXCode に向けます。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Zed エディタ内蔵の Agent Panel**（検証バージョン 1.30.2、日付 2026-11-30）を対象とします。Zed は `openai_compatible` と `anthropic_compatible` の 2 種類のカスタムプロバイダーをサポートし、FishXCode は両プロトコルに接続できます。
+</Callout>
 
-<ClientGuide name="Zed Agent" icon="/img/clients/zed.webp" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで対応するグループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 1. FishXCode Key の準備
 
-Zed Agent は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページは OpenAI-compatible を例とし、`gpt-6.2-sol` を使用するので、グループは Codex 系（`codex-plus`、`codex-team` など）を選択します。
+3. Claude モデルを使う場合は、`claude` または `claudemax` グループの Key に切り替え、本ページ第 2 節の Anthropic-compatible 設定を選択します。
+
+| モデル | 必要なグループ | Zed プロバイダー種別 |
+| - | - | - |
+| `gpt-6.2-sol` | Codex 系 | `openai_compatible` |
+| `claude-fable-5-2` | `claude` または `claudemax` | `anthropic_compatible` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai_compatible` |
+
+## 2. カスタムプロバイダーの設定
+
+`settings.json` を開きます（macOS / Linux は `~/.config/zed/settings.json`、Windows は `%APPDATA%\Zed\settings.json`）。またはコマンドパレットで `agent: open settings` を実行して Agent 設定画面を開きます。
+
+### 方式 A：OpenAI-compatible（GPT モデル）
+
+```json tab="settings.json"
+{
+  "language_models": {
+    "openai_compatible": {
+      "fishxcode": {
+        "api_url": "https://api.fishxcode.com/v1",
+        "available_models": [
+          {
+            "name": "gpt-6.2-sol",
+            "display_name": "GPT-6.2 Sol",
+            "max_tokens": 128000,
+            "max_output_tokens": 32000
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+### 方式 B：Anthropic-compatible（Claude モデル）
+
+```json tab="settings.json"
+{
+  "language_models": {
+    "anthropic_compatible": {
+      "fishxcode-anthropic": {
+        "api_url": "https://api.fishxcode.com",
+        "available_models": [
+          {
+            "name": "claude-fable-5-2",
+            "display_name": "Claude Fable 5.2",
+            "max_tokens": 200000,
+            "max_output_tokens": 32000
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+### API Key の入力
+
+**Key を `settings.json` に書き込まないでください。** 以下のいずれかの方法で入力します：
+
+- Agent 設定画面（`agent: open settings`）の **LLM Providers** で **Add Provider** をクリックし、対応する種類を選択して Provider Name、API URL、Model ID、Context Window、API Key を入力します。
+- または環境変数 `FISHXCODE_API_KEY` を設定します（Zed はプロバイダー名から環境変数名を生成します。具体的な名前は設定画面の表示に従ってください）。
+
+<Callout type="warn" title="2 つのプロトコルでアドレスが異なる">
+  `openai_compatible` の `api_url` には `https://api.fishxcode.com/v1` を、`anthropic_compatible` の `api_url` にはルートアドレス `https://api.fishxcode.com` を入力します。Zed が自動で `/v1/messages` にリクエストします。
+</Callout>
+
+## 3. 起動と確認
+
+1. `settings.json` を保存すると、Zed が自動で再読み込みします。
+2. 右側の Agent Panel を開き、モデルセレクターをクリックして `GPT-6.2 Sol`（または `Claude Fable 5.2`）が表示されることを確認します。
+3. そのモデルを選択してテストプロンプトを送信します：
+
+   ```text
+   「Zed Agent は FishXCode に接続済み」とだけ返してください
+   ```
+
+4. さらに Agent にファイルを読ませ、ツール呼び出しが正常に動くことを確認します。
+
+## 4. 公式設定に戻す
+
+1. `settings.json` から該当ノードを削除します：`language_models.openai_compatible.fishxcode` または `language_models.anthropic_compatible.fishxcode-anthropic`。
+2. Agent 設定画面で該当する Provider を削除します。
+3. Provider に設定した環境変数を解除し、モデルセレクターで公式モデルを選び直します。
+
+## 5. よくある質問
+
+| 症状 | 原因と対処 |
+| - | - |
+| モデルセレクターにカスタムモデルがない | `settings.json` の JSON 構文エラー、または変更が保存されていない。Zed の JSON 検証の表示で確認する |
+| 401 / missing api key | Agent 設定画面で Key を入力しておらず、環境変数も有効になっていない |
+| 404 | プロトコルとアドレスが一致していない。OpenAI は `/v1`、Anthropic はルートアドレスを使う |
+| モデルは表示されるがリクエストがエラーになる | `name` は FishXCode の正確なモデル ID である必要がある（大文字小文字とドットを区別） |
+| Agent がツールを呼び出せない | カスタムモデルは既定で Zed の既知の能力表に含まれない。`gpt-6.2-sol` または Claude モデルを使用し、モデル設定でツール能力を有効にする |
+| 2 種類のモデルを同時に使いたい | `openai_compatible` と `anthropic_compatible` の両ノードを設定し、それぞれ対応するグループの Key を使う（Zed は同じプロバイダーにつき 1 つの Key しか読まないため、2 つのプロバイダー名に分けることを推奨） |
+
+公式リファレンス：[Zed：Use API Access](https://zed.dev/docs/ai/use-api-access)、[Zed：LLM Providers](https://zed.dev/docs/ai/llm-providers)。

@@ -1,12 +1,114 @@
 ---
 title: Using FishXCode with Amp
 navTitle: Amp
-description: Learn how to configure FishXCode in Amp and call available models through the OpenAI-compatible API.
+description: Route Amp models to FishXCode through an Amp Custom URL connection, supporting Anthropic Messages, Chat Completions, and other protocols.
 ---
 
+<Callout type="info" title="Scope">
+  This page applies to **Amp CLI and the Amp editor extension** (documentation updated 2026-11-25; there is no separate version number). Amp's **Custom URL** connection supports four formats: `chat-completions`, `responses`, `anthropic-messages`, and `google-genai`; FishXCode works with at least the first three.
+</Callout>
 
-<ClientGuide name="Amp" icon="/img/clients/amp.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> First time using FishXCode? Complete [account setup and top-up](/en/account) first, then create an API key for the matching group in the console.
 
-## Platform Notes
+## 1. Prepare a FishXCode Key
 
-Amp connects using the OpenAI-compatible protocol. If the client provides custom Base URL / API Key fields, fill them in with the details above; if it only supports OpenAI-compatible endpoints, make sure the URL includes `/v1`.
+1. Open the [API Keys](https://fishxcode.com/keys) page and create a key.
+2. This page uses Anthropic Messages with `claude-fable-5-2` as the example, so choose the `claude` or `claudemax` group.
+3. To use GPT models, switch to a key from a Codex-family group and change the connection format to `chat-completions` or `responses`.
+
+| Model | Required group | Custom URL format |
+| - | - | - |
+| `claude-fable-5-2` | `claude` or `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex-family | `chat-completions` or `responses` |
+| `gemini-3.6-flash` | `gemini` | `google-genai` |
+
+## 2. Install Amp
+
+```bash tab="macOS / Linux"
+curl -fsSL https://ampcode.com/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://ampcode.com/install.ps1 | iex
+```
+
+You can also download the editor extension from [ampcode.com](https://ampcode.com), or use `brew install ampcode/tap/ampcode`.
+
+## 3. Add a Custom URL Connection
+
+1. Open Amp's **Settings → Model Routing**.
+2. Click **Add Provider** and choose **Custom URL**.
+3. Fill in the table below:
+
+| Setting | Value |
+| - | - |
+| Base URL | `https://api.fishxcode.com` |
+| Format | `anthropic-messages` |
+| API Key | Your FishXCode key |
+| Model Mapping | `anthropic/claude-fable-5-2 -> claude-fable-5-2` |
+
+4. Click **Check Access**; Amp sends a real request with the current credentials to verify them.
+
+<Callout type="warn" title="Base URL and format must match">
+  - `anthropic-messages`: Amp sends requests to `<Base URL>/v1/messages`, so Base URL is the root address `https://api.fishxcode.com`. A trailing `/v1` is also accepted and is not duplicated.
+  - `chat-completions`: Amp sends requests to `<Base URL>/chat/completions`, so Base URL should be `https://api.fishxcode.com/v1`.
+  - `responses`: Amp sends requests to `<Base URL>/responses`, so Base URL is likewise `https://api.fishxcode.com/v1`.
+  The connection form shows the final request address in real time; check it before saving.
+</Callout>
+
+### Model mapping syntax
+
+Each line of Model Mapping is "Amp's model identifier → the model ID sent to the provider":
+
+```text
+anthropic/claude-fable-5-2 -> claude-fable-5-2
+```
+
+For a GPT model:
+
+```text
+openai/gpt-6.2-sol -> gpt-6.2-sol
+```
+
+<Callout type="idea" title="What if the model does not appear in the picker?">
+  Amp only shows a model when it knows the model's token limits. For a Custom URL connection it tries to read the limits from `/v1/models` or models.dev; if that fails, open the connection's **Model Metadata Overrides**, enter Input Tokens and Output Tokens manually with the same model ID, and set Tools to Yes. Overrides can only be configured in the web settings, not from the CLI.
+</Callout>
+
+## 4. Launch and Verify
+
+1. Open Amp and find the mapped model in the model picker (it may be under **Other Models**).
+2. If you want it in Top Models, go to **Settings → Model Selector** and add it manually.
+3. Send a test prompt:
+
+   ```text
+   Reply only with: Amp is connected to FishXCode
+   ```
+
+You can also use the CLI to check which connection serves a request:
+
+```bash
+amp config model-providers check-access --provider-model anthropic/claude-fable-5-2
+```
+
+<Callout type="warn" title="Requests originate from Amp's servers">
+  Amp sends model requests from its own servers. FishXCode is a public service and can be reached directly; if the connection test fails, first check that Base URL and format match, then check whether the key is valid.
+</Callout>
+
+## 5. Switch Back to the Official Configuration
+
+1. Go to **Settings → Model Routing** and disable or delete the FishXCode connection.
+2. Reselect one of Amp's built-in models in the model picker.
+
+## 6. FAQ
+
+| Symptom | Cause and fix |
+| - | - |
+| Check Access fails | Base URL and Format do not match, or the key is invalid. Check against the mapping in section 3 |
+| Request returns 404 | `anthropic-messages` was given a path other than `/v1`, or `chat-completions` is missing `/v1` |
+| Model does not appear in the picker | Token limit information is missing. Fill in Input/Output Tokens and enable Tools under Model Metadata Overrides in the web settings |
+| 403 / model unavailable | The key's group does not match the model. Claude needs `claude` / `claudemax`; GPT needs a Codex-family group |
+| Model replies but does not call tools | Make sure Tools is set to Yes in the Overrides and that the model itself supports tool calling |
+| Mapping is correct but requests go to the old model | When several connections match the same model, selection follows connection priority; reorder them or exclude the model from the higher-priority connection's mapping |
+
+Official reference: [Amp: Model Routing](https://ampcode.com/docs/customize/model-routing).

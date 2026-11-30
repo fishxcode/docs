@@ -1,15 +1,59 @@
 ---
-title: LM Studio 能否連接 FishXCode？
+title: LM Studio 能否接入 FishXCode
 navTitle: LM Studio
-description: LM Studio 官方 OpenAI Adapter 只提供四個固定 ID，因此不能直接選擇 FishXCode 模型。
+description: LM Studio 的官方 OpenAI Adapter 只支援 4 個固定模型 ID，無法指定 FishXCode 的模型，暫不能直接接入。
 ---
 
-LM Studio 是本機模型執行器。官方 Adapter 可修改網址但模型清單固定，只改網址無法使用 FishXCode。
+<Callout type="warn" title="結論：官方功能暫不支援接入">
+  LM Studio 預設是**本機模型執行器**。它的官方 OpenAI Adapter 外掛（`lmstudio/openai-compat-endpoint`）雖然能改 Base URL，但模型下拉選單**硬編碼了 4 個固定 ID**，沒有自訂模型欄位：
 
-## 可用方式
+  - `claude-sonnet-4-20250514`
+  - `claude-opus-4-20250514`
+  - `gpt-4.1-2025-04-14`
+  - `gpt-4.1-mini-2025-04-14`
 
-社群 fork 可能提供自訂模型欄位。使用時選擇 Use Custom Model，填入 FishXCode 模型與金鑰，並使用 https://api.fishxcode.com/v1。這是第三方軟體。
-
-<Callout type="warn" title="注意">
-  若要使用受支援的設定，請改用 Cherry Studio、Qwen Code 或 Claude Code。
+  這 4 個 ID 都不是 FishXCode 的在售模型，所以即使把 Base URL 指向 `https://api.fishxcode.com/v1`，請求也會因為模型不存在而失敗。
 </Callout>
+
+## 為什麼不能像其他客戶端那樣填三項
+
+LM Studio 的定位是「在本機載入並執行模型」，對外暴露 OpenAI 相容伺服器。它本身不是呼叫遠端 API 的聊天客戶端，因此沒有通用的「服務商 + Base URL + 模型 ID」入口。
+
+官方外掛的設定項只有：
+
+| 設定項 | 實際作用 |
+| - | - |
+| Model | 只能從上面 4 個固定模型中選擇，不能輸入任意 ID |
+| OpenAI API Key | 用於 OpenAI 官方位址 |
+| Anthropic API Key | 用於 Anthropic 官方位址 |
+| (Optional) Override Base URL | 只能改位址，不能改模型 |
+
+位址可以換，模型換不了，這就是接不進來的根本原因。
+
+## 可選：社群 Fork（非官方，自行評估）
+
+Hub 上有第三方 fork（例如 `sonct/openai-compat-endpoint`）增加了 `Use Custom Model`、`Custom API Key` 和自訂模型欄位。它**不是 LM Studio 官方維護**，穩定性和後續升級沒有保證。如果你接受這一點，可以按下面設定：
+
+| 欄位 | 填寫值 |
+| - | - |
+| Model | `Use Custom Model` |
+| Custom Model | `gpt-6.2-sol`（需 Codex 系分組 Key）或 `claude-fable-5-2`（需 `claude` / `claudemax` 分組） |
+| Custom API Key | 你的 FishXCode Key |
+| (Optional) Override Base URL | `https://api.fishxcode.com/v1` |
+
+然後傳送一句測試提示驗證。若外掛介面與上表不一致，以該 fork 的 README 為準。
+
+<Callout type="info" title="更穩妥的替代方案">
+  如果目標只是用 FishXCode 的模型聊天或寫程式，建議直接用支援自訂服務商的客戶端，例如 [Cherry Studio](/zh-TW/cherrystudio)、[Qwen Code](/zh-TW/qwencode) 或 [Claude Code](/zh-TW/start)，不需要依賴 LM Studio 的社群外掛。
+</Callout>
+
+## 常見問題
+
+| 現象 | 原因 |
+| - | - |
+| 改了 Base URL 仍回報模型不存在 | 官方外掛仍在請求 4 個固定模型 ID，FishXCode 沒有這些模型 |
+| 找不到 Custom Model 欄位 | 你安裝的是官方外掛，不是帶自訂模型的 fork |
+| fork 設定後仍失敗 | 檢查 Model 是否切到 `Use Custom Model`，以及 Key 分組是否匹配 |
+| 沒有外掛入口 | 目前 LM Studio 版本不支援外掛，無法接入 |
+
+官方參考：[LM Studio OpenAI Adapter 外掛](https://lmstudio.ai/lmstudio/openai-compat-endpoint)、[外掛設定原始碼](https://lmstudio.ai/lmstudio/openai-compat-endpoint/files/src/config.ts)。

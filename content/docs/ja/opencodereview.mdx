@@ -1,12 +1,114 @@
 ---
-title: OpenCodeReview で FishXCode を使う
+title: OpenCodeReview で FishXCode を使用する
 navTitle: OpenCodeReview
-description: OpenCodeReview で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: ocr config でカスタムプロバイダーを作成し、コードレビューのモデル呼び出しを FishXCode に向ける方法を説明します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **OpenCodeReview（`ocr`、Alibaba のオープンソース）**（npx パッケージ `@alibaba-group/open-code-review`、確認日 2026-11-30）を対象としています。これはコードレビュー用の CLI であり、対話式のコーディングアシスタントではありません。`anthropic`、`openai`、`openai-responses` などのプロトコルに対応したカスタムプロバイダーをサポートします。
+</Callout>
 
-<ClientGuide name="OpenCodeReview" icon="/img/clients/opencodereview.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、先に [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 1. FishXCode の Key を準備する
 
-OpenCodeReview は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API Key](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは Anthropic プロトコル + `claude-fable-5-2` を例にし、グループは `claude` または `claudemax` を選択します。
+3. GPT モデルを使う場合は Codex 系グループの Key に切り替え、プロトコルを `openai` に変更します。
+
+| モデル | 必要なグループ | `protocol` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | `anthropic` |
+| `claude-opus-5-5` | `claudemax` | `anthropic` |
+| `gpt-6.2-sol` | Codex 系 | `openai` / `openai-responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai` |
+
+## 2. OpenCodeReview をインストールする
+
+Node.js と Git 2.41 以降が必要です。
+
+```bash
+npm install -g @alibaba-group/open-code-review
+```
+
+インストール後に確認します。
+
+```bash
+ocr --version
+```
+
+## 3. FishXCode のカスタムプロバイダーを作成する
+
+次のコマンドを順に実行します。
+
+```bash tab="Anthropic プロトコル（Claude モデル）"
+ocr config set provider fishxcode
+ocr config set custom_providers.fishxcode.url https://api.fishxcode.com
+ocr config set custom_providers.fishxcode.protocol anthropic
+ocr config set custom_providers.fishxcode.model claude-fable-5-2
+ocr config set custom_providers.fishxcode.api_key sk-你的FishXCode-Token
+```
+
+```bash tab="OpenAI プロトコル（GPT モデル）"
+ocr config set provider fishxcode-openai
+ocr config set custom_providers.fishxcode-openai.url https://api.fishxcode.com/v1
+ocr config set custom_providers.fishxcode-openai.protocol openai
+ocr config set custom_providers.fishxcode-openai.model gpt-6.2-sol
+ocr config set custom_providers.fishxcode-openai.api_key sk-你的FishXCode-Token
+```
+
+設定は `~/.opencodereview/config.json` に保存されます。`ocr config provider` を実行して対話式画面から同じ設定を行うこともできます。
+
+<Callout type="warn" title="カスタムプロバイダーには api_key の明示が必須です">
+  組み込みプロバイダーは `ANTHROPIC_API_KEY`、`OPENAI_API_KEY` などの環境変数にフォールバックしますが、**カスタムプロバイダーにはこのフォールバックがありません**。`api_key` または `api_key_cmd` を設定しないと、認証情報の不足でリクエストが失敗します。
+</Callout>
+
+<Callout type="warn" title="URL とプロトコルを揃える">
+  `anthropic` プロトコルではルートアドレス `https://api.fishxcode.com` を指定し、`openai` / `openai-responses` プロトコルでは `https://api.fishxcode.com/v1` を指定します。OCR は `/v1/messages`、`/chat/completions`、`/responses` を自動的に追加します。
+</Callout>
+
+<Callout type="idea" title="モデルはネイティブのツール呼び出しに対応している必要があります">
+  OCR はツール呼び出しを通じてコードを読み取り、コメントを投稿します。モデルが native tool calls に対応していない場合は `No tool calls parsed` が発生します。FishXCode の `claude-fable-5-2` と `gpt-6.2-sol` はどちらもツール呼び出しに対応しています。
+</Callout>
+
+## 4. 確認して実行する
+
+まず接続をテストします。
+
+```bash
+ocr llm test
+```
+
+`Connection test successful` が表示されたら、レビューを実行します。
+
+```bash
+cd my-project
+ocr review
+```
+
+指定した範囲をスキャンすることもできます。
+
+```bash
+ocr scan
+```
+
+## 5. 公式設定に戻す
+
+```bash
+ocr config set provider anthropic
+```
+
+または `ocr config provider` を再実行して組み込みプロバイダーを選択します。カスタムプロバイダーの設定は `~/.opencodereview/config.json` に残るため、対応する `custom_providers` の項目を手動で削除できます。
+
+## 6. よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| `ocr llm test` で 401 が返る | `api_key` が設定されていない、またはコピーが不完全です |
+| リクエストが 404 になる | `url` と `protocol` が一致していません。Anthropic はルートアドレス、OpenAI は `/v1` を使います |
+| 403 / モデルが利用不可 | Key のグループにそのモデルが含まれていません |
+| `No tool calls parsed` | モデルがネイティブのツール呼び出しに対応していない、またはリクエストがプロキシで書き換えられています。`claude-fable-5-2` / `gpt-6.2-sol` に切り替えてください |
+| 大規模リポジトリのレビューがタイムアウトする | `--timeout`（タスクの分数）または `timeout_sec`（1 リクエストの秒数）を調整してください |
+| 設定を間違えたのでやり直したい | `~/.opencodereview/config.json` の該当項目を削除するか、`ocr config provider` でリセットしてください |
+
+公式リファレンス：[OpenCodeReview：Configuration](https://github.com/alibaba/open-code-review/blob/main/pages/src/content/docs/en/configuration.md)。

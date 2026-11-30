@@ -1,12 +1,131 @@
 ---
 title: Oh My Pi で FishXCode を使う
 navTitle: Oh My Pi
-description: Oh My Pi で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: ~/.omp/agent/models.yml に FishXCode プロバイダーを宣言し、Anthropic Messages または OpenAI プロトコルで Oh My Pi を動かします。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Oh My Pi（`omp`）** を対象としています（npm パッケージ `@oh-my-pi/pi-coding-agent`、確認バージョン 19.3.0、日付 2026-11-30）。Stencil Labs が保守する Pi のフォークで、`anthropic-messages`、`openai-completions`、`openai-responses` などのカスタムエンドポイントに対応しています。
+</Callout>
 
-<ClientGuide name="Oh My Pi" icon="/img/clients/omp.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 一、FishXCode Key の準備
 
-Oh My Pi は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは Anthropic Messages + `claude-fable-5-2` を例にします。グループは `claude` または `claudemax` を選択してください。
+3. GPT モデルを使う場合は、Codex 系グループの Key に切り替え、`api` を `openai-completions` または `openai-responses` に変更します。
+
+| モデル | 必要なグループ | `api` の値 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 二、Oh My Pi のインストール
+
+```bash tab="macOS / Linux"
+curl -fsSL https://omp.sh/install | sh
+```
+
+```powershell tab="Windows PowerShell"
+irm https://omp.sh/install.ps1 | iex
+```
+
+```bash tab="Homebrew"
+brew install can1357/tap/omp
+```
+
+Bun でインストールすることもできます（Bun ≥ 1.4.4）：`bun install -g @oh-my-pi/pi-coding-agent`。インストール後の確認：
+
+```bash
+omp --version
+```
+
+## 三、models.yml の設定
+
+`~/.omp/agent/models.yml`（`.yaml` も可）を編集し、以下を追加します：
+
+```yaml tab="Anthropic Messages（Claude モデル）"
+providers:
+  fishxcode:
+    baseUrl: https://api.fishxcode.com
+    api: anthropic-messages
+    apiKey: FISHXCODE_API_KEY
+    models:
+      - id: claude-fable-5-2
+        name: Claude Fable 5.2
+        contextWindow: 200000
+        maxTokens: 32000
+```
+
+```yaml tab="OpenAI Chat Completions（GPT モデル）"
+providers:
+  fishxcode-openai:
+    baseUrl: https://api.fishxcode.com/v1
+    api: openai-completions
+    apiKey: FISHXCODE_API_KEY
+    models:
+      - id: gpt-6.2-sol
+        name: GPT-6.2 Sol
+        contextWindow: 128000
+        maxTokens: 32000
+```
+
+キーの環境変数を設定します：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永続化。ターミナルの再起動が必要）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="環境変数名の使用を推奨">
+  `models.yml` の `apiKey` はデフォルトで**環境変数名**として解決されるため、`FISHXCODE_API_KEY` と書き、Key の実体は環境変数に入れてください。`sk-...` のようなリテラル値を直接書くこともできますが、バージョン管理にコミットしないでください。
+</Callout>
+
+<Callout type="warn" title="baseUrl とプロトコルを揃える">
+  `anthropic-messages` はルートアドレス `https://api.fishxcode.com`、`openai-completions` / `openai-responses` は `https://api.fishxcode.com/v1` を入力します。
+</Callout>
+
+<Callout type="idea" title="ツールスキーマが拒否される場合">
+  Anthropic 互換エンドポイントの中には、リクエスト内の `strict` ツールフィールドを拒否するものがあります。Claude モデルで会話はできるのにツール呼び出しが 400 を返す場合は、そのプロバイダーの下に `disableStrictTools: true` を追加して再試行してください。
+</Callout>
+
+## 四、起動と検証
+
+まずプロバイダーが読み込まれていることを確認します：
+
+```bash
+omp models fishxcode
+```
+
+表示されない場合は YAML のインデントとファイルパスを確認してください。次に非対話のリクエストを 1 回実行します：
+
+```bash
+omp -p --model fishxcode/claude-fable-5-2 "「Oh My Pi は FishXCode に接続済み」とだけ返信してください"
+```
+
+対話モードでは `omp` を起動し、`/model` で `fishxcode/claude-fable-5-2` を選択します。
+
+## 五、公式設定に戻す
+
+1. `models.yml` から `fishxcode` プロバイダーのノードを削除します。
+2. `FISHXCODE_API_KEY` 環境変数を解除します。
+3. `omp` を再起動し、`/model` で公式モデルを選択します。
+
+## 六、よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| プロバイダーが表示されない | YAML のインデントエラー、またはファイルが `~/.omp/agent/models.yml` にありません |
+| 401 | `apiKey` が指す環境変数が存在せず、有効なリテラル値もないか、Key 自体が無効です。Key を環境変数に入れ、`apiKey` には変数名を書くことを推奨します |
+| 404 | `baseUrl` と `api` が不一致です。Anthropic はルートアドレス、OpenAI は `/v1` を使います |
+| 403 / モデル利用不可 | Key のグループにそのモデルが含まれていません。Claude には `claude` / `claudemax` が必要です |
+| ツール呼び出しが 400 を返す（Anthropic プロトコル） | `disableStrictTools: true` を追加してください |
+| コンテキストが早すぎる段階で圧縮される | `contextWindow` を大きくするか、`maxContextWindow` を設定して拡張コンテキストを使用してください |
+
+公式リファレンス：[Oh My Pi：Model and Provider Configuration](https://github.com/can1357/oh-my-pi/blob/main/docs/models.md)、[Oh My Pi 公式サイト](https://omp.sh)。

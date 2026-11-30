@@ -1,12 +1,157 @@
 ---
-title: Sử dụng FishXCode với Kilo CLI
+title: Tích hợp FishXCode trong Kilo CLI
 navTitle: Kilo CLI
-description: Tìm hiểu cách cấu hình FishXCode trong Kilo CLI và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Khai báo nhà cung cấp tùy chỉnh trong ~/.config/kilo/kilo.jsonc và gọi FishXCode bằng bộ chuyển đổi AI SDK.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Kilo Code CLI 1.0 trở lên** (`npm install -g @kilocode/cli`, phiên bản đã xác minh 7.8.40, ngày 2026-11-30). Cấu hình của Kilo CLI cùng nguồn gốc với OpenCode, tích hợp endpoint tùy chỉnh qua nút `provider`, hỗ trợ các bộ chuyển đổi như `@ai-sdk/anthropic`, `@ai-sdk/openai-compatible`. Phiên bản tiện ích IDE xem tại [Kilo Code](/vi/kilo).
+</Callout>
 
-<ClientGuide name="Kilo CLI" icon="/img/clients/kilocode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key của nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị Key FishXCode
 
-Kilo CLI kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy giao thức Anthropic + `claude-fable-5-2` làm ví dụ, chọn nhóm `claude` hoặc `claudemax`.
+3. Khi dùng mô hình GPT, hãy đổi sang Key của nhóm hệ Codex và đổi `npm` thành bộ chuyển đổi OpenAI.
+
+| Mô hình | Nhóm yêu cầu | Bộ chuyển đổi `npm` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | `@ai-sdk/anthropic` |
+| `claude-opus-5-5` | `claudemax` | `@ai-sdk/anthropic` |
+| `gpt-6.2-sol` | Hệ Codex | `@ai-sdk/openai-compatible` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `@ai-sdk/openai-compatible` |
+
+## 2. Cài đặt Kilo CLI
+
+```bash
+npm install -g @kilocode/cli
+```
+
+Sau khi cài đặt, xác minh:
+
+```bash
+kilo --version
+```
+
+## 3. Cấu hình provider
+
+Kilo CLI đọc các tệp cấu hình sau (cấp dự án được ưu tiên):
+
+1. Toàn cục: `~/.config/kilo/kilo.jsonc` (thư mục cấu hình trên Windows có thể khác)
+2. Cấp dự án: `./kilo.jsonc` hoặc `./.kilo/kilo.jsonc`
+
+Mở tệp cấu hình toàn cục, thêm nhà cung cấp FishXCode và mô hình mặc định:
+
+```jsonc tab="Giao thức Anthropic"
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "model": "fishxcode/claude-fable-5-2",
+  "provider": {
+    "fishxcode": {
+      "npm": "@ai-sdk/anthropic",
+      "name": "FishXCode",
+      "options": {
+        "baseURL": "https://api.fishxcode.com/v1",
+        "apiKey": "{env:FISHXCODE_API_KEY}"
+      },
+      "models": {
+        "claude-fable-5-2": {
+          "name": "Claude Fable 5.2",
+          "limit": {
+            "context": 200000,
+            "output": 32000
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+```jsonc tab="Giao thức OpenAI"
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "model": "fishxcode-openai/gpt-6.2-sol",
+  "provider": {
+    "fishxcode-openai": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "FishXCode OpenAI",
+      "options": {
+        "baseURL": "https://api.fishxcode.com/v1",
+        "apiKey": "{env:FISHXCODE_API_KEY}"
+      },
+      "models": {
+        "gpt-6.2-sol": {
+          "name": "GPT-6.2 Sol",
+          "limit": {
+            "context": 128000,
+            "output": 32000
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Đặt biến môi trường cho khóa:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell (ghi vĩnh viễn, cần mở lại terminal)"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="baseURL phải có /v1">
+  Dù dùng bộ chuyển đổi Anthropic hay OpenAI, `baseURL` đều điền `https://api.fishxcode.com/v1`. AI SDK sẽ nối thêm `/messages` hoặc `/chat/completions` trên cơ sở này.
+</Callout>
+
+<Callout type="warn" title="Cấu hình cấp dự án và mở rộng biến">
+  Tệp `kilo.jsonc` cấp dự án hỗ trợ `{env:...}` khác với cấu hình toàn cục. Nếu biến không có hiệu lực trong thư mục dự án, hãy chuyển sang cấu hình toàn cục, hoặc tạm thời ghi Key trực tiếp (lưu ý không commit lên Git).
+</Callout>
+
+## 4. Khởi động và xác minh
+
+Trước tiên liệt kê mô hình:
+
+```bash
+kilo models fishxcode
+```
+
+Sau khi thấy `claude-fable-5-2`, hãy khởi động:
+
+```bash
+cd my-project
+kilo
+```
+
+Trong TUI, dùng `/models` để chọn mô hình, hoặc dùng trực tiếp `model` mặc định trong cấu hình. Gửi lời nhắc thử nghiệm:
+
+```text
+Chỉ trả lời: Kilo CLI đã tích hợp FishXCode
+```
+
+Cũng có thể dùng `/connect` để vào cấu hình nhà cung cấp tương tác, nhưng bộ chuyển đổi `npm` tùy chỉnh vẫn cần khai báo trong `kilo.jsonc`.
+
+## 5. Chuyển về cấu hình chính thức
+
+1. Xóa nút `provider.fishxcode` khỏi `kilo.jsonc` và đổi `model` về mô hình chính thức.
+2. Hủy biến môi trường `FISHXCODE_API_KEY`.
+3. Khởi động lại `kilo`.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| `kilo models fishxcode` trống | `kilo.jsonc` sai cú pháp (JSONC cho phép chú thích, nhưng ngoặc phải khớp), hoặc tên bộ chuyển đổi `npm` viết sai |
+| 401 | `FISHXCODE_API_KEY` chưa có hiệu lực; trước tiên chạy `echo $FISHXCODE_API_KEY` trong terminal hiện tại để xác nhận |
+| 404 | `baseURL` thiếu `/v1`, hoặc `npm` không khớp giao thức |
+| Mô hình không khả dụng / 403 | Nhóm của Key không bao gồm mô hình đó. Claude và GPT cần tạo Key của nhóm tương ứng riêng |
+| Gọi công cụ báo lỗi | Bổ sung khả năng `tool_call` trong `models.<id>` hoặc điều chỉnh `limit`; một số mô hình mặc định chưa khai báo khả năng công cụ |
+| Không tìm thấy tệp cấu hình trên Windows | Dùng `kilo config` hoặc `kilo --version` để xem đường dẫn cấu hình thực tế |
+
+Tham khảo chính thức: [Kilo CLI](https://kilocode.ai/docs/code-with-ai/platforms/cli), [Kilo: OpenAI Compatible Providers](https://kilocode.ai/docs/ai-providers/openai-compatible).

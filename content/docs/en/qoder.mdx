@@ -1,12 +1,91 @@
 ---
 title: Using FishXCode with Qoder
 navTitle: Qoder
-description: Learn how to configure FishXCode in Qoder and call available models through the OpenAI-compatible API.
+description: Add FishXCode's OpenAI- or Anthropic-compatible endpoint to Qoder IDE's custom models; Qoder CLI does not support custom models.
 ---
 
+<Callout type="info" title="Scope">
+  This page applies to **Qoder IDE** (verified 2026-11-30; the download page does not list a version number). Qoder IDE supports adding custom OpenAI Compatible / Anthropic Compatible models; **Qoder CLI supports only built-in providers and does not accept a custom Base URL**.
+</Callout>
 
-<ClientGuide name="Qoder" icon="/img/clients/generic.svg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> First time here? Complete [account registration and top-up](/en/account) first, then create an API key for the matching group in the console.
 
-## Platform Notes
+## 1. Prepare a FishXCode Key
 
-Qoder connects using the OpenAI-compatible protocol. If the client provides custom Base URL / API Key fields, fill them in with the details above; if it only supports OpenAI-compatible endpoints, make sure the URL includes `/v1`.
+1. Open the [API Keys](https://fishxcode.com/keys) page and create a key.
+2. This page uses OpenAI Compatible with `gpt-6.2-sol` as the example, so choose a Codex-family group (such as `codex-plus` or `codex-team`).
+3. To use Claude models, switch to a key from the `claude` or `claudemax` group and choose Anthropic Compatible.
+
+| Model | Required group | Provider type |
+| - | - | - |
+| `gpt-6.2-sol` | Codex family | OpenAI Compatible |
+| `claude-fable-5-2` | `claude` or `claudemax` | Anthropic Compatible |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | OpenAI Compatible |
+
+<Callout type="warn" title="Qoder CLI does not support custom endpoints">
+  The CLI only lets you choose from Qoder's built-in provider list. Although `~/.qoder/settings.json` has a `providers` field, there is currently no usable custom `baseUrl` entry point. The method on this page applies only to Qoder IDE.
+</Callout>
+
+## 2. Install Qoder IDE
+
+Download the installer for your platform from [qoder.com/download](https://qoder.com/download):
+
+- macOS 14 or later
+- Windows
+- Linux (deb / rpm)
+
+After installation, sign in to your Qoder account.
+
+## 3. Add a Custom Model
+
+1. Open **Settings → Models**.
+2. Click **Add model → Provider → Custom**.
+3. Choose **OpenAI Compatible** or **Anthropic Compatible**.
+4. Fill in the values below:
+
+| Setting | Value |
+| - | - |
+| Base URL | `https://api.fishxcode.com/v1` (for Anthropic, use `https://api.fishxcode.com`) |
+| API Key | Your FishXCode key |
+| Model ID | `gpt-6.2-sol` (or the actual Claude model ID) |
+
+5. For OpenAI Compatible you can also choose **Chat Completions API** or **Responses API**; FishXCode supports both.
+6. To add several models, click **Add Model ID** for each one.
+7. Click **Validate and add model**, and save after validation passes.
+
+<Callout type="warn" title="The two protocols use different Base URLs">
+  OpenAI Compatible uses `https://api.fishxcode.com/v1`; Anthropic Compatible uses the root address `https://api.fishxcode.com`. Do not add `/v1` to the Anthropic address.
+</Callout>
+
+## 4. Launch and Verify
+
+1. Select the newly added model in Qoder's model selector.
+2. Create a new session and send a test prompt:
+
+   ```text
+   Reply only with: Qoder is connected to FishXCode
+   ```
+
+3. Then have Qoder read a project file to confirm tool calls work.
+
+<Callout type="idea" title="BYOK and Credits">
+  With your own key (BYOK), regular conversations do not consume Qoder Credits; however, features such as Repo Wiki may still consume Credits. In BYOK mode, multimodal capabilities such as image and video may be unavailable.
+</Callout>
+
+## 5. Switch Back to the Official Configuration
+
+1. Go to **Settings → Models** and delete the FishXCode custom model.
+2. Switch back to an official Qoder model in the model selector.
+
+## 6. FAQ
+
+| Symptom | Cause and fix |
+| - | - |
+| Validation fails (401) | The key is wrong, or it was entered in another provider's field |
+| Validation fails (404) | The Base URL and provider type do not match |
+| 403 / model unavailable | The key's group does not include the model. `gpt-6.2-sol` requires a Codex-family group |
+| Tool calls fail after adding the model | Confirm the model ID is correct and the key has permission; if needed, retry with `gpt-6.2-sol` |
+| Custom models are missing in the CLI | The CLI does not support custom providers; this is a product limitation |
+| Multimodal capabilities are missing | Image and video capabilities are restricted in BYOK mode; this is expected behavior |
+
+Official references: [Qoder: Custom Models](https://docs.qoder.com/qoder/custom-models.md), [Qoder CLI model notes](https://docs.qoder.com/cli/model.md).

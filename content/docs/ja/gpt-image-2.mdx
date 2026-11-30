@@ -8,13 +8,18 @@ navTitle: GPT-Image-2 画像生成
 始める前に、次のものを用意してください：
 
 1. FishXCode のアカウント
-2. API キーは `fishxlab` グループに所属している必要があります。他のグループでは `gpt-image-2` にアクセスできません。
+2. **`fishxlab` グループ**の API Token
+3. アカウントに利用可能な残高があること
 
 トークンの取得：
 
-- コンソール：[https://fishxcode.com/keys](https://fishxcode.com/keys)
+1. コンソールの [API キー](https://fishxcode.com/keys) ページを開き、**API キーを作成**をクリックします。
+2. **グループは必ず `fishxlab` を選択してください**（画像・動画・音声生成グループ）。`gpt-image-2` は現在このグループでのみ利用可能で、他のグループのキーではモデルが利用できない旨のエラーになります。
+3. 保存後、`sk-xxx` 形式のトークンをコピーします。
 
-
+<Callout type="idea" title="ヒント">
+  すでに別のグループ（`claude`、`codex-plus` など）のキーをお持ちの場合、それをそのまま `gpt-image-2` の呼び出しには使えません。`fishxlab` グループのキーを別途作成してください。グループとモデルの対応については、[料金ルールとグループ](/ja/billing-groups) をご覧ください。
+</Callout>
 
 ## オープンソースの GUI ツール
 

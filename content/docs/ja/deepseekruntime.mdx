@@ -1,12 +1,127 @@
 ---
-title: DeepSeekRuntime で FishXCode を使う
+title: DeepSeek Harness で FishXCode を使う
 navTitle: DeepSeekRuntime
-description: DeepSeekRuntime で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: DeepSeek Harness の Models 設定にカスタムモデル API を追加し、Anthropic Messages または OpenAI プロトコルで FishXCode に接続します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **DeepSeek Harness（`dsh`）Web UI** を対象としています（npm パッケージ `@deepseek-ai/dsh`、確認バージョン 0.2.2-rc.5、日付 2026-11-30）。DeepSeek Harness は **developer preview** 段階にあり、設定構造はバージョンによって変わる可能性があります。カスタムモデル API をサポートしており、OpenAI Chat Completions、OpenAI Responses、Anthropic Messages、Gemini API の 4 種類のプロトコルを選択できます。
+</Callout>
 
-<ClientGuide name="DeepSeekRuntime" icon="/img/clients/dsh.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 一、FishXCode Key の準備
 
-DeepSeekRuntime は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは Anthropic Messages + `claude-fable-5-2` を例にします。グループは `claude` または `claudemax` を選択してください。
+3. GPT モデルを使う場合は、Codex 系グループの Key に切り替え、プロトコルを OpenAI Chat Completions または OpenAI Responses に変更します。
+
+| モデル | 必要なグループ | API プロトコル |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | Anthropic Messages |
+| `claude-opus-5-5` | `claudemax` | Anthropic Messages |
+| `gpt-6.2-sol` | Codex 系 | OpenAI Chat Completions / Responses |
+| `gemini-3.6-flash` | `gemini` | Gemini API |
+
+## 二、DeepSeek Harness の起動
+
+Node.js が必要です（24.9 以上を推奨）：
+
+```bash
+npx @deepseek-ai/dsh web
+```
+
+デフォルトでは `http://127.0.0.1:3080` で Web UI が開きます。`--no-open` を付けると、サービスを起動するだけでブラウザは自動的に開きません。
+
+## 三、カスタムモデル API の追加
+
+1. **Settings → Models** を開きます。
+2. **Add model provider** をクリックし、カードを **Custom model API** に切り替えます。
+3. 次の表に従って入力します：
+
+| 設定項目 | 入力値 |
+| - | - |
+| Provider ID | `fishxcode`（小文字。作成後は変更不可） |
+| Display name | `FishXCode` |
+| Base URL | `https://api.fishxcode.com` |
+| API protocol | `Anthropic Messages` |
+| API Key | あなたの FishXCode Key |
+| Models | `claude-fable-5-2` |
+
+4. モデル行を展開し、**Context window**（例：`200000`）と **Max output tokens**（例：`32000`）を追加します。
+5. 保存すると、モデルはモデルセレクターに表示され、すぐに反映されます。サービスの再起動は不要です。
+
+<Callout type="warn" title="Base URL はプロトコルで決まる">
+  - **Anthropic Messages**：ルートアドレス `https://api.fishxcode.com` を入力します。アダプターが `/v1/messages` を要求します。
+  - **OpenAI Chat Completions / Responses**：`https://api.fishxcode.com/v1` を入力します。
+  - **Gemini API**：バージョン番号を含むアドレス `https://api.fishxcode.com/v1beta` を入力します。
+  1 つのプロバイダーでは 1 つのプロトコルしか使えません。Claude と GPT を同時に使う場合は、カスタムプロバイダーを 2 つ追加してください。
+</Callout>
+
+### モデルの自動取得
+
+**Models** の下にある **Fetch available models** をクリックすると、dsh がエンドポイントの `GET /models` を呼び出し、検索可能な一覧を表示します。取得に失敗した場合や返却形式を認識できない場合は、モデル ID を直接手入力してください。どちらの方法でも結果は同じです。
+
+### 設定ファイルを使う場合（任意）
+
+上記の操作は `$DSH_HOME/profiles/web/cordis.patch.yml` に書き込まれます（`DSH_HOME` のデフォルトは `~/.dsh`）。このファイルを直接編集することもできます：
+
+```yaml
+- id: llm-pi-ai
+  config:
+    providers:
+      fishxcode:
+        apiKeyEnv: FISHXCODE_API_KEY
+        api: anthropic-messages
+        baseURL: https://api.fishxcode.com
+        models:
+          - id: claude-fable-5-2
+```
+
+OpenAI プロトコルの場合は次のように変更します：
+
+```yaml
+- id: llm-pi-ai
+  config:
+    providers:
+      fishxcode-openai:
+        apiKeyEnv: FISHXCODE_API_KEY
+        api: openai-completions
+        baseURL: https://api.fishxcode.com/v1
+        models:
+          - id: gpt-6.2-sol
+```
+
+<Callout type="warn" title="上書きはセクション全体の置換">
+  Cordis の設定上書きは、そのエントリの設定全体を置き換えます。既存の `llm-pi-ai` エントリを変更する場合は、そこに含まれる他のプロバイダーやフィールドを残し、消してしまわないように注意してください。
+</Callout>
+
+## 四、起動と検証
+
+1. モデルセレクターで `claude-fable-5-2` を選択します。同時に新しいセッションのデフォルトモデルになります。
+2. テストプロンプトを送信します：
+
+   ```text
+   「DeepSeek Harness は FishXCode に接続済み」とだけ返信してください
+   ```
+
+3. 続けて Agent にファイルを 1 つ読み取らせ、ツール呼び出しが正常に機能することを確認します。
+
+## 五、公式設定に戻す
+
+1. **Settings → Models** に入り、`fishxcode` カスタムプロバイダーを削除します。
+2. DeepSeek カードに公式 Key を再入力するか、他のプロバイダーを選択します。
+
+## 六、よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| `MISSING_CREDENTIAL` | Key が保存されていないか、`apiKeyEnv` が指す環境変数が存在しません |
+| `UNKNOWN_MODEL` | モデルがそのプロバイダーのモデル一覧に追加されていないか、ID の綴りが一致していません |
+| モデル取得が 401 を返す | Key が無効です。エンドポイントが `/models` を提供しない場合は手動追加に切り替えてください |
+| 404 | プロトコルと Base URL が一致していません。Anthropic はルートアドレス、OpenAI は `/v1`、Gemini は `/v1beta` を使います |
+| ゲートウェイが全リクエストを拒否（OpenAI プロトコル） | リクエスト形状が OpenAI と完全には一致していません。`cordis.patch.yml` のルートまたはモデルで `compat.supportsDeveloperRole: false` と `compat.maxTokensField: max_tokens` を試してください |
+| 403 / モデル利用不可 | Key のグループにそのモデルが含まれていません。Claude には `claude` / `claudemax` が必要です |
+| Effort メニューが表示されない | 手動追加したモデルはデフォルトで推論レベルを宣言しません。モデルオプションで Reasoning levels を有効にしてください |
+
+公式リファレンス：[DeepSeek Harness：Configure models](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/providers.md)、[DeepSeek Harness ドキュメント](https://deepseek-harness.github.io/deepseek-harness/)。

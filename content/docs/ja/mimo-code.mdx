@@ -1,12 +1,127 @@
 ---
 title: MiMo Code で FishXCode を使う
 navTitle: MiMo Code
-description: MiMo Code で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: MiMo Code の mimocode.jsonc で OpenAI 互換プロバイダーを宣言し、リクエストを FishXCode に向けます。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Xiaomi MiMo Code CLI**（npm パッケージ `@mimo-ai/cli`、コマンド `mimo`、検証バージョン 0.1.18、日付 2026-11-30）を対象とします。MiMo Code は `@ai-sdk/openai-compatible` アダプター経由でカスタムの OpenAI 互換エンドポイントに接続できます。公式がドキュメント化しているのは現在 OpenAI 互換プロトコルのみです。
+</Callout>
 
-<ClientGuide name="MiMo Code" icon="/img/clients/mcode.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで対応するグループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 1. FishXCode Key の準備
 
-MiMo Code は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは `gpt-6.2-sol` を使用するため、グループは Codex 系（`codex-plus`、`codex-team` など）を選択します。
+
+| モデル | 必要なグループ |
+| - | - |
+| `gpt-6.2-sol` | Codex 系（`codex-plus`、`codex-team` など） |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` |
+| `grok-4.7` | `grok` |
+
+## 2. MiMo Code のインストール
+
+```bash tab="macOS / Linux"
+curl -fsSL https://mimo.xiaomi.com/install | bash
+```
+
+```powershell tab="Windows PowerShell"
+powershell -ep Bypass -c "irm https://mimo.xiaomi.com/install.ps1 | iex"
+```
+
+インストール後に確認します：
+
+```bash
+mimo --version
+```
+
+## 3. FishXCode プロバイダーの設定
+
+`~/.config/mimocode/mimocode.jsonc`（Windows は `%LOCALAPPDATA%\mimocode\mimocode.jsonc`、`MIMOCODE_HOME` で設定ディレクトリを上書き可能）を編集し、以下を追加します：
+
+```jsonc tab="~/.config/mimocode/mimocode.jsonc"
+{
+  "model": "fishxcode/gpt-6.2-sol",
+  "provider": {
+    "fishxcode": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "FishXCode",
+      "options": {
+        "baseURL": "https://api.fishxcode.com/v1",
+        "apiKey": "{env:FISHXCODE_API_KEY}"
+      },
+      "models": {
+        "gpt-6.2-sol": {
+          "name": "GPT-6.2 Sol",
+          "limit": {
+            "context": 128000,
+            "output": 32000
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+キーの環境変数を設定します：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（恒久的に書き込み、ターミナルの再起動が必要）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="baseURL の /v1 は増減させない">
+  FishXCode の OpenAI 互換ルートアドレスは `https://api.fishxcode.com` で、MiMo Code のアダプターが baseURL の後ろに `/chat/completions` を付加します。そのためここには `https://api.fishxcode.com/v1` を入力し、完全なパスを書いたり `/v1` を省略したりしないでください。
+</Callout>
+
+<Callout type="idea" title="自分で設定したモデルだけを表示したい">
+  モデル一覧に大量の組み込みモデルが混ざるのを避けたい場合は、設定で `only_configured_models` を有効にすると（現在のバージョンが対応している場合）、セレクターにカスタムプロバイダーのモデルだけが表示されます。
+</Callout>
+
+## 4. 起動と確認
+
+まずプロバイダーのモデルを一覧表示します：
+
+```bash
+mimo models fishxcode
+```
+
+`gpt-6.2-sol` が表示されたら起動します：
+
+```bash
+cd my-project
+mimo
+```
+
+TUI で `/model` を開いて `fishxcode/gpt-6.2-sol` を選択し、テストプロンプトを送信します：
+
+```text
+「MiMo Code は FishXCode に接続済み」とだけ返してください
+```
+
+さらに MiMo にプロジェクトのファイルを読ませ、ツール呼び出しが正常に動くことを確認します。
+
+## 5. 公式設定に戻す
+
+1. `mimocode.jsonc` の `provider.fishxcode` ノードを削除し、`model` を公式モデルに戻します。
+2. `FISHXCODE_API_KEY` 環境変数を解除します。
+3. `mimo` を再起動します。
+
+## 6. よくある質問
+
+| 症状 | 原因と対処 |
+| - | - |
+| `mimo models fishxcode` が空 | 設定ファイルの JSONC 構文エラー、または `npm` アダプター名の誤り |
+| 401 | `FISHXCODE_API_KEY` が有効になっていない。現在のターミナルで正しい Key を出力できるか確認する |
+| 404 | `baseURL` に `/v1` が欠けている、または `/chat/completions` を余分に書いている |
+| 403 / モデル利用不可 | Key のグループにそのモデルが含まれていない。`gpt-6.2-sol` には Codex 系グループが必要 |
+| モデルは応答するがツールを呼び出さない | `models.<id>` の下にツール能力の設定を追加するか、`gpt-6.2-sol` に切り替えて再試行する |
+| Claude モデルを使いたい | 公式がドキュメント化しているのは現在 OpenAI 互換アダプターのみ。OpenAI 互換エンドポイントで Claude モデル ID を呼び出すことは試せますが、ツール呼び出しやキャッシュの挙動は保証されません。本番環境では Anthropic プロトコルを明示的にサポートするクライアントへの切り替えを推奨します |
+
+公式リファレンス：[MiMo Code 公式サイト](https://mimo.xiaomi.com/coder)、[MiMo Code GitHub リポジトリ](https://github.com/XiaomiMiMo/MiMo-Code)。

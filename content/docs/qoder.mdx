@@ -1,12 +1,91 @@
 ---
 title: 在 Qoder 中接入 FishXCode
 navTitle: Qoder
-description: 了解如何在 Qoder 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: 在 Qoder IDE 的自定义模型中添加 FishXCode 的 OpenAI 或 Anthropic 兼容端点；Qoder CLI 不支持自定义模型。
 ---
 
+<Callout type="info" title="适用范围">
+  本页适用于 **Qoder IDE**（核实日期 2026-11-30，下载页未标注版本号）。Qoder IDE 支持添加自定义 OpenAI Compatible / Anthropic Compatible 模型；**Qoder CLI 只支持内置供应商，不支持自定义 Base URL**。
+</Callout>
 
-<ClientGuide name="Qoder" icon="/img/clients/generic.svg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？请先完成 [账户注册与充值](/account)，并在控制台创建对应分组的 API Key。
 
-## 平台说明
+## 一、准备 FishXCode Key
 
-Qoder 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+1. 打开 [API 密钥](https://fishxcode.com/keys) 页面创建 Key。
+2. 本页以 OpenAI Compatible + `gpt-6.2-sol` 为例，分组选择 Codex 系（如 `codex-plus`、`codex-team`）。
+3. 使用 Claude 模型时，改用 `claude` 或 `claudemax` 分组的 Key，并选择 Anthropic Compatible。
+
+| 模型 | 所需分组 | Provider 类型 |
+| - | - | - |
+| `gpt-6.2-sol` | Codex 系 | OpenAI Compatible |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | Anthropic Compatible |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | OpenAI Compatible |
+
+<Callout type="warn" title="Qoder CLI 不支持自定义端点">
+  CLI 只允许从 Qoder 内置的供应商列表中选择。`~/.qoder/settings.json` 虽有 `providers` 字段，但目前没有可用的自定义 `baseUrl` 入口。本页的方法仅适用于 Qoder IDE。
+</Callout>
+
+## 二、安装 Qoder IDE
+
+从 [qoder.com/download](https://qoder.com/download) 下载对应平台安装包：
+
+- macOS 14 及以上
+- Windows
+- Linux（deb / rpm）
+
+安装后登录 Qoder 账号。
+
+## 三、添加自定义模型
+
+1. 打开 **Settings → Models**。
+2. 点击 **Add model → Provider → Custom**。
+3. 选择 **OpenAI Compatible** 或 **Anthropic Compatible**。
+4. 按下表填写：
+
+| 配置项 | 填写值 |
+| - | - |
+| Base URL | `https://api.fishxcode.com/v1`（Anthropic 则填 `https://api.fishxcode.com`） |
+| API Key | 你的 FishXCode Key |
+| Model ID | `gpt-6.2-sol`（或实际 Claude 模型 ID） |
+
+5. OpenAI Compatible 还可以选择 **Chat Completions API** 或 **Responses API**；FishXCode 两种都支持。
+6. 需要多个模型时，点击 **Add Model ID** 逐个添加。
+7. 点击 **Validate and add model**，验证通过后保存。
+
+<Callout type="warn" title="两类协议的 Base URL 不同">
+  OpenAI Compatible 填 `https://api.fishxcode.com/v1`；Anthropic Compatible 填根地址 `https://api.fishxcode.com`。不要给 Anthropic 地址再加 `/v1`。
+</Callout>
+
+## 四、启动并验证
+
+1. 在 Qoder 的模型选择器中选择刚添加的模型。
+2. 新建会话，发送测试提示：
+
+   ```text
+   请只回复：Qoder 已接入 FishXCode
+   ```
+
+3. 再让 Qoder 读取一个项目文件，确认工具调用正常。
+
+<Callout type="idea" title="BYOK 与 Credits">
+  使用自带 Key（BYOK）时，普通对话不消耗 Qoder Credits；但 Repo Wiki 等功能仍可能消耗 Credits。BYOK 模式下图像/视频等多模态能力可能不可用。
+</Callout>
+
+## 五、切回官方配置
+
+1. 进入 **Settings → Models**，删除 FishXCode 自定义模型。
+2. 在模型选择器中切回 Qoder 官方模型。
+
+## 六、常见问题
+
+| 现象 | 原因与处理 |
+| - | - |
+| Validate 失败（401） | Key 错误，或填到了其他供应商的输入框 |
+| Validate 失败（404） | Base URL 与 Provider 类型不匹配 |
+| 403 / 模型不可用 | Key 分组不包含该模型。`gpt-6.2-sol` 需要 Codex 系分组 |
+| 模型添加后无法调用工具 | 确认模型 ID 正确且 Key 有权限；必要时改用 `gpt-6.2-sol` |
+| 在 CLI 中找不到自定义模型 | CLI 不支持自定义供应商，属产品限制 |
+| 多模态能力缺失 | BYOK 模式下图像/视频能力受限，属预期行为 |
+
+官方参考：[Qoder：Custom Models](https://docs.qoder.com/qoder/custom-models.md)、[Qoder CLI 模型说明](https://docs.qoder.com/cli/model.md)。

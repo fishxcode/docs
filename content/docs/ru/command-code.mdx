@@ -1,12 +1,131 @@
 ---
-title: Использование FishXCode с Command Code
+title: Подключение FishXCode в Command Code
 navTitle: Command Code
-description: Узнайте, как настроить FishXCode в Command Code и вызывать доступные модели через API, совместимый с OpenAI.
+description: Объявите поставщика FishXCode в ~/.commandcode/providers.json и используйте BYOK через протокол Anthropic Messages или OpenAI.
 ---
 
+<Callout type="info" title="Область применения">
+  Эта страница относится к **Command Code CLI** (npm-пакет `command-code`, команда `cmd`, в Windows — `cmdc`, дата проверки 2026-11-30). BYOK (собственный ключ) в Command Code поддерживает три протокола — `openai-completions`, `openai-responses` и `anthropic-messages`; сейчас функция помечена как Beta.
+</Callout>
 
-<ClientGuide name="Command Code" icon="/img/clients/commandcode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Впервые здесь? Сначала завершите [регистрацию аккаунта и пополнение](/ru/account) и создайте в консоли API Key нужной группы.
 
-## Особенности платформы
+## 1. Подготовка ключа FishXCode
 
-Command Code подключается через протокол, совместимый с OpenAI. Если клиент поддерживает собственные поля Base URL / API Key, заполните их данными выше; если он работает только с эндпоинтами, совместимыми с OpenAI, убедитесь, что адрес содержит `/v1`.
+1. Откройте страницу [ключей](https://fishxcode.com/keys) и создайте ключ.
+2. На этой странице в качестве примера используется Anthropic Messages + `claude-fable-5-2`, поэтому выберите группу `claude` или `claudemax`.
+3. Для моделей GPT используйте ключ группы семейства Codex и измените `api` на `openai-completions` или `openai-responses`.
+
+| Модель | Нужная группа | Значение `api` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` или `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Семейство Codex | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. Установка Command Code
+
+Требуется Node.js 22 или выше:
+
+```bash
+npm install -g command-code
+```
+
+После установки проверьте:
+
+```bash
+cmd --version
+```
+
+В Windows вместо `cmd` используется `cmdc`.
+
+## 3. Настройка providers.json
+
+Отредактируйте `~/.commandcode/providers.json`. Обратите внимание: ключ верхнего уровня — в единственном числе `provider`:
+
+```jsonc tab="Anthropic Messages (модели Claude)"
+{
+  "provider": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseURL": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "{env:FISHXCODE_API_KEY}",
+      "models": {
+        "claude-fable-5-2": {}
+      }
+    }
+  }
+}
+```
+
+```jsonc tab="OpenAI Chat Completions (модели GPT)"
+{
+  "provider": {
+    "fishxcode-openai": {
+      "name": "FishXCode OpenAI",
+      "baseURL": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "{env:FISHXCODE_API_KEY}",
+      "models": {
+        "gpt-6.2-sol": {}
+      }
+    }
+  }
+}
+```
+
+Задайте переменную окружения с ключом:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-your-fishxcode-key"
+```
+
+```powershell tab="Windows PowerShell (постоянная запись, нужен перезапуск терминала)"
+setx FISHXCODE_API_KEY "sk-your-fishxcode-key"
+```
+
+<Callout type="warn" title="apiKey принимает только ссылку, а не буквальный ключ">
+  `apiKey` в `providers.json` поддерживает ссылки `{env:VAR}`, `$ENV`, `!command` или `false`, но не принимает буквальное значение `sk-...`. Ключ, вставленный интерактивно через `/connect`, сохраняется отдельно в `~/.commandcode/auth.json`.
+</Callout>
+
+<Callout type="idea" title="К Anthropic-адресу автоматически добавляется /v1">
+  Для `anthropic-messages` указывайте корневой адрес `https://api.fishxcode.com` — Command Code запросит `/v1/messages`; для протокола OpenAI указывайте `https://api.fishxcode.com/v1`.
+</Callout>
+
+## 4. Запуск и проверка
+
+Сначала выведите список моделей:
+
+```bash
+cmd --list-models
+```
+
+Можно также запустить `cmd` и выбрать модель через `/model` или посмотреть поставщиков в `/connect`. Отправьте тестовый запрос:
+
+```text
+Ответь только: Command Code подключён к FishXCode
+```
+
+<Callout type="idea" title="Полностью локальный запуск">
+  По умолчанию Command Code проводит управление сеансом через свой бэкенд. Добавьте `--local-only`, чтобы запросы вообще не шли через бэкенд Command Code и вызывали только настроенный вами эндпоинт FishXCode.
+</Callout>
+
+## 5. Возврат к официальной конфигурации
+
+1. Удалите узел `provider.fishxcode` из `providers.json`.
+2. Удалите переменную окружения `FISHXCODE_API_KEY`.
+3. Снова запустите `cmd` и выберите официальную модель.
+
+## 6. Частые вопросы
+
+| Симптом | Причина и решение |
+| - | - |
+| Поставщик не загружается | Ключ верхнего уровня записан во множественном числе `providers`, или `models` оформлен как массив |
+| 401 | `{env:FISHXCODE_API_KEY}` не разрешается в значение, или учётные данные не сохранены через `/connect` |
+| 404 | `baseURL` не соответствует `api`. Для Anthropic используется корневой адрес, для OpenAI — `/v1` |
+| 403 / модель недоступна | Группа ключа не содержит эту модель. Claude требует `claude` / `claudemax` |
+| Список моделей пуст | Опечатка в ID модели под `models` или модель не разрешена группе ключа |
+| Ошибка функции BYOK | Функция всё ещё помечена как Beta: сначала обновите `command-code` до последней версии |
+
+Официальные материалы: [Command Code: BYOK](https://commandcode.ai/docs/byok).

@@ -1,15 +1,62 @@
 ---
-title: Cherry Studio で FishXCode を使う
+title: Cherry Studio で FishXCode を使用する
 navTitle: Cherry Studio
-description: Cherry Studio の New API プロバイダーで FishXCode のモデルを追加、検証、利用します。
+description: Cherry Studio に組み込まれた New API プロバイダーで FishXCode に接続し、モデル追加、接続チェック、会話の確認までを説明します。
 ---
 
-New API は 1 つのルート URL で OpenAI Chat、OpenAI Responses、Anthropic Messages、Gemini に対応します。
+Cherry Studio には **New API** プロバイダーが組み込まれており、同じアドレスで OpenAI Chat、OpenAI Responses、Anthropic Messages、Gemini の各プロトコルを自動的に使い分けられます。FishXCode に接続するときはこの入口を優先して使用し、通常の OpenAI プロバイダーのような `/v1` 付きアドレスの書き方を流用しないでください。
 
-## FishXCode キーを準備
+## 1. FishXCode の Key を準備する
 
-対応するグループでキーを作成し、設定 → モデルサービス → New API を開きます。API アドレスは /v1 を付けず https://api.fishxcode.com にします。モデル ID を追加して接続を確認し、プロバイダーを有効にします。
+1. 先に [アカウント登録とチャージ](/ja/account) を完了します。
+2. [API Key](https://fishxcode.com/keys) ページを開いて Key を作成します。
+3. 使用する予定のモデルに応じてグループを選択します。たとえば本チュートリアルでは `claude-fable-5-2` を使用するため、Key のグループは `claude` または `claudemax` を選択します。
 
-<Callout type="warn" title="注意">
-  キーのグループはモデルと一致させます。Claude、GPT、Gemini、GLM/DeepSeek には別々のプロバイダーを作成します。
+<Callout type="warn" title="1 つの Key で異なるグループのモデルを混在させない">
+  Claude、GPT、Gemini、GLM/DeepSeek はそれぞれ異なるグループに属します。これらを同時に使う場合は、対応するグループの Key を別々に作成し、Cherry Studio にもプロバイダーを個別に追加してください。詳しくは [料金ルールとグループ](/ja/billing-groups) を参照してください。
 </Callout>
+
+## 2. New API プロバイダーを追加する
+
+1. [Cherry Studio](https://cherryai.com.cn/) をインストールして開きます。
+2. 左側の **設定（歯車アイコン）→ モデルサービス → New API** をクリックします。
+3. 以下の表のとおり入力します。
+
+| 設定項目 | 入力値 |
+| - | - |
+| API キー | あなたの FishXCode Key（`sk-...` の形式） |
+| API アドレス | `https://api.fishxcode.com` |
+
+<Callout type="idea" title="ここにはルートアドレスを入力し、/v1 は付けません">
+  Cherry Studio はモデルが使うプロトコルに応じて `/v1` または `/v1beta` を自動的に追加します。`https://api.fishxcode.com/v1` を入力したり、`/chat/completions` などの完全なリクエストパスを貼り付けたりしないでください。`#` を付けるのも避けてください。
+</Callout>
+
+## 3. モデルを追加して検査する
+
+1. New API プロバイダーのページで **管理 / モデルリストを取得** をクリックします。
+2. モデル ID `claude-fable-5-2` を選択するか手動で追加します。
+3. **検査 / 接続チェック** をクリックし、追加したモデルを選んでテストを実行します。
+4. 検査に合格したら、プロバイダー右上の**有効化スイッチ**をオンにします。
+
+モデルリストの取得に失敗しても、手動での追加には影響しません。モデル ID は [対応モデル](/ja/models) と完全に一致している必要があります。
+
+## 4. 会話を開始して確認する
+
+1. Cherry Studio のメイン画面に戻り、新しい会話を作成します。
+2. 上部のモデルセレクターで **New API → claude-fable-5-2** を選択します。
+3. `「FishXCode との接続に成功しました」とだけ返してください` と送信します。
+
+正常な応答が返れば接続完了です。連続した推論が必要な質問を送り、マルチターンの会話が正常か確認することもできます。
+
+## 5. よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| モデルが存在しない、または権限がないと表示される | モデル ID が完全か、Key のグループにそのモデルが含まれているか確認してください。Claude モデルは `claude` / `claudemax` グループを使用します |
+| 401 が返る | API Key が誤っている、削除済み、または有効化されていません。完全な Key をコピーし直してください |
+| 403 が返る | まずモデルとグループの権限を確認し、次にコンソールのエラーログで具体的な原因を確認してください |
+| 検査に失敗するが使用したい | まず API アドレスがルートアドレスのみになっているか確認し、次に **コンソール → 使用ログ** でリクエストが FishXCode に届いているか確認してください |
+| 一部のプロトコルだけ失敗する | 旧バージョンで他プロトコルの古いアドレスが保存されている場合は、New API 設定で古いアドレスを消去してから再検査してください |
+| GPT / Gemini / 中国製モデルに切り替えたい | 対応するグループの FishXCode Key を新規作成し、プロバイダーをもう 1 つ追加してください。Claude グループの Key をそのまま流用しないでください |
+
+公式リファレンス：[Cherry Studio：New API 設定](https://docs.cherryai.com.cn/pre-basic/providers/newapi)、[カスタムプロバイダー](https://docs.cherryai.com.cn/pre-basic/providers/zi-ding-yi-fu-wu-shang)。

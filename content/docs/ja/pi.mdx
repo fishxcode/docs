@@ -1,12 +1,149 @@
 ---
 title: Pi で FishXCode を使う
 navTitle: Pi
-description: Pi で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: Pi の models.json にカスタムプロバイダーを追加し、Anthropic Messages または OpenAI 互換プロトコルで FishXCode を呼び出します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Pi Coding Agent** を対象としています（npm パッケージ `@earendil-works/pi-coding-agent`、確認バージョン 1.7.0、日付 2026-11-30）。Pi は `anthropic-messages`、`openai-completions`、`openai-responses`、`google-generative-ai` などのカスタムエンドポイントに対応しており、FishXCode を直接接続できます。
+</Callout>
 
-<ClientGuide name="Pi" icon="/img/clients/pi.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 一、FishXCode Key の準備
 
-Pi は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは `claude-fable-5-2` を使用し、グループは `claude` または `claudemax` を選択します。GPT モデルを使う場合は Codex 系グループの Key に変更してください。
+
+| モデル | 必要なグループ | Pi プロトコル |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `openai-completions` または `openai-responses` |
+| `gemini-3.6-flash` | `gemini` | `google-generative-ai` |
+
+## 二、Pi のインストール
+
+```bash tab="macOS / Linux"
+curl -fsSL https://pi.dev/install.sh | sh
+```
+
+```powershell tab="Windows PowerShell"
+powershell -c "irm https://pi.dev/install.ps1 | iex"
+```
+
+```bash tab="npm（Node.js ≥ 22.19 が必要）"
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+```
+
+インストール後の確認：
+
+```bash
+pi --version
+```
+
+## 三、models.json の設定
+
+Pi のユーザーレベル設定ディレクトリはデフォルトで `~/.pi/agent` で、`PI_CODING_AGENT_DIR` で上書きできます。`~/.pi/agent/models.json` を編集または新規作成します。
+
+### 方式 A：Anthropic Messages（Claude モデル）
+
+```json tab="~/.pi/agent/models.json"
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseUrl": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "$FISHXCODE_API_KEY",
+      "models": [
+        {
+          "id": "claude-fable-5-2",
+          "name": "Claude Fable 5.2",
+          "contextWindow": 200000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+### 方式 B：OpenAI Chat Completions（GPT モデル）
+
+```json tab="~/.pi/agent/models.json"
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "fishxcode-openai": {
+      "name": "FishXCode OpenAI",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "$FISHXCODE_API_KEY",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "contextWindow": 128000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+キーの環境変数を設定します（`apiKey` 内の `$FISHXCODE_API_KEY` はリクエスト時に展開されます）：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永続化。ターミナルの再起動が必要）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="プロトコルとアドレスを揃える">
+  `anthropic-messages` の `baseUrl` にはルートアドレス `https://api.fishxcode.com` を入力します（Pi は `/v1/messages` を要求します）。`openai-completions` の `baseUrl` には `/v1` が必須です。両者を混在させることはできません。
+</Callout>
+
+## 四、起動と検証
+
+読み込まれているモデルを一覧表示します：
+
+```bash
+pi --list-models fishxcode
+```
+
+`claude-fable-5-2` が表示されたら、モデルを指定して直接起動できます：
+
+```bash
+cd my-project
+pi --model fishxcode/claude-fable-5-2
+```
+
+`pi` を起動してから `/model` で選択し、`Ctrl+S` でデフォルトモデルに設定することもできます。テストプロンプトを送信します：
+
+```text
+「Pi は FishXCode に接続済み」とだけ返信してください
+```
+
+## 五、公式設定に戻す
+
+1. `~/.pi/agent/models.json` から `fishxcode` ノードを削除するか、ファイル全体をバックアップ先へ移動します。
+2. `FISHXCODE_API_KEY` 環境変数を解除します。
+3. `/login` で公式プロバイダーに再ログインし、`/model` でモデルを切り替えます。
+
+## 六、よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| `/model` に FishXCode のモデルが表示されない | `models.json` の JSON 構文エラー、または `$FISHXCODE_API_KEY` が値に解決されていません（Pi は認証情報を解決できない場合、モデルを表示しません） |
+| 401 / Unauthorized | 環境変数が有効になっていないか、Key のコピーが不完全です |
+| 404 | `baseUrl` と `api` が不一致です。Anthropic はルートアドレス、OpenAI は `/v1` を使います |
+| モデル利用不可 / 403 | Key のグループにそのモデルが含まれていません。Claude には `claude` / `claudemax`、GPT には Codex 系グループが必要です |
+| models.json の変更が反映されない | `/model` を開くとファイルが再読み込みされます。それでも反映されない場合は Pi を終了して開き直してください |
+| コンテキストや出力が途中で切れる | モデルの実際の能力に合わせて `contextWindow` と `maxTokens` を調整してください |
+
+公式リファレンス：[Pi：Choose a Model](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md)、[Pi：Models Configuration](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models-configuration.md)。

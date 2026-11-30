@@ -1,12 +1,131 @@
 ---
-title: Sử dụng FishXCode với Oh My Pi
+title: Kết nối FishXCode trong Oh My Pi
 navTitle: Oh My Pi
-description: Tìm hiểu cách cấu hình FishXCode trong Oh My Pi và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Khai báo nhà cung cấp FishXCode trong ~/.omp/agent/models.yml, điều khiển Oh My Pi bằng Anthropic Messages hoặc giao thức OpenAI.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Oh My Pi (`omp`)** (gói npm `@oh-my-pi/pi-coding-agent`, phiên bản xác minh 19.3.0, ngày 2026-11-30). Đây là bản nhánh Pi do Stencil Labs bảo trì, hỗ trợ các endpoint tùy chỉnh `anthropic-messages`, `openai-completions`, `openai-responses`, v.v.
+</Callout>
 
-<ClientGuide name="Oh My Pi" icon="/img/clients/omp.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [Đăng ký tài khoản và nạp tiền](/vi/account) trước, và tạo API Key cho nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị FishXCode Key
 
-Oh My Pi kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [API Key](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy Anthropic Messages + `claude-fable-5-2` làm ví dụ, chọn nhóm `claude` hoặc `claudemax`.
+3. Khi dùng mô hình GPT, hãy đổi sang Key nhóm Codex và đổi `api` thành `openai-completions` hoặc `openai-responses`.
+
+| Mô hình | Nhóm yêu cầu | Giá trị `api` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Nhóm Codex | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. Cài đặt Oh My Pi
+
+```bash tab="macOS / Linux"
+curl -fsSL https://omp.sh/install | sh
+```
+
+```powershell tab="Windows PowerShell"
+irm https://omp.sh/install.ps1 | iex
+```
+
+```bash tab="Homebrew"
+brew install can1357/tap/omp
+```
+
+Cũng có thể cài bằng Bun (Bun ≥ 1.4.4): `bun install -g @oh-my-pi/pi-coding-agent`. Xác minh sau khi cài:
+
+```bash
+omp --version
+```
+
+## 3. Cấu hình models.yml
+
+Sửa `~/.omp/agent/models.yml` (cũng hỗ trợ `.yaml`), thêm:
+
+```yaml tab="Anthropic Messages (mô hình Claude)"
+providers:
+  fishxcode:
+    baseUrl: https://api.fishxcode.com
+    api: anthropic-messages
+    apiKey: FISHXCODE_API_KEY
+    models:
+      - id: claude-fable-5-2
+        name: Claude Fable 5.2
+        contextWindow: 200000
+        maxTokens: 32000
+```
+
+```yaml tab="OpenAI Chat Completions (mô hình GPT)"
+providers:
+  fishxcode-openai:
+    baseUrl: https://api.fishxcode.com/v1
+    api: openai-completions
+    apiKey: FISHXCODE_API_KEY
+    models:
+      - id: gpt-6.2-sol
+        name: GPT-6.2 Sol
+        contextWindow: 128000
+        maxTokens: 32000
+```
+
+Đặt biến môi trường cho khóa:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell (ghi vĩnh viễn, cần mở lại terminal)"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="Nên dùng tên biến môi trường">
+  `apiKey` trong `models.yml` mặc định được phân giải theo **tên biến môi trường**, nên hãy viết `FISHXCODE_API_KEY` và đặt giá trị thực của Key trong biến môi trường. Cũng có thể viết trực tiếp giá trị `sk-...`, nhưng đừng commit nó vào hệ thống quản lý phiên bản.
+</Callout>
+
+<Callout type="warn" title="baseUrl phải khớp giao thức">
+  `anthropic-messages` điền địa chỉ gốc `https://api.fishxcode.com`; `openai-completions` / `openai-responses` điền `https://api.fishxcode.com/v1`.
+</Callout>
+
+<Callout type="idea" title="Khi schema công cụ bị từ chối">
+  Một số endpoint tương thích Anthropic từ chối trường công cụ `strict` trong yêu cầu. Nếu mô hình Claude trò chuyện được nhưng gọi công cụ báo 400, hãy thêm `disableStrictTools: true` dưới nhà cung cấp đó rồi thử lại.
+</Callout>
+
+## 4. Khởi chạy và xác minh
+
+Trước tiên xác nhận nhà cung cấp đã tải:
+
+```bash
+omp models fishxcode
+```
+
+Nếu không thấy, kiểm tra thụt lề YAML và đường dẫn tệp. Sau đó chạy thử một yêu cầu không tương tác:
+
+```bash
+omp -p --model fishxcode/claude-fable-5-2 "Chỉ trả lời: Oh My Pi đã kết nối FishXCode"
+```
+
+Ở chế độ tương tác, khởi chạy `omp`, dùng `/model` chọn `fishxcode/claude-fable-5-2`.
+
+## 5. Quay lại cấu hình chính thức
+
+1. Xóa nút nhà cung cấp `fishxcode` trong `models.yml`.
+2. Bỏ biến môi trường `FISHXCODE_API_KEY`.
+3. Khởi động lại `omp`, dùng `/model` chọn mô hình chính thức.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Nhà cung cấp không xuất hiện | Thụt lề YAML sai, hoặc tệp không nằm ở `~/.omp/agent/models.yml` |
+| 401 | Biến môi trường mà `apiKey` trỏ tới không tồn tại và không có giá trị trực tiếp dùng được, hoặc Key không hợp lệ. Nên đặt Key vào biến môi trường và viết tên biến vào `apiKey` |
+| 404 | `baseUrl` không khớp `api`. Anthropic dùng địa chỉ gốc, OpenAI dùng `/v1` |
+| 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình đó. Claude cần `claude` / `claudemax` |
+| Gọi công cụ trả về 400 (giao thức Anthropic) | Thêm `disableStrictTools: true` |
+| Ngữ cảnh bị nén quá sớm | Tăng `contextWindow`, hoặc đặt `maxContextWindow` và dùng ngữ cảnh mở rộng |
+
+Tham khảo chính thức: [Oh My Pi: Model and Provider Configuration](https://github.com/can1357/oh-my-pi/blob/main/docs/models.md), [Trang chủ Oh My Pi](https://omp.sh).

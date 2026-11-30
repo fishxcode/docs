@@ -1,12 +1,113 @@
 ---
 title: Using FishXCode with Zed Agent
 navTitle: Zed Agent
-description: Learn how to configure FishXCode in Zed Agent and call available models through the OpenAI-compatible API.
+description: Add an OpenAI-compatible or Anthropic-compatible custom provider pointing to FishXCode in Zed's Agent Panel.
 ---
 
+<Callout type="info" title="Scope">
+  This page applies to the **Agent Panel built into the Zed editor** (verified version 1.30.2, dated 2026-11-30). Zed supports `openai_compatible` and `anthropic_compatible` custom providers, and FishXCode works with both protocols.
+</Callout>
 
-<ClientGuide name="Zed Agent" icon="/img/clients/zed.webp" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> First time here? Complete [account registration and top-up](/en/account) first, then create an API key for the matching group in the console.
 
-## Platform Notes
+## 1. Prepare a FishXCode Key
 
-Zed Agent connects using the OpenAI-compatible protocol. If the client provides custom Base URL / API Key fields, fill them in with the details above; if it only supports OpenAI-compatible endpoints, make sure the URL includes `/v1`.
+1. Open the [API Keys](https://fishxcode.com/keys) page and create a key.
+2. This page uses the OpenAI-compatible protocol with `gpt-6.2-sol`, so choose a Codex-family group (such as `codex-plus` or `codex-team`).
+3. To use Claude models, switch to a key from the `claude` or `claudemax` group and use the Anthropic-compatible configuration in section 2.
+
+| Model | Required group | Zed provider type |
+| - | - | - |
+| `gpt-6.2-sol` | Codex family | `openai_compatible` |
+| `claude-fable-5-2` | `claude` or `claudemax` | `anthropic_compatible` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai_compatible` |
+
+## 2. Configure the Custom Provider
+
+Open `settings.json` (`~/.config/zed/settings.json` on macOS / Linux, `%APPDATA%\Zed\settings.json` on Windows), or run `agent: open settings` from the command palette to open the Agent settings UI.
+
+### Option A: OpenAI-compatible (GPT models)
+
+```json tab="settings.json"
+{
+  "language_models": {
+    "openai_compatible": {
+      "fishxcode": {
+        "api_url": "https://api.fishxcode.com/v1",
+        "available_models": [
+          {
+            "name": "gpt-6.2-sol",
+            "display_name": "GPT-6.2 Sol",
+            "max_tokens": 128000,
+            "max_output_tokens": 32000
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+### Option B: Anthropic-compatible (Claude models)
+
+```json tab="settings.json"
+{
+  "language_models": {
+    "anthropic_compatible": {
+      "fishxcode-anthropic": {
+        "api_url": "https://api.fishxcode.com",
+        "available_models": [
+          {
+            "name": "claude-fable-5-2",
+            "display_name": "Claude Fable 5.2",
+            "max_tokens": 200000,
+            "max_output_tokens": 32000
+          }
+        ]
+      }
+    }
+  }
+}
+```
+
+### Enter the API key
+
+**Do not put the key in `settings.json`.** Use either of the following:
+
+- In the Agent settings UI (`agent: open settings`), go to **LLM Providers**, click **Add Provider**, choose the matching type, and fill in the Provider Name, API URL, Model ID, Context Window, and API Key.
+- Or set the `FISHXCODE_API_KEY` environment variable (Zed derives the variable name from the provider name; check the name shown in the settings UI).
+
+<Callout type="warn" title="The two protocols use different addresses">
+  For `openai_compatible`, set `api_url` to `https://api.fishxcode.com/v1`; for `anthropic_compatible`, set `api_url` to the root address `https://api.fishxcode.com` — Zed requests `/v1/messages` itself.
+</Callout>
+
+## 3. Launch and Verify
+
+1. Save `settings.json`; Zed reloads it automatically.
+2. Open the Agent Panel on the right and click the model selector; confirm that `GPT-6.2 Sol` (or `Claude Fable 5.2`) appears.
+3. Select the model and send a test prompt:
+
+   ```text
+   Reply only with: Zed Agent is connected to FishXCode
+   ```
+
+4. Then have the agent read a file to confirm tool calls work.
+
+## 4. Switch Back to the Official Configuration
+
+1. Delete the corresponding node from `settings.json`: `language_models.openai_compatible.fishxcode` or `language_models.anthropic_compatible.fishxcode-anthropic`.
+2. Delete the corresponding provider in the Agent settings UI.
+3. Unset the environment variable you created for the provider (check the name shown in the Agent settings UI), then select an official model in the model selector again.
+
+## 5. FAQ
+
+| Symptom | Cause and fix |
+| - | - |
+| Custom models are missing from the model selector | `settings.json` has a JSON syntax error, or the changes were not saved. Use Zed's JSON validation hints to check |
+| 401 / missing api key | The key was not entered in the Agent settings UI, and the environment variable did not take effect |
+| 404 | The protocol and address do not match. OpenAI uses `/v1`, Anthropic uses the root address |
+| The model appears but requests fail | `name` must be the exact FishXCode model ID (case- and dot-sensitive) |
+| The agent cannot call tools | Custom models are not in Zed's known capability table by default. Confirm you are using `gpt-6.2-sol` or a Claude model, and enable tool capability in the model settings |
+| Want both model families at once | Configure both the `openai_compatible` and `anthropic_compatible` nodes, each with a key from the matching group (Zed reads only one key per provider, so use two provider names) |
+
+Official references: [Zed: Use API Access](https://zed.dev/docs/ai/use-api-access), [Zed: LLM Providers](https://zed.dev/docs/ai/llm-providers).

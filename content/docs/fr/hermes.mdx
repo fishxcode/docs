@@ -1,6 +1,7 @@
 ---
 title: Utiliser FishXCode avec Hermes
 navTitle: Hermes
+description: Connectez Hermes Agent à FishXCode via un endpoint compatible OpenAI : installation, configuration interactive ou manuelle, vérification et dépannage.
 ---
 
 <Callout type="info" title="Présentation du projet">
@@ -46,6 +47,10 @@ Le service démarre par défaut sur `http://127.0.0.1:8787`.
 
 ### Installer Hermes Agent CLI
 
+```bash tab="Miroir Chine continentale (recommandé)"
+curl -fsSL https://res1.hermesagent.org.cn/install.sh | bash
+```
+
 ```bash tab="Installateur officiel"
 curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash
 ```
@@ -67,6 +72,10 @@ source ~/.bashrc
 ```
 
 Si vous utilisez Windows PowerShell, fermez simplement le terminal puis rouvrez-le.
+
+<Callout type="idea" title="Conseil">
+  Si vous installez depuis la Chine continentale, privilégiez le miroir fourni par `https://hermesagent.org.cn` : le taux de réussite y est généralement plus élevé.
+</Callout>
 
 ## Configurer FishXCode
 
@@ -119,7 +128,7 @@ touch ~/.hermes/.env
 Ensuite, placez votre token dans `~/.hermes/.env` :
 
 ```bash
-OPENAI_API_KEY=sk-your-fishxcode-token
+OPENAI_API_KEY=sk-your-fishxcode-key
 ```
 
 Puis écrivez ceci dans `~/.hermes/config.yaml` :

@@ -1,12 +1,138 @@
 ---
-title: Sử dụng FishXCode với Grok Build
+title: Tích hợp FishXCode trong Grok Build
 navTitle: Grok Build
-description: Tìm hiểu cách cấu hình FishXCode trong Grok Build và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Thêm mô hình tùy chỉnh trong ~/.grok/config.toml và gọi FishXCode qua Anthropic Messages hoặc giao thức OpenAI.
 ---
 
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này áp dụng cho **Grok Build CLI do xAI phát hành** (lệnh `grok`, gói npm `@xai-official/grok` 1.0.92, ngày xác minh 2026-11-30). Mô hình tùy chỉnh của Grok Build hỗ trợ ba backend `chat_completions`, `responses`, `messages`, FishXCode đều có thể tích hợp.
+</Callout>
 
-<ClientGuide name="Grok Build" icon="/img/clients/grok.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key của nhóm tương ứng trong bảng điều khiển.
 
-## Ghi chú về nền tảng
+## 1. Chuẩn bị Key FishXCode
 
-Grok Build kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+1. Mở trang [Khóa API](https://fishxcode.com/keys) để tạo Key.
+2. Trang này lấy Anthropic Messages + `claude-fable-5-2` làm ví dụ, chọn nhóm `claude` hoặc `claudemax`.
+3. Khi dùng mô hình GPT, hãy đổi sang Key của nhóm hệ Codex và chọn backend `chat_completions` hoặc `responses`.
+
+| Mô hình | Nhóm yêu cầu | `api_backend` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` hoặc `claudemax` | `messages` |
+| `claude-opus-5-5` | `claudemax` | `messages` |
+| `gpt-6.2-sol` | Hệ Codex | `chat_completions` / `responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `chat_completions` |
+
+## 2. Cài đặt Grok Build
+
+```bash tab="macOS / Linux / Git Bash"
+curl -fsSL https://x.ai/cli/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://x.ai/cli/install.ps1 | iex
+```
+
+Sau khi cài đặt, xác minh:
+
+```bash
+grok --version
+```
+
+Lần khởi động đầu tiên sẽ mở trình duyệt để đăng nhập tài khoản xAI. Khi dùng mô hình tùy chỉnh, đăng nhập không bắt buộc, nhưng giữ đăng nhập cũng không ảnh hưởng đến cấu hình FishXCode.
+
+## 3. Cấu hình mô hình tùy chỉnh
+
+Mở `~/.grok/config.toml`, thêm đoạn mô hình:
+
+```toml tab="Anthropic Messages (mô hình Claude)"
+[model.fishxcode-claude]
+model = "claude-fable-5-2"
+name = "FishXCode Claude Fable 5.2"
+base_url = "https://api.fishxcode.com/v1"
+api_backend = "messages"
+context_window = 200000
+max_completion_tokens = 32000
+extra_headers = { "x-api-key" = "sk-你的FishXCode-Token", "anthropic-version" = "2023-06-01" }
+
+[models]
+default = "fishxcode-claude"
+```
+
+```toml tab="OpenAI Chat Completions (mô hình GPT)"
+[model.fishxcode-gpt]
+model = "gpt-6.2-sol"
+name = "FishXCode GPT-6.2 Sol"
+base_url = "https://api.fishxcode.com/v1"
+api_backend = "chat_completions"
+env_key = "FISHXCODE_API_KEY"
+context_window = 128000
+max_completion_tokens = 32000
+
+[models]
+default = "fishxcode-gpt"
+```
+
+Khi dùng giao thức OpenAI, hãy đặt biến môi trường:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell (ghi vĩnh viễn, cần mở lại terminal)"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="Cách xác thực của backend messages khác biệt">
+  Anthropic Messages dùng header yêu cầu `x-api-key`, không dùng `Authorization: Bearer`. Vì vậy backend `messages` nên đặt Key trong `extra_headers`, đồng thời mang theo `anthropic-version = "2023-06-01"`. Chỉ backend `chat_completions` / `responses` mới dùng `api_key` hoặc `env_key`.
+</Callout>
+
+<Callout type="idea" title="Cách viết base_url">
+  Khi `api_backend = "messages"`, Grok sẽ yêu cầu `<base_url>/messages`, vì vậy `base_url` phải ghi tới `/v1` (`https://api.fishxcode.com/v1`), yêu cầu cuối cùng là `https://api.fishxcode.com/v1/messages`. Backend OpenAI cũng tương tự.
+</Callout>
+
+## 4. Khởi động và xác minh
+
+Liệt kê các mô hình đã nạp:
+
+```bash
+grok models
+```
+
+Sau khi thấy `fishxcode-claude`, hãy khởi động giao diện tương tác:
+
+```bash
+cd my-project
+grok
+```
+
+Chọn mô hình đó trong `/model`, hoặc dùng trực tiếp mô hình mặc định để gửi lời nhắc thử nghiệm:
+
+```text
+Chỉ trả lời: Grok Build đã tích hợp FishXCode
+```
+
+Cũng có thể không vào TUI mà chạy một lần trực tiếp:
+
+```bash
+grok -p "Chỉ trả lời OK" -m fishxcode-claude
+```
+
+## 5. Chuyển về cấu hình chính thức
+
+1. Xóa đoạn `[model.fishxcode-*]` trong `config.toml` và đổi `[models] default` về mô hình chính thức.
+2. Hủy biến môi trường `FISHXCODE_API_KEY` (nếu đã dùng `env_key`).
+3. Khởi động lại `grok`.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| `grok models` không hiển thị mô hình tùy chỉnh | `config.toml` sai cú pháp TOML, hoặc tên đoạn không phải `[model.<tên>]` |
+| 401 | Backend `messages` chưa đặt Key trong `extra_headers`, hoặc biến môi trường mà `env_key` trỏ tới đang trống |
+| 404 | `base_url` thiếu `/v1`; backend `messages` nên để Grok tự nối thêm `/messages` |
+| 403 / mô hình không khả dụng | Nhóm của Key không bao gồm mô hình đó. Claude cần nhóm `claude` / `claudemax` |
+| Hội thoại dài bị nén quá sớm | `context_window` đặt quá nhỏ, hãy tăng theo ngữ cảnh thực tế của mô hình |
+| Mô hình trả lời được nhưng gọi công cụ bất thường | Thử lại với `claude-fable-5-2` hoặc `gpt-6.2-sol`; một số mô hình không hỗ trợ đầy đủ việc gọi công cụ |
+
+Tham khảo chính thức: [Grok Build: Custom Models](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/11-custom-models.md), [Tài liệu Grok Build](https://docs.x.ai/build/overview).

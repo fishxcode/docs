@@ -1,12 +1,141 @@
 ---
-title: Fx で FishXCode を使う
-navTitle: Fx
-description: Fx で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+title: fx で FishXCode を使う
+navTitle: fx
+description: ~/.fx/settings.json にカスタム接続を追加し、Anthropic Messages または OpenAI プロトコルで FishXCode を呼び出します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **fx ターミナル Agent** を対象としています（確認バージョン 0.0.18、日付 2026-11-30。公式では依然として Experimental と表示されています）。fx のカスタム接続は `openai-chat-completions`、`openai-responses`、`anthropic-messages` の 3 プロトコルに対応しており、FishXCode はいずれも接続できます。
+</Callout>
 
-<ClientGuide name="Fx" icon="/img/clients/fx.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 一、FishXCode Key の準備
 
-Fx は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは Anthropic Messages + `claude-fable-5-2` を例にします。グループは `claude` または `claudemax` を選択してください。
+3. GPT モデルを使う場合は、Codex 系グループの Key に切り替え、プロトコルを OpenAI 互換に変更します。
+
+| モデル | 必要なグループ | `protocol` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `openai-chat-completions` / `openai-responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai-chat-completions` |
+
+## 二、fx のインストール
+
+```bash
+curl -fsSL https://fx.sh/setup.sh | bash
+```
+
+インストール後の確認：
+
+```bash
+fx --version
+```
+
+## 三、カスタム接続の設定
+
+`~/.fx/settings.json` を編集し、トップレベルの `providers` の下に接続を追加します：
+
+```jsonc tab="Anthropic Messages（Claude モデル）"
+{
+  "provider": "fishxcode",
+  "providers": {
+    "fishxcode": {
+      "protocol": "anthropic-messages",
+      "base_url": "https://api.fishxcode.com/v1",
+      "auth": {
+        "type": "bearer",
+        "env": "FISHXCODE_API_KEY"
+      },
+      "model_metadata": {
+        "claude-fable-5-2": {
+          "context_window": 200000,
+          "max_output_tokens": 32000,
+          "supports_tool_use": true
+        }
+      }
+    }
+  },
+  "models": {
+    "fishxcode": "claude-fable-5-2"
+  }
+}
+```
+
+```jsonc tab="OpenAI Chat Completions（GPT モデル）"
+{
+  "provider": "fishxcode-openai",
+  "providers": {
+    "fishxcode-openai": {
+      "protocol": "openai-chat-completions",
+      "base_url": "https://api.fishxcode.com/v1",
+      "auth": {
+        "type": "bearer",
+        "env": "FISHXCODE_API_KEY"
+      },
+      "model_metadata": {
+        "gpt-6.2-sol": {
+          "context_window": 128000,
+          "max_output_tokens": 32000,
+          "supports_tool_use": true
+        }
+      }
+    }
+  },
+  "models": {
+    "fishxcode-openai": "gpt-6.2-sol"
+  }
+}
+```
+
+キーの環境変数を設定します：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永続化。ターミナルの再起動が必要）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="base_url はプレフィックスで、fx がパスを補完する">
+  fx は `base_url` の後ろに `/chat/completions`、`/responses`、または `/messages` を追加します。そのため Anthropic Messages と OpenAI プロトコルのどちらも `https://api.fishxcode.com/v1` を入力し、最終的にそれぞれ `/v1/messages` と `/v1/chat/completions` が要求されます。
+</Callout>
+
+## 四、起動と検証
+
+接続を選択して起動します：
+
+```bash
+fx provider fishxcode
+fx
+```
+
+セッション内で `/provider` または `/model` を使って切り替えることもできます。テストプロンプトを送信します：
+
+```text
+「fx は FishXCode に接続済み」とだけ返信してください
+```
+
+## 五、公式設定に戻す
+
+1. `settings.json` の `providers` から FishXCode 接続を削除し、`models` と `provider` の対応する項目も取り除きます。
+2. `FISHXCODE_API_KEY` 環境変数を解除します。
+3. `fx` を再起動し、公式プロバイダーを選択します。
+
+## 六、よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| `fx provider fishxcode` がエラーになる | 接続名の綴りが一致していません。接続名には英字・数字・アンダースコア・ハイフンが使え、先頭は英字である必要があります |
+| 401 | `FISHXCODE_API_KEY` が現在のターミナルにエクスポートされていません |
+| 404 | `base_url` に `/v1` が不足しているか、完全な `/chat/completions` パスを誤って記述しています |
+| 403 / モデル利用不可 | Key のグループにそのモデルが含まれていません |
+| 自動圧縮のタイミングがおかしい | `model_metadata` で `context_window` と `max_output_tokens` を補完してください |
+| ツール呼び出しが使えない | `supports_tool_use: true` であること、およびモデル自体がツール呼び出しに対応していることを確認してください |
+| 設定の読み込みに失敗し、未知のフィールドが通知される | fx はフィールド名を厳密に検証します。エラーに示されたパスに従って綴りを修正してください |
+
+公式リファレンス：[fx：Custom model connections](https://fx.sh/docs/configure-fx/custom-model-connections)。

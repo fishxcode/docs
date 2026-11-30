@@ -1,12 +1,145 @@
 ---
-title: Senpi (OmO Native) で FishXCode を使う
-navTitle: Senpi (OmO Native)
-description: Senpi (OmO Native) で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+title: Senpi で FishXCode を使用する
+navTitle: Senpi
+description: ~/.senpi/agent/models.json で FishXCode プロバイダーを宣言し、Anthropic Messages または OpenAI プロトコルで Senpi を動かす方法を説明します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Senpi（OmO Native）**（npm パッケージ `@code-yeongyu/senpi`、確認日 2026-11-30）を対象としています。Senpi は `openai-completions`、`openai-responses`、`anthropic-messages`、`google-generative-ai` などのカスタムエンドポイントをサポートしており、FishXCode を直接接続できます。
+</Callout>
 
-<ClientGuide name="Senpi (OmO Native)" icon="/img/clients/senpi.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、先に [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 1. FishXCode の Key を準備する
 
-Senpi (OmO Native) は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API Key](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは Anthropic Messages + `claude-fable-5-2` を例にし、グループは `claude` または `claudemax` を選択します。
+3. GPT モデルを使う場合は Codex 系グループの Key に切り替え、`api` を `openai-completions` または `openai-responses` に変更します。
+
+| モデル | 必要なグループ | `api` の値 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. Senpi をインストールする
+
+Bun（1.4 以降）の使用を推奨します。
+
+```bash
+bun add -g @code-yeongyu/senpi
+```
+
+npm / pnpm / yarn でグローバルインストールすることもできます（npm の場合は Node.js 24 以降が必要）。
+
+```bash
+npm install -g @code-yeongyu/senpi
+```
+
+インストール後に確認します。
+
+```bash
+senpi --version
+```
+
+## 3. models.json を設定する
+
+`~/.senpi/agent/models.json` を編集します。
+
+```json tab="Anthropic Messages（Claude モデル）"
+{
+  "providers": {
+    "fishxcode": {
+      "baseUrl": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "$FISHXCODE_API_KEY",
+      "models": [
+        {
+          "id": "claude-fable-5-2",
+          "name": "Claude Fable 5.2",
+          "contextWindow": 200000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+```json tab="OpenAI Chat Completions（GPT モデル）"
+{
+  "providers": {
+    "fishxcode-openai": {
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "$FISHXCODE_API_KEY",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "contextWindow": 128000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+キーの環境変数を設定します。
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永続化のためターミナルの再起動が必要）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="apiKey は $ プレフィックスで環境変数を参照します">
+  Senpi の `apiKey` は `$VAR` / `${VAR}` による環境変数展開、`!command`、リテラル値をサポートします。すべて大文字の文字列はリテラル値として扱われるため、環境変数を参照するときは必ず `$FISHXCODE_API_KEY` と書いてください。
+</Callout>
+
+<Callout type="warn" title="baseUrl とプロトコルを揃える">
+  `anthropic-messages` ではルートアドレス `https://api.fishxcode.com` を指定し、`openai-completions` / `openai-responses` では `https://api.fishxcode.com/v1` を指定します。
+</Callout>
+
+## 4. 起動して確認する
+
+モデルを一覧表示します。
+
+```bash
+senpi --list-models
+```
+
+`claude-fable-5-2` が表示され、利用可能であることを確認したら、対話画面を起動します。
+
+```bash
+cd my-project
+senpi
+```
+
+`/model` で `fishxcode/claude-fable-5-2` を選択し、テスト用のプロンプトを送信します。
+
+```text
+「Senpi は FishXCode に接続済み」とだけ返してください
+```
+
+## 5. 公式設定に戻す
+
+1. `models.json` から `fishxcode` プロバイダーのノードを削除します。
+2. `FISHXCODE_API_KEY` 環境変数を解除します。
+3. `senpi` を再起動し、`/model` で公式モデルを選択します。
+
+## 6. よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| モデルは読み込まれるが利用できない | 認証情報を解決できていません。`$FISHXCODE_API_KEY` が有効か確認するか、先に `/login` を実行してください |
+| 401 | Key が誤っている、または環境変数名が `$VAR` 参照ではなくリテラル値になっています |
+| 404 | `baseUrl` と `api` が一致していません |
+| 403 / モデルが利用不可 | Key のグループにそのモデルが含まれていません |
+| リクエストがゲートウェイに拒否される | OpenAI 互換ゲートウェイが `developer` ロールや `reasoning_effort` に対応していない可能性があります。provider の下で `compat.supportsDeveloperRole: false` と `compat.supportsReasoningEffort: false` を設定してください |
+
+公式リファレンス：[Senpi：Models](https://github.com/code-yeongyu/senpi/blob/main/packages/coding-agent/docs/models.md)。

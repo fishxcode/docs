@@ -1,12 +1,131 @@
 ---
 title: 在 Command Code 中接入 FishXCode
 navTitle: Command Code
-description: 瞭解如何在 Command Code 中設定 FishXCode，使用 OpenAI 相容介面呼叫可用模型。
+description: 在 ~/.commandcode/providers.json 中宣告 FishXCode 供應商，用 Anthropic Messages 或 OpenAI 協定使用 BYOK。
 ---
 
+<Callout type="info" title="適用範圍">
+  本頁適用於 **Command Code CLI**（npm 套件 `command-code`，指令 `cmd`，Windows 為 `cmdc`，核實日期 2026-11-30）。Command Code 的 BYOK（自帶金鑰）支援 `openai-completions`、`openai-responses`、`anthropic-messages` 三種協定，目前標註為 Beta。
+</Callout>
 
-<ClientGuide name="Command Code" icon="/img/clients/commandcode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？請先完成 [帳戶註冊與儲值](/zh-TW/account)，並在控制台建立對應分組的 API Key。
 
-## 平台說明
+## 一、準備 FishXCode Key
 
-Command Code 使用 OpenAI 相容協定接入。若該用戶端提供自訂 Base URL / API Key 欄位，請依上方資訊填寫；若僅支援 OpenAI 相容端點，請確認介面網址包含 `/v1`。
+1. 開啟 [API 金鑰](https://fishxcode.com/keys) 頁面建立 Key。
+2. 本頁以 Anthropic Messages + `claude-fable-5-2` 為例，分組選擇 `claude` 或 `claudemax`。
+3. 使用 GPT 模型時，改用 Codex 系列分組的 Key，並把 `api` 改為 `openai-completions` 或 `openai-responses`。
+
+| 模型 | 所需分組 | `api` 取值 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系列 | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 二、安裝 Command Code
+
+需要 Node.js 22 以上：
+
+```bash
+npm install -g command-code
+```
+
+安裝後驗證：
+
+```bash
+cmd --version
+```
+
+Windows 使用 `cmdc` 代替 `cmd`。
+
+## 三、設定 providers.json
+
+編輯 `~/.commandcode/providers.json`。注意頂層鍵是單數 `provider`：
+
+```jsonc tab="Anthropic Messages（Claude 模型）"
+{
+  "provider": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseURL": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "{env:FISHXCODE_API_KEY}",
+      "models": {
+        "claude-fable-5-2": {}
+      }
+    }
+  }
+}
+```
+
+```jsonc tab="OpenAI Chat Completions（GPT 模型）"
+{
+  "provider": {
+    "fishxcode-openai": {
+      "name": "FishXCode OpenAI",
+      "baseURL": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "{env:FISHXCODE_API_KEY}",
+      "models": {
+        "gpt-6.2-sol": {}
+      }
+    }
+  }
+}
+```
+
+設定金鑰環境變數：
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-你的FishXCode-Token"
+```
+
+```powershell tab="Windows PowerShell（永久寫入，需重開終端機）"
+setx FISHXCODE_API_KEY "sk-你的FishXCode-Token"
+```
+
+<Callout type="warn" title="apiKey 只能寫引用，不能寫字面 Key">
+  `providers.json` 的 `apiKey` 支援 `{env:VAR}`、`$ENV`、`!command` 或 `false` 這些引用形式，不直接接受 `sk-...` 字面值。透過 `/connect` 互動式貼上的 Key 會另存到 `~/.commandcode/auth.json`。
+</Callout>
+
+<Callout type="idea" title="Anthropic 位址會自動補 /v1">
+  `anthropic-messages` 填根位址 `https://api.fishxcode.com`，Command Code 會請求 `/v1/messages`；OpenAI 協定則填 `https://api.fishxcode.com/v1`。
+</Callout>
+
+## 四、啟動並驗證
+
+先列出模型：
+
+```bash
+cmd --list-models
+```
+
+也可以啟動 `cmd` 後用 `/model` 選擇，或在 `/connect` 中查看供應商。傳送測試提示：
+
+```text
+請只回覆：Command Code 已接入 FishXCode
+```
+
+<Callout type="idea" title="完全本機執行">
+  Command Code 預設會經過其後端進行工作階段管理。可以加上 `--local-only`，讓請求完全不經過 Command Code 後端，只呼叫你設定的 FishXCode 端點。
+</Callout>
+
+## 五、切回官方設定
+
+1. 刪除 `providers.json` 中的 `provider.fishxcode` 節點。
+2. 取消 `FISHXCODE_API_KEY` 環境變數。
+3. 重新啟動 `cmd`，選擇官方模型。
+
+## 六、常見問題
+
+| 現象 | 原因與處理 |
+| - | - |
+| 供應商未載入 | 頂層鍵寫成了複數 `providers`，或 `models` 寫成了陣列 |
+| 401 | `{env:FISHXCODE_API_KEY}` 未解析到值，或 `/connect` 中沒有儲存憑證 |
+| 404 | `baseURL` 與 `api` 不相符。Anthropic 用根位址，OpenAI 用 `/v1` |
+| 403 / 模型無法使用 | Key 分組不包含該模型。Claude 需要 `claude` / `claudemax` |
+| 模型清單為空 | `models` 下的模型 ID 拼寫錯誤，或該模型未被 Key 分組授權 |
+| BYOK 功能報錯 | 該功能仍標註 Beta，先升級到最新版 `command-code` 再試 |
+
+官方參考：[Command Code：BYOK](https://commandcode.ai/docs/byok)。

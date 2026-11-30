@@ -1,15 +1,114 @@
 ---
 title: Kimi Code CLI で FishXCode を使う
 navTitle: Kimi Code
-description: Kimi Code CLI の providers と models を設定し、Anthropic リクエストを FishXCode に送ります。
+description: Kimi Code CLI の providers と models 設定を通じて、Anthropic プロトコルのリクエストを FishXCode に向けます。
 ---
 
-このページは Kimi Code CLI（kimi コマンド）向けです。Kimi のウェブ版やモバイルアプリには適用しません。例では Anthropic Messages と Claude を使います。
-
-## Kimi Code CLI を設定
-
-Kimi Code CLI をインストールし、~/.kimi-code/config.toml に type=anthropic の fishxcode プロバイダーを追加します。https://api.fishxcode.com、claude-fable-5-2、claude または claudemax グループのキーを使います。kimi を起動し /model で確認します。
-
-<Callout type="warn" title="注意">
-  OpenAI や Gemini を使う場合は、対応するプロトコルとキーグループで別のプロバイダーを作成します。
+<Callout type="info" title="まず製品を確認">
+  本ページは **Kimi Code CLI**（ターミナルコマンド `kimi`）を対象としており、Kimi の Web 版やスマートフォン App ではありません。Kimi のチャット画面には汎用的なサードパーティ Base URL の設定入口がないため、本チュートリアルをそのまま適用することはできません。
 </Callout>
+
+Kimi Code CLI は `anthropic`、`openai`、`openai_responses`、`google-genai` などのプロバイダータイプをネイティブにサポートしています。以下では **Anthropic Messages + Claude モデル** を例に接続を完了します。
+
+## 一、FishXCode Key の準備
+
+1. [アカウント登録とチャージ](/ja/account) を完了します。
+2. [API キー](https://fishxcode.com/keys) ページで Key を作成します。
+3. グループは `claude` または `claudemax` を選択します。本チュートリアルではモデル `claude-fable-5-2` を使用します。
+
+## 二、Kimi Code CLI のインストール
+
+```bash tab="macOS / Linux"
+curl -LsSf https://code.kimi.com/install.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+Invoke-RestMethod https://code.kimi.com/install.ps1 | Invoke-Expression
+```
+
+```bash tab="uv でインストール済みの場合（任意）"
+uv tool install --python 3.13 kimi-cli
+```
+
+インストール後にターミナルを開き直し、確認します：
+
+```bash
+kimi --version
+```
+
+## 三、プロバイダーとモデルの設定
+
+`~/.kimi-code/config.toml` を編集します（初回の `kimi` 実行時に自動作成されます）。以下の設定を追加してください：
+
+```toml
+default_model = "fishxcode/claude-fable-5-2"
+
+[providers.fishxcode]
+type = "anthropic"
+base_url = "https://api.fishxcode.com"
+api_key = "sk-你的FishXCode-Token"
+
+[models."fishxcode/claude-fable-5-2"]
+provider = "fishxcode"
+model = "claude-fable-5-2"
+max_context_size = 200000
+display_name = "FishXCode Claude Fable 5.2"
+```
+
+<Callout type="warn" title="設定時の注意">
+  - `api_key` は実際の Key に置き換えてください。ローカル設定に平文で保存されるため、Git にコミットしないでください。
+  - `base_url` には `https://api.fishxcode.com` を入力します。Anthropic SDK が自動的に `/v1/messages` を要求するため、`/v1` を重ねて追加しないでください。
+  - `models` のキーはローカルでの別名であり、FishXCode に送信される実際のモデル ID は `model` です。両者を取り違えないでください。
+  - `max_context_size` はクライアント側のコンテキスト予算であり、実際のモデル能力に合わせて調整できます。サーバー側が必ず同じウィンドウを提供することを意味するものではありません。
+</Callout>
+
+キーを設定ファイルに直接書き込みたくない場合は、`api_key` を次のように変更します：
+
+```toml
+api_key_env = "FISHXCODE_API_KEY"
+```
+
+その後、シェルで `FISHXCODE_API_KEY` を設定します。`api_key` と `api_key_env` はどちらか一方だけを残してください。
+
+## 四、起動と検証
+
+```bash
+cd my-project
+kimi
+```
+
+初めてプロジェクトに入る際は、プロンプトに従ってディレクトリの信頼とツール権限を確認します。`default_model` を設定済みのため、通常はそのまま FishXCode のモデルが使用されます。TUI で `/model` を実行して現在のモデルを確認することもできます。
+
+テストプロンプトを送信します：
+
+```text
+「Kimi Code は FishXCode に接続済み」とだけ返信してください
+```
+
+非対話モードで検証することもできます：
+
+```bash
+kimi -p "「接続に成功しました」とだけ返信してください"
+```
+
+## 五、他のプロトコルのモデルを使う
+
+FishXCode のモデルはグループごとに異なるため、モデル名だけを変えて Claude グループの Key を使い続けることはできません：
+
+- **OpenAI Chat Completions**：プロバイダーは `type = "openai"`、`base_url = "https://api.fishxcode.com/v1"` を使います。
+- **OpenAI Responses**：プロバイダーは `type = "openai_responses"`、アドレスは同じく `/v1` 付きです。
+- **Gemini**：プロバイダーは `type = "google-genai"`、`base_url = "https://api.fishxcode.com"` を使い、`gemini` グループの Key を使用します。
+
+モデルを切り替えるたびに、対応するグループの Key、プロバイダーエントリ、モデルエントリを同時に追加する必要があります。
+
+## 六、よくある質問
+
+| 現象 | 対処方法 |
+| - | - |
+| 起動時にプロバイダーの認証情報が不足していると表示される | `[providers.fishxcode]` が存在するか、`api_key` / `api_key_env` が設定されているか確認してください。`export KIMI_API_KEY` だけではカスタムプロバイダーにキーが自動提供されません |
+| モデルまたはプロバイダーが未定義と表示される | `default_model` が `models` の別名と一致しているか、`provider` がプロバイダーのキー名と一致しているか確認してください |
+| 401 が返る | Key が完全で有効か確認してください |
+| モデル利用不可 / 403 が返る | Key が `claude` または `claudemax` グループか確認し、コンソールのエラーログも確認してください |
+| 設定変更後も古いモデルが使われる | CLI を再起動するか、`/model` で選び直してください。`KIMI_CODE_HOME` が指す別の設定ファイルを変更していないか確認してください |
+
+公式リファレンス：[Kimi Code：プラットフォームとモデル](https://www.kimi.com/code/docs/kimi-code-cli/configuration/providers.html)、[設定ファイル](https://www.kimi.com/code/docs/kimi-code-cli/configuration/config-files.html)。

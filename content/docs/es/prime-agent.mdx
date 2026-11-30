@@ -1,12 +1,139 @@
 ---
 title: Usar FishXCode con Prime Agent
 navTitle: Prime Agent
-description: Aprende a configurar FishXCode en Prime Agent y a llamar a los modelos disponibles mediante la API compatible con OpenAI.
+description: Declara un proveedor personalizado en ~/.prime/agent/models.json para que Prime Agent llame a los modelos a través de FishXCode.
 ---
 
+<Callout type="info" title="Alcance">
+  Esta página se aplica al **Prime Agent CLI de Prime Intellect** (comando `prime-agent`, versión verificada 0.10.5, fecha 2026-11-30). Prime Agent permite declarar proveedores personalizados en `models.json`, con protocolos como `anthropic-messages`, `openai-completions` y `openai-responses`.
+</Callout>
 
-<ClientGuide name="Prime Agent" icon="/img/clients/prime-agent.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+<Callout type="warn" title="La configuración proviene del código fuente; aún no hay tutorial oficial">
+  El README oficial de Prime Agent solo explica `/login` y los proveedores integrados; el formato de proveedor personalizado de `models.json` proviene de su implementación en el código fuente (la estructura de configuración de `pa-core`). La configuración siguiente se ha contrastado con los campos del código, pero el proyecto aún no ha publicado documentación de usuario al respecto y los campos pueden cambiar en futuras versiones.
+</Callout>
 
-## Notas de la plataforma
+> ¿Es tu primera vez? Completa antes el [registro de cuenta y la recarga](/es/account) y crea en la consola una API Key del grupo correspondiente.
 
-Prime Agent se conecta mediante el protocolo compatible con OpenAI. Si el cliente ofrece campos personalizados de Base URL / API Key, complétalos con los datos anteriores; si solo admite endpoints compatibles con OpenAI, comprueba que la URL incluya `/v1`.
+## 1. Prepara una clave de FishXCode
+
+1. Abre la página de [API Keys](https://fishxcode.com/keys) y crea una clave.
+2. Esta página usa Anthropic Messages con `claude-fable-5-2` como ejemplo; elige el grupo `claude` o `claudemax`.
+3. Si usas modelos GPT, cambia a una clave de un grupo de la familia Codex y pon `openai-completions` u `openai-responses` como `api`.
+
+| Modelo | Grupo necesario | Valor de `api` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` o `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Familia Codex | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. Instala Prime Agent
+
+```bash tab="macOS / Linux"
+curl -fsSL https://app.primeintellect.ai/prime-agent/install.sh | sh
+```
+
+```powershell tab="Windows PowerShell"
+irm https://app.primeintellect.ai/prime-agent/install.ps1 | iex
+```
+
+Verifica la instalación:
+
+```bash
+prime-agent --version
+```
+
+En el primer arranque, sigue el flujo oficial y ejecuta `/login` para iniciar sesión con tu cuenta de Prime Intellect. Los proveedores personalizados son independientes del inicio de sesión: el inicio de sesión sirve para los modelos propios de Prime y los modelos de FishXCode los proporciona `models.json`.
+
+## 3. Configura models.json
+
+Edita `~/.prime/agent/models.json` (puedes cambiar el directorio del agente con `PRIME_AGENT_CODING_AGENT_DIR`). El archivo admite comentarios JSON y comas finales:
+
+```jsonc tab="Anthropic Messages (modelos Claude)"
+{
+  "providers": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseUrl": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "sk-你的FishXCode-Token",
+      "models": [
+        {
+          "id": "claude-fable-5-2",
+          "name": "Claude Fable 5.2",
+          "contextWindow": 200000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+```jsonc tab="OpenAI Chat Completions (modelos GPT)"
+{
+  "providers": {
+    "fishxcode-openai": {
+      "name": "FishXCode OpenAI",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "sk-你的FishXCode-Token",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "contextWindow": 128000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+<Callout type="warn" title="El protocolo y la dirección deben corresponderse">
+  Para `anthropic-messages`, pon la dirección raíz `https://api.fishxcode.com`; para `openai-completions` / `openai-responses`, pon `https://api.fishxcode.com/v1`.
+</Callout>
+
+<Callout type="warn" title="Protege el archivo de configuración">
+  `apiKey` se guarda en texto plano en `models.json`. Se recomienda ejecutar `chmod 600 ~/.prime/agent/models.json` y asegurarte de que el archivo no entre en ningún sistema de control de versiones.
+</Callout>
+
+## 4. Inicia y verifica
+
+Lista los modelos:
+
+```bash
+prime-agent model list fishxcode
+```
+
+Después inicia la interfaz interactiva:
+
+```bash
+cd my-project
+prime-agent
+```
+
+Usa `/model` para elegir `fishxcode/claude-fable-5-2` y envía un mensaje de prueba:
+
+```text
+Responde solo: Prime Agent ya está conectado a FishXCode
+```
+
+## 5. Volver a la configuración oficial
+
+1. Elimina el nodo `fishxcode` de `models.json`, o haz una copia de seguridad y borra el archivo completo.
+2. Reinicia `prime-agent` y elige un modelo propio de Prime en `/model`.
+
+## 6. Preguntas frecuentes
+
+| Síntoma | Causa y solución |
+| - | - |
+| La lista de modelos no muestra FishXCode | `models.json` tiene un error de sintaxis o el archivo no está en el directorio del agente; confirma primero que existe `~/.prime/agent/models.json` |
+| Al iniciar aparece Invalid models.json | Si esa versión no acepta comentarios JSONC ni comas finales, usa JSON estricto |
+| 401 | `apiKey` no es válida o se copió de forma incompleta |
+| 404 | `baseUrl` y `api` no coinciden. Anthropic usa la dirección raíz; OpenAI usa `/v1` |
+| 403 o el modelo no está disponible | El grupo de la clave no incluye ese modelo. Claude requiere `claude` / `claudemax` |
+| Solo quiero usar FishXCode y no iniciar sesión | La documentación oficial no indica si se puede omitir `/login` por completo; si el arranque exige iniciar sesión, basta con mantener una sesión iniciada, lo que no afecta a las solicitudes a modelos personalizados |
+
+Referencia oficial: [repositorio de Prime Agent en GitHub](https://github.com/PrimeIntellect-ai/prime-agent).

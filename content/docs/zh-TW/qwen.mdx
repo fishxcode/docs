@@ -1,15 +1,47 @@
 ---
-title: Qwen 與 Qwen Code
+title: Qwen 與 Qwen Code 的區別
 navTitle: Qwen
-description: Qwen 聊天網站與 App 不支援自訂 endpoint。要連接 FishXCode 請使用 Qwen Code。
+description: Qwen 聊天端不支援自訂介面位址；如需接入 FishXCode，請使用 Qwen Code。
 ---
 
-Qwen Code 支援 OpenAI、Anthropic 與 Gemini 相容 endpoint。Qwen 網頁版與 App 使用阿里雲帳號，沒有通用的 Base URL 或 API key 欄位。
-
-## 使用 Qwen Code
-
-在 ~/.qwen/settings.json 設定 modelProviders，透過 security.auth.selectedType 選擇協定並設定模型 ID。gpt-6.2-sol 需要 Codex 系金鑰與 https://api.fishxcode.com/v1。完整步驟請參閱 Qwen Code 教學。
-
-<Callout type="warn" title="注意">
-  金鑰分組必須符合模型。Claude 使用 claude 或 claudemax，Gemini 使用 gemini，GLM/DeepSeek 使用 china。
+<Callout type="warn" title="Qwen 聊天端無法接入 FishXCode">
+  Qwen 的網頁版、桌面聊天端和手機 App 使用阿里雲帳號體系，**沒有**通用的自訂 Base URL / API Key 入口，不能把請求指向 `https://api.fishxcode.com`。
 </Callout>
+
+## 應該看哪一篇
+
+| 你使用的產品 | 是否能接入 | 對應教學 |
+| - | - | - |
+| Qwen Code（終端指令 `qwen`） | 可以，支援 OpenAI / Anthropic / Gemini 相容端點 | [在 Qwen Code 中接入 FishXCode](/zh-TW/qwencode) |
+| Qwen Code Companion（VS Code 擴充功能） | 可以，沿用 Qwen Code 的 `~/.qwen/settings.json` | [在 Qwen Code 中接入 FishXCode](/zh-TW/qwencode) |
+| Qwen 網頁版 / App | 不支援自訂端點 | 無 |
+
+## Qwen Code 的最小設定
+
+```json
+{
+  "modelProviders": {
+    "openai": [
+      {
+        "id": "gpt-6.2-sol",
+        "name": "FishXCode GPT-6.2 Sol",
+        "baseUrl": "https://api.fishxcode.com/v1",
+        "envKey": "FISHXCODE_API_KEY"
+      }
+    ]
+  },
+  "env": {
+    "FISHXCODE_API_KEY": "sk-你的FishXCode-Token"
+  },
+  "security": {
+    "auth": {
+      "selectedType": "openai"
+    }
+  },
+  "model": {
+    "name": "gpt-6.2-sol"
+  }
+}
+```
+
+寫入 `~/.qwen/settings.json` 後執行 `qwen`，用 `/model` 確認模型，再傳送一句測試提示即可。完整步驟、分組要求與疑難排解見 [Qwen Code 接入教學](/zh-TW/qwencode)。

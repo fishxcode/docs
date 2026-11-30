@@ -1,12 +1,99 @@
 ---
-title: Craft Agent で FishXCode を使う
-navTitle: Craft Agent
-description: Craft Agent で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+title: Craft Agents で FishXCode を使う
+navTitle: Craft Agents
+description: Craft Agents の接続設定にカスタム API エンドポイントを追加し、Anthropic Messages または OpenAI プロトコルで FishXCode に接続します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Craft Agents デスクトップ版と `craft-cli`** を対象としています（確認バージョン 0.16.2、日付 2026-11-30）。Craft Agents の接続はカスタム Base URL に対応しており、プロトコルは `anthropic-messages` または `openai-completions` を選択できます。
+</Callout>
 
-<ClientGuide name="Craft Agent" icon="/img/clients/craft-agent.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで該当グループの API Key を作成してください。
 
-## プラットフォームの注意点
+## 一、FishXCode Key の準備
 
-Craft Agent は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは Anthropic Messages + `claude-fable-5-2` を例にします。グループは `claude` または `claudemax` を選択してください。
+3. GPT モデルを使う場合は、Codex 系グループの Key に切り替え、プロトコルを OpenAI 互換に変更します。
+
+| モデル | 必要なグループ | プロトコル |
+| - | - | - |
+| `claude-fable-5-2` | `claude` または `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Codex 系 | `openai-completions` |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 二、Craft Agents のインストール
+
+```bash tab="macOS / Linux"
+curl -fsSL https://thecraftagents.com/install-app.sh | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://thecraftagents.com/install-app.ps1 | iex
+```
+
+インストール後にアプリを起動します。`craft-cli` は独立した CLI クライアントであり、公式リポジトリの説明に従ってソースからビルドまたはインストールする必要があります。デスクトップ版のワンクリックインストールスクリプトはアプリのインストールのみを担当し、`craft-cli` も同時に提供される保証はありません。
+
+## 三、カスタム接続の追加
+
+1. **Settings → Connections → Add Connection** を開きます。
+2. **Claude / Anthropic API Key**（または対応する OpenAI 接続タイプ）を選択し、認証方式を **Custom** に切り替えます。
+3. 次の表に従って入力します：
+
+| 設定項目 | 入力値 |
+| - | - |
+| Provider Type | `anthropic`（または `openai`） |
+| Base URL | `https://api.fishxcode.com`（OpenAI は `https://api.fishxcode.com/v1`） |
+| API Key | あなたの FishXCode Key |
+| API プロトコル | `anthropic-messages`（または `openai-completions`） |
+| Models | `claude-fable-5-2` |
+
+4. 保存後、セッションのモデルセレクターでその接続を選択します。
+
+設定は `~/.craft-agent/config.json` に書き込まれ、認証情報は同じディレクトリの `credentials.enc` に保存されます。
+
+<Callout type="warn" title="プロトコルが Base URL を決める">
+  `anthropic-messages` はルートアドレス `https://api.fishxcode.com`、`openai-completions` は `https://api.fishxcode.com/v1` を入力します。両者を混在させることはできません。
+</Callout>
+
+### CLI で簡単に検証する
+
+```bash
+craft-cli run \
+  --provider anthropic \
+  --model claude-fable-5-2 \
+  --api-key "sk-你的FishXCode-Token" \
+  --base-url https://api.fishxcode.com \
+  "「Craft Agents は FishXCode に接続済み」とだけ返信してください"
+```
+
+OpenAI プロトコルの場合は `--provider` を `openai` に、`--base-url` を `https://api.fishxcode.com/v1` に変更します。
+
+## 四、起動と検証
+
+1. デスクトップ版で新しいセッションを作成し、FishXCode 接続と `claude-fable-5-2` を選択します。
+2. テストプロンプトを送信します：
+
+   ```text
+   「Craft Agents は FishXCode に接続済み」とだけ返信してください
+   ```
+
+3. 続けて Agent にファイルを 1 つ読み取らせ、ツール呼び出しが正常に機能することを確認します。
+
+## 五、公式設定に戻す
+
+1. **Settings → Connections** に入り、FishXCode カスタム接続を削除します。
+2. 公式プロバイダーの接続を選び直します。
+
+## 六、よくある質問
+
+| 現象 | 原因と対処 |
+| - | - |
+| 接続テストが失敗する（401） | Key が誤っているか、CLI 引数の `--api-key` が渡されていません |
+| 404 | Base URL とプロトコルが一致していません。Anthropic はルートアドレス、OpenAI は `/v1` を使います |
+| 403 / モデル利用不可 | Key のグループにそのモデルが含まれていません |
+| デスクトップ版は正常だが CLI が失敗する | CLI は `--base-url` と `--api-key` を明示的に渡す必要があり、デスクトップ版の接続を自動的に再利用しません |
+| 認証情報を変更したいが保存に失敗する | `~/.craft-agent/` の書き込み権限を確認してください。認証情報は `credentials.enc` に暗号化して保存されます |
+
+公式リファレンス：[Craft Agents GitHub リポジトリ](https://github.com/craft-ai-agents/craft-agents-oss)、[Craft Agents CLI ドキュメント](https://github.com/craft-ai-agents/craft-agents-oss/blob/main/docs/cli.md)。

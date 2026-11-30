@@ -1,12 +1,127 @@
 ---
-title: Como usar o FishXCode com MiMo Code
+title: Conectar o FishXCode no MiMo Code
 navTitle: MiMo Code
-description: Saiba como configurar o FishXCode no MiMo Code e chamar os modelos disponíveis pela API compatível com OpenAI.
+description: Declare um provedor compatível com OpenAI no mimocode.jsonc do MiMo Code e aponte as requisições para o FishXCode.
 ---
 
+<Callout type="info" title="Âmbito de aplicação">
+  Esta página se aplica ao **Xiaomi MiMo Code CLI** (pacote npm `@mimo-ai/cli`, comando `mimo`, versão verificada 0.1.18, data 2026-11-30). O MiMo Code aceita endpoints personalizados compatíveis com OpenAI por meio do adaptador `@ai-sdk/openai-compatible`; atualmente, a documentação oficial cobre apenas o protocolo compatível com OpenAI.
+</Callout>
 
-<ClientGuide name="MiMo Code" icon="/img/clients/mcode.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Primeira vez usando? Conclua primeiro o [cadastro da conta e a recarga](/pt/account) e crie no console uma API Key do grupo correspondente.
 
-## Notas da plataforma
+## 1. Preparar a Key do FishXCode
 
-O MiMo Code se conecta usando o protocolo compatível com OpenAI. Se o cliente oferecer campos personalizados de Base URL / API Key, preencha-os com as informações acima; se ele aceitar apenas endpoints compatíveis com OpenAI, verifique se a URL inclui `/v1`.
+1. Abra a página [Chaves de API](https://fishxcode.com/keys) e crie uma Key.
+2. Esta página usa `gpt-6.2-sol`; escolha um grupo da família Codex (como `codex-plus`, `codex-team`).
+
+| Modelo | Grupo necessário |
+| - | - |
+| `gpt-6.2-sol` | Família Codex, como `codex-plus`, `codex-team` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` |
+| `grok-4.7` | `grok` |
+
+## 2. Instalar o MiMo Code
+
+```bash tab="macOS / Linux"
+curl -fsSL https://mimo.xiaomi.com/install | bash
+```
+
+```powershell tab="Windows PowerShell"
+powershell -ep Bypass -c "irm https://mimo.xiaomi.com/install.ps1 | iex"
+```
+
+Após a instalação, verifique:
+
+```bash
+mimo --version
+```
+
+## 3. Configurar o provedor FishXCode
+
+Edite `~/.config/mimocode/mimocode.jsonc` (no Windows, `%LOCALAPPDATA%\mimocode\mimocode.jsonc`; o diretório de configuração pode ser substituído por `MIMOCODE_HOME`) e adicione:
+
+```jsonc tab="~/.config/mimocode/mimocode.jsonc"
+{
+  "model": "fishxcode/gpt-6.2-sol",
+  "provider": {
+    "fishxcode": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "FishXCode",
+      "options": {
+        "baseURL": "https://api.fishxcode.com/v1",
+        "apiKey": "{env:FISHXCODE_API_KEY}"
+      },
+      "models": {
+        "gpt-6.2-sol": {
+          "name": "GPT-6.2 Sol",
+          "limit": {
+            "context": 128000,
+            "output": 32000
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Defina a variável de ambiente da chave:
+
+```bash tab="macOS / Linux"
+export FISHXCODE_API_KEY="sk-your-fishxcode-key"
+```
+
+```powershell tab="Windows PowerShell (gravação permanente; reabra o terminal)"
+setx FISHXCODE_API_KEY "sk-your-fishxcode-key"
+```
+
+<Callout type="warn" title="Não adicione nem remova /v1 na baseURL">
+  O endereço raiz compatível com OpenAI do FishXCode é `https://api.fishxcode.com`; o adaptador do MiMo Code acrescenta `/chat/completions` após a baseURL. Portanto, preencha `https://api.fishxcode.com/v1`, sem o caminho completo e sem omitir `/v1`.
+</Callout>
+
+<Callout type="idea" title="Mostrar apenas os modelos que você configurou">
+  Se você não quer que a lista de modelos seja misturada com muitos modelos integrados, ative `only_configured_models` na configuração (conforme o suporte da versão atual) para que o seletor mostre apenas os modelos do provedor personalizado.
+</Callout>
+
+## 4. Iniciar e verificar
+
+Primeiro liste os modelos do provedor:
+
+```bash
+mimo models fishxcode
+```
+
+Depois de ver `gpt-6.2-sol`, inicie:
+
+```bash
+cd my-project
+mimo
+```
+
+No TUI, use `/model` para selecionar `fishxcode/gpt-6.2-sol` e envie um prompt de teste:
+
+```text
+Responda apenas: MiMo Code conectado ao FishXCode
+```
+
+Em seguida, peça ao MiMo para ler um arquivo do projeto e confirme que as chamadas de ferramentas funcionam.
+
+## 5. Voltar à configuração oficial
+
+1. Remova o nó `provider.fishxcode` do `mimocode.jsonc` e altere `model` de volta para um modelo oficial.
+2. Remova a variável de ambiente `FISHXCODE_API_KEY`.
+3. Reinicie o `mimo`.
+
+## 6. Perguntas frequentes
+
+| Sintoma | Causa e solução |
+| - | - |
+| `mimo models fishxcode` retorna vazio | Erro de sintaxe JSONC no arquivo de configuração, ou nome do adaptador `npm` escrito errado |
+| 401 | `FISHXCODE_API_KEY` não está ativa; confirme que o terminal atual consegue imprimir a Key correta |
+| 404 | Falta `/v1` na `baseURL`, ou há um `/chat/completions` a mais |
+| 403 / modelo indisponível | O grupo da Key não inclui esse modelo. `gpt-6.2-sol` exige um grupo da família Codex |
+| O modelo responde, mas não chama ferramentas | Adicione a configuração de capacidade de ferramentas em `models.<id>` ou tente novamente com `gpt-6.2-sol` |
+| Quero usar modelos Claude | A documentação oficial cobre apenas o adaptador compatível com OpenAI. É possível tentar chamar IDs de modelos Claude pelo endpoint compatível com OpenAI, mas o comportamento de chamadas de ferramentas e cache não é garantido; para produção, prefira um cliente com suporte explícito ao protocolo Anthropic |
+
+Referências oficiais: [site do MiMo Code](https://mimo.xiaomi.com/coder), [repositório GitHub do MiMo Code](https://github.com/XiaomiMiMo/MiMo-Code).

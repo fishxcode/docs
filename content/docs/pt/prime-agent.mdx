@@ -1,12 +1,139 @@
 ---
-title: Como usar o FishXCode com Prime Agent
+title: Integrar o FishXCode ao Prime Agent
 navTitle: Prime Agent
-description: Saiba como configurar o FishXCode no Prime Agent e chamar os modelos disponíveis pela API compatível com OpenAI.
+description: Declare um provedor personalizado em ~/.prime/agent/models.json e permita que o Prime Agent chame modelos pelo FishXCode.
 ---
 
+<Callout type="info" title="Escopo">
+  Esta página se aplica ao **Prime Agent CLI da Prime Intellect** (comando `prime-agent`, versão verificada 0.10.5, em 2026-11-30). O Prime Agent aceita provedores personalizados declarados em `models.json`, com protocolos como `anthropic-messages`, `openai-completions` e `openai-responses`.
+</Callout>
 
-<ClientGuide name="Prime Agent" icon="/img/clients/prime-agent.jpg" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+<Callout type="warn" title="A configuração vem do código-fonte; não há tutorial oficial">
+  O README oficial do Prime Agent apresenta apenas `/login` e os provedores embutidos; o formato de provedor personalizado do `models.json` vem da implementação no código-fonte (a estrutura de configuração do `pa-core`). A configuração abaixo foi conferida com os campos do código, mas o fabricante ainda não publicou documentação de usuário correspondente, e os campos podem mudar após atualizações de versão.
+</Callout>
 
-## Notas da plataforma
+> Primeira vez? Conclua primeiro o [registro e a recarga da conta](/pt/account) e crie no console uma API Key do grupo correspondente.
 
-O Prime Agent se conecta usando o protocolo compatível com OpenAI. Se o cliente oferecer campos personalizados de Base URL / API Key, preencha-os com as informações acima; se ele aceitar apenas endpoints compatíveis com OpenAI, verifique se a URL inclui `/v1`.
+## 1. Preparar a API Key do FishXCode
+
+1. Abra a página de [API Keys](https://fishxcode.com/keys) e crie uma Key.
+2. Esta página usa Anthropic Messages + `claude-fable-5-2` como exemplo, com o grupo `claude` ou `claudemax`.
+3. Para usar modelos GPT, troque para uma Key da família Codex e mude `api` para `openai-completions` ou `openai-responses`.
+
+| Modelo | Grupo necessário | Valor de `api` |
+| - | - | - |
+| `claude-fable-5-2` | `claude` ou `claudemax` | `anthropic-messages` |
+| `claude-opus-5-5` | `claudemax` | `anthropic-messages` |
+| `gpt-6.2-sol` | Família Codex | `openai-completions` / `openai-responses` |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` | `openai-completions` |
+
+## 2. Instalar o Prime Agent
+
+```bash tab="macOS / Linux"
+curl -fsSL https://app.primeintellect.ai/prime-agent/install.sh | sh
+```
+
+```powershell tab="Windows PowerShell"
+irm https://app.primeintellect.ai/prime-agent/install.ps1 | iex
+```
+
+Depois da instalação, verifique:
+
+```bash
+prime-agent --version
+```
+
+Na primeira inicialização, siga o fluxo oficial e execute `/login` para entrar na conta Prime Intellect. Provedores personalizados e login de conta são independentes: o login serve aos modelos próprios da Prime, enquanto os modelos do FishXCode vêm do `models.json`.
+
+## 3. Configurar o models.json
+
+Edite `~/.prime/agent/models.json` (o diretório do agent pode ser alterado com `PRIME_AGENT_CODING_AGENT_DIR`). O arquivo aceita comentários JSON e vírgulas finais:
+
+```jsonc tab="Anthropic Messages (modelos Claude)"
+{
+  "providers": {
+    "fishxcode": {
+      "name": "FishXCode",
+      "baseUrl": "https://api.fishxcode.com",
+      "api": "anthropic-messages",
+      "apiKey": "sk-你的FishXCode-Token",
+      "models": [
+        {
+          "id": "claude-fable-5-2",
+          "name": "Claude Fable 5.2",
+          "contextWindow": 200000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+```jsonc tab="OpenAI Chat Completions (modelos GPT)"
+{
+  "providers": {
+    "fishxcode-openai": {
+      "name": "FishXCode OpenAI",
+      "baseUrl": "https://api.fishxcode.com/v1",
+      "api": "openai-completions",
+      "apiKey": "sk-你的FishXCode-Token",
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "contextWindow": 128000,
+          "maxTokens": 32000
+        }
+      ]
+    }
+  }
+}
+```
+
+<Callout type="warn" title="Protocolo e endereço precisam estar alinhados">
+  Para `anthropic-messages`, use o endereço raiz `https://api.fishxcode.com`; para `openai-completions` / `openai-responses`, use `https://api.fishxcode.com/v1`.
+</Callout>
+
+<Callout type="warn" title="Proteja o arquivo de configuração">
+  A `apiKey` fica em texto puro no `models.json`. Recomendamos executar `chmod 600 ~/.prime/agent/models.json` e garantir que o arquivo não entre em nenhum controle de versão.
+</Callout>
+
+## 4. Iniciar e validar
+
+Liste os modelos:
+
+```bash
+prime-agent model list fishxcode
+```
+
+Em seguida, inicie a interface interativa:
+
+```bash
+cd my-project
+prime-agent
+```
+
+Use `/model` para escolher `fishxcode/claude-fable-5-2` e envie um prompt de teste:
+
+```text
+Responda apenas: Prime Agent integrado ao FishXCode
+```
+
+## 5. Voltar à configuração oficial
+
+1. Remova o nó `fishxcode` do `models.json` ou, após fazer backup, exclua o arquivo inteiro.
+2. Reinicie o `prime-agent` e escolha um modelo próprio da Prime em `/model`.
+
+## 6. Perguntas frequentes
+
+| Sintoma | Causa e solução |
+| - | - |
+| A lista de modelos não mostra o FishXCode | Erro de sintaxe no `models.json`, ou arquivo fora do diretório do agent; confirme primeiro que `~/.prime/agent/models.json` existe |
+| A inicialização informa Invalid models.json | Se comentários JSONC ou vírgulas finais não forem aceitos na versão, use JSON estrito |
+| 401 | `apiKey` inválida ou copiada de forma incompleta |
+| 404 | `baseUrl` e `api` não combinam. Use o endereço raiz para Anthropic e `/v1` para OpenAI |
+| 403 / modelo indisponível | A Key do grupo não inclui o modelo. Claude exige `claude` / `claudemax` |
+| Quero usar só o FishXCode, sem login | O fabricante não informa se é possível pular totalmente o `/login`; se a inicialização exigir login, mantenha uma conta conectada, o que não afeta as requisições aos modelos personalizados |
+
+Referência oficial: [repositório do Prime Agent no GitHub](https://github.com/PrimeIntellect-ai/prime-agent).

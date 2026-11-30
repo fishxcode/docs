@@ -1,12 +1,104 @@
 ---
 title: Jcode で FishXCode を使う
 navTitle: Jcode
-description: Jcode で FishXCode を設定し、OpenAI 互換インターフェースで利用可能なモデルを呼び出す方法を説明します。
+description: jcode provider add で FishXCode の OpenAI 互換プロバイダーを追加し、provider-profile 経由で実行します。
 ---
 
+<Callout type="info" title="対象範囲">
+  本ページは **Jcode CLI**（プラットフォームバイナリバージョン 1.2.0、検証日 2026-11-30）を対象とします。Jcode は `jcode provider add` でカスタムの OpenAI 互換プロバイダーを追加でき、設定は `~/.jcode/config.toml` に書き込まれます。
+</Callout>
 
-<ClientGuide name="Jcode" icon="/img/clients/jcode.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+<Callout type="warn" title="Anthropic プロトコルは公開サポートされていない">
+  Jcode のソースコードには Anthropic 互換のプロバイダー種別が存在しますが、CLI と公式ドキュメントのどちらもこのオプションを公開していません。本ページでは公式の入口がある **OpenAI 互換プロトコル**のみを使用します。お使いの Key が Claude モデルしか呼び出せない場合は、[Claude Code](/ja/start) または [Cline](/ja/cline) に切り替えてください。
+</Callout>
 
-## プラットフォームの注意点
+> 初めてご利用の方は、まず [アカウント登録とチャージ](/ja/account) を完了し、コンソールで対応するグループの API Key を作成してください。
 
-Jcode は OpenAI 互換プロトコルで接続します。クライアントに Base URL / API Key のカスタム項目がある場合は上記の情報で入力してください。OpenAI 互換エンドポイントのみ対応する場合は、URL に `/v1` が含まれていることを確認してください。
+## 1. FishXCode Key の準備
+
+1. [API キー](https://fishxcode.com/keys) ページを開いて Key を作成します。
+2. 本ページでは `gpt-6.2-sol` を使用するため、グループは Codex 系（`codex-plus`、`codex-team` など）を選択します。
+
+| モデル | 必要なグループ |
+| - | - |
+| `gpt-6.2-sol` | Codex 系（`codex-plus`、`codex-team` など） |
+| `glm-5.3-flash`、`deepseek-v4-flash` | `china` |
+| `grok-4.7` | `grok` |
+
+## 2. Jcode のインストール
+
+```bash tab="macOS / Linux"
+curl -fsSL https://jcode.sh/install | bash
+```
+
+```powershell tab="Windows PowerShell"
+irm https://jcode.sh/install.ps1 | iex
+```
+
+```bash tab="Homebrew"
+brew tap 1jehuang/jcode
+brew install jcode
+```
+
+インストール後に確認します：
+
+```bash
+jcode --version
+```
+
+## 3. FishXCode プロバイダーの追加
+
+対話式コマンドを実行し、プロンプトに従って標準入力から Key を貼り付けます：
+
+```bash
+jcode provider add fishxcode \
+  --base-url https://api.fishxcode.com/v1 \
+  --model gpt-6.2-sol \
+  --api-key-stdin \
+  --set-default
+```
+
+実行すると API Key の入力が求められるので、FishXCode の Key を貼り付けて確定します。このコマンドは `~/.jcode/config.toml` に `[providers.fishxcode]` セクションを書き込みます。
+
+<Callout type="warn" title="base-url には /v1 が必要">
+  Jcode は OpenAI Chat Completions プロトコルを使うため、`--base-url` には `https://api.fishxcode.com/v1` を指定します。完全な `/chat/completions` パスは書かないでください。
+</Callout>
+
+## 4. 起動と確認
+
+まずプロバイダーの認証をテストします：
+
+```bash
+jcode --provider-profile fishxcode auth-test
+```
+
+成功したらテストリクエストを送信します：
+
+```bash
+jcode --provider-profile fishxcode run "「Jcode は FishXCode に接続済み」とだけ返してください"
+```
+
+以降は既定プロバイダーで対話セッションを直接起動できます：
+
+```bash
+cd my-project
+jcode
+```
+
+## 5. 公式設定に戻す
+
+1. `jcode provider remove fishxcode` を実行するか（現在のバージョンにこのサブコマンドがある場合）、`~/.jcode/config.toml` の `[providers.fishxcode]` を手動で削除します。
+2. 既定プロバイダーを再設定するか、公式アカウントに再ログインします。
+
+## 6. よくある質問
+
+| 症状 | 原因と対処 |
+| - | - |
+| `provider add` がパラメーターを認識しない | バージョンが古い。まず Jcode をアップグレードしてから再試行する。バージョンによりパラメーターが多少異なる場合がある |
+| auth-test が失敗する（401） | Key の貼り付けが不完全、または `--api-key-stdin` の手順がスキップされた |
+| リクエストが 404 になる | `--base-url` に `/v1` が欠けている |
+| 403 / モデル利用不可 | Key のグループにそのモデルが含まれていない。`gpt-6.2-sol` には Codex 系グループが必要 |
+| Claude モデルを使いたい | 公式 CLI は Anthropic 互換オプションを公開していない。ソースコード内の非公開種別に依存しないこと |
+| 既定プロバイダーが切り替わらない | 追加時に `--set-default` を付け忘れた。再実行するか、設定で手動に設定する |
+
+公式リファレンス：[Jcode ドキュメント](https://jcode.sh/docs)、[Jcode GitHub リポジトリ](https://github.com/1jehuang/jcode)。

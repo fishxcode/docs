@@ -1,15 +1,75 @@
 ---
-title: Использование FishXCode в Antigravity
+title: Подключение FishXCode в Antigravity
 navTitle: Antigravity
-description: Подключите официальный Antigravity CLI (agy) с ключом Gemini и пользовательским endpoint.
+description: Подключите agy к FishXCode через аутентификацию по Gemini API Key и пользовательский эндпоинт Antigravity CLI.
 ---
 
-Руководство относится к Antigravity CLI. Приложение и IDE Antigravity используют вход через Google и эту конфигурацию не применяют.
-
-## Настройте CLI
-
-Установите modelProvider=gemini в ~/.gemini/antigravity-cli/settings.json. Экспортируйте GEMINI_API_KEY и GOOGLE_GEMINI_BASE_URL=https://api.fishxcode.com и запустите agy. Используйте ключ группы gemini.
-
-<Callout type="warn" title="注意">
-  Gemini использует корневой URL без /v1. CLI читает GEMINI_API_KEY, но не GOOGLE_API_KEY и не файлы .env.
+<Callout type="info" title="Область применения">
+  На этой странице используется официально поддерживаемый способ подключения **Antigravity CLI (команда `agy`)**: аутентификация по Gemini API Key + пользовательский эндпоинт `GOOGLE_GEMINI_BASE_URL`. Antigravity App / IDE в основном использует систему аккаунтов Google — не применяйте к ним конфигурацию CLI с этой страницы.
 </Callout>
+
+> Впервые здесь? Сначала завершите [регистрацию аккаунта и пополнение](/ru/account) и создайте в консоли API Key **группы `gemini`** (модели Gemini доступны только в этой группе).
+
+## 1. Установка Antigravity CLI
+
+Установите CLI по [официальной документации Antigravity](https://antigravity.google/docs/install?tab=cli), после установки проверьте:
+
+```bash
+agy --version
+```
+
+## 2. Включение аутентификации по Gemini API Key
+
+Отредактируйте `~/.gemini/antigravity-cli/settings.json` и добавьте `modelProvider`:
+
+```json
+{
+  "modelProvider": "gemini"
+}
+```
+
+<Callout type="warn" title="Недостаточно только задать переменные окружения">
+  Официально указано: одного `GEMINI_API_KEY` недостаточно — нужно одновременно установить `modelProvider` в `gemini`. Если в файле уже есть другие настройки, добавьте только это поле, не перезаписывая файл целиком.
+</Callout>
+
+## 3. Настройка ключа FishXCode и адреса подключения
+
+```bash tab="macOS / Linux"
+export GEMINI_API_KEY="sk-your-fishxcode-key"
+export GOOGLE_GEMINI_BASE_URL="https://api.fishxcode.com"
+```
+
+```powershell tab="Windows PowerShell (постоянная запись, нужен перезапуск терминала)"
+setx GEMINI_API_KEY "sk-your-fishxcode-key"
+setx GOOGLE_GEMINI_BASE_URL "https://api.fishxcode.com"
+```
+
+- В `GOOGLE_GEMINI_BASE_URL` указывайте **корневой адрес** Gemini-совместимого интерфейса `https://api.fishxcode.com`, а не OpenAI-совместимый адрес `/v1`.
+- `export` в macOS / Linux действует только в текущем терминале; для постоянного использования добавьте строки в `~/.zshrc` или `~/.bashrc`.
+- CLI читает ключ только из переменной `GEMINI_API_KEY`, не читает `GOOGLE_API_KEY` и не загружает файл `.env`.
+
+## 4. Запуск и проверка
+
+```bash
+cd my-project
+agy
+```
+
+После применения конфигурации CLI пропускает страницу входа Google и сразу открывает главный интерфейс; в верхней части в информации об аутентификации отображается **Gemini API key**, а не почта аккаунта. Отправьте тестовый запрос — нормальный ответ означает успешное подключение.
+
+## 5. Возврат к официальному аккаунту
+
+1. Удалите `"modelProvider": "gemini"` из `~/.gemini/antigravity-cli/settings.json`.
+2. Перезапустите терминал и снимите переменные окружения FishXCode (для временной настройки выполните `unset GEMINI_API_KEY GOOGLE_GEMINI_BASE_URL`).
+3. Снова запустите `agy` и войдите в аккаунт Google по подсказке.
+
+## 6. Частые вопросы
+
+| Симптом | Причина | Решение |
+| - | - | - |
+| CLI сразу завершается с сообщением, что `GEMINI_API_KEY` не задан | Включён `modelProvider: gemini`, но в текущем терминале нет ключа | Задайте `GEMINI_API_KEY` или удалите `modelProvider`, чтобы вернуться к входу по аккаунту |
+| По-прежнему выполняется вход Google, конфигурация игнорируется | Опечатка в `modelProvider` или значение не `gemini` | Проверьте settings.json и перезапустите CLI |
+| Ключ записан в `GOOGLE_API_KEY` или `.env`, но не действует | CLI не читает эти источники | Используйте переменную окружения `GEMINI_API_KEY` |
+| CLI запускается, но первый диалог завершается ошибкой модели | Ключ недействителен или группа текущего ключа не содержит эту модель | Убедитесь, что используется ключ группы `gemini`, и выберите модель Gemini, поддерживаемую этой группой |
+
+Официальные материалы: [Authenticate → Using a Gemini API key / Point the CLI to a custom endpoint](https://antigravity.google/docs/install?tab=cli).

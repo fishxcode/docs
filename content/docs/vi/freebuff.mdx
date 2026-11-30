@@ -1,12 +1,63 @@
 ---
 title: Sử dụng FishXCode với Freebuff
 navTitle: Freebuff
-description: Tìm hiểu cách cấu hình FishXCode trong Freebuff và gọi các mô hình có sẵn qua API tương thích OpenAI.
+description: Freebuff dùng danh mục model tích hợp, không thể điền trực tiếp endpoint FishXCode; có thể chạy Claude Code / Codex đã cấu hình FishXCode qua Freebuff Desktop.
 ---
 
+<Callout type="warn" title="Kết luận trước">
+  Freebuff có sẵn một danh mục model riêng và không cung cấp mục provider để điền Base URL / API Key tùy chỉnh, vì vậy **không thể dùng FishXCode trực tiếp làm endpoint model của Freebuff**. Nếu muốn dùng FishXCode trong Freebuff, cần đi qua tính năng **Claude Code / Codex cục bộ của Freebuff Desktop**: CLI bên dưới chịu trách nhiệm gọi FishXCode, còn Freebuff phụ trách giao diện và điều phối tác vụ.
+</Callout>
 
-<ClientGuide name="Freebuff" icon="/img/clients/freebuff.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 1. Hai cách sử dụng Freebuff
 
-## Ghi chú về nền tảng
+| Cách dùng | Nguồn model | Có thể kết nối FishXCode |
+| - | - | - |
+| Freebuff CLI / model tích hợp | Danh mục model tích hợp của Freebuff | Không cấu hình trực tiếp |
+| Freebuff Desktop + Claude Code / Codex cục bộ | CLI cài trên máy bạn và cấu hình provider riêng của nó | Có, cấu hình CLI bên dưới trước |
 
-Freebuff kết nối bằng giao thức tương thích OpenAI. Nếu ứng dụng có các trường Base URL / API Key tùy chỉnh, hãy điền theo thông tin ở trên; nếu ứng dụng chỉ hỗ trợ endpoint tương thích OpenAI, hãy đảm bảo URL chứa `/v1`.
+Tài liệu chính thức của Freebuff cho biết: Desktop có thể chạy Claude Code và Codex cài cục bộ, dùng tài khoản provider hiện có của bạn; các model được kết nối theo cách này tách biệt với danh mục tích hợp của Freebuff.
+
+## 2. Cài đặt Freebuff
+
+```bash tab="CLI (npm)"
+npm install -g freebuff
+freebuff
+```
+
+Với bản Desktop, hãy tải gói cài đặt cho nền tảng của bạn từ [freebuff.com](https://freebuff.com).
+
+## 3. Kết nối FishXCode qua CLI cục bộ (Desktop)
+
+1. Trước tiên cài đặt và cấu hình CLI bên dưới:
+   - [Sử dụng FishXCode trong Claude Code](/vi/start)
+   - [Sử dụng FishXCode trong Codex](/vi/codex)
+2. Xác nhận CLI có thể trò chuyện bình thường trong terminal thông thường.
+3. Mở Freebuff Desktop, vào mục kết nối Agent cục bộ / Claude Code hoặc Codex cục bộ.
+4. Chọn Claude Code hoặc Codex đã cài trên máy, tạo tác vụ.
+
+Lúc này yêu cầu được gửi bởi CLI bên dưới, sử dụng Key FishXCode bạn đã cấu hình cho CLI; danh mục model tích hợp của Freebuff không tham gia lần gọi này.
+
+<Callout type="idea" title="Vì sao không điền Base URL trực tiếp">
+  Bộ chọn model của Freebuff lấy từ danh mục tích hợp, và README chính thức không cung cấp trường provider tùy chỉnh. Sửa mạnh tệp cấu hình cục bộ nằm ngoài phạm vi hỗ trợ chính thức và có thể mất hiệu lực sau khi nâng cấp phiên bản; dùng CLI cục bộ là cách ổn định hơn.
+</Callout>
+
+## 4. Kiểm chứng
+
+Gửi trong Agent cục bộ của Freebuff Desktop:
+
+```text
+Chỉ trả lời: Agent cục bộ của Freebuff đã kết nối FishXCode
+```
+
+Nếu CLI bên dưới được cấu hình đúng, bạn sẽ nhận được phản hồi bình thường. Nếu báo 401/403, hãy quay lại terminal thông thường của CLI để kiểm chứng trước, đừng vội nghi ngờ Freebuff.
+
+## 5. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| - | - |
+| Không tìm thấy model FishXCode trong danh sách model của Freebuff | Hiện tượng bình thường: danh mục tích hợp của Freebuff không bao gồm provider tùy chỉnh. Hãy dùng cách CLI cục bộ |
+| Agent cục bộ báo 401 | Key của CLI bên dưới không hợp lệ hoặc terminal hiện tại chưa có biến môi trường. Hãy chạy CLI trong terminal thông thường để kiểm chứng trước |
+| Agent cục bộ báo 403 / model không khả dụng | Nhóm của Key mà CLI bên dưới dùng không bao gồm model đã chọn. Claude và Codex cần tạo Key thuộc nhóm tương ứng riêng |
+| Sau khi sửa cấu hình CLI, Freebuff vẫn dùng cấu hình cũ | Thoát Freebuff Desktop và mở lại để nó tải lại phiên CLI cục bộ |
+
+Tham khảo chính thức: [Freebuff](https://freebuff.com), [Kho GitHub Freebuff](https://github.com/CodebuffAI/freebuff).

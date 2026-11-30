@@ -1,12 +1,86 @@
 ---
-title: Como usar o FishXCode com Unsloth
+title: Conectar o FishXCode na interface de chat do Unsloth
 navTitle: Unsloth
-description: Saiba como configurar o FishXCode no Unsloth e chamar os modelos disponíveis pela API compatível com OpenAI.
+description: O Unsloth é uma plataforma de treinamento/inferência; a conexão Custom de sua interface de chat aceita o endpoint compatível com OpenAI do FishXCode. Não é um cliente de programação.
 ---
 
+<Callout type="warn" title="Primeiro, entenda a proposta do produto">
+  O Unsloth é uma **plataforma de treinamento e inferência de modelos locais**, não um agente de programação. Sua interface de chat oferece uma conexão Custom que permite usar um serviço externo compatível com OpenAI como modelo de chat; este artigo cobre apenas esse cenário. Se você precisa de um agente de programação, use clientes como [Cline](/pt/cline), [Claude Code](/pt/start) etc.
+</Callout>
 
-<ClientGuide name="Unsloth" icon="/img/clients/unsloth.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> Primeira vez usando? Conclua primeiro o [cadastro da conta e a recarga](/pt/account) e crie no console uma API Key do grupo correspondente.
 
-## Notas da plataforma
+## 1. Preparar a Key do FishXCode
 
-O Unsloth se conecta usando o protocolo compatível com OpenAI. Se o cliente oferecer campos personalizados de Base URL / API Key, preencha-os com as informações acima; se ele aceitar apenas endpoints compatíveis com OpenAI, verifique se a URL inclui `/v1`.
+1. Abra a página [Chaves de API](https://fishxcode.com/keys) e crie uma Key.
+2. Recomenda-se usar `glm-5.3-flash` ou `deepseek-v4-flash` com o grupo `china`; se precisar de mais capacidade, use `gpt-6.2-sol` de um grupo da família Codex.
+
+| Modelo | Grupo necessário |
+| - | - |
+| `glm-5.3-flash`, `deepseek-v4-flash` | `china` |
+| `gpt-6.2-sol` | Família Codex, como `codex-plus`, `codex-team` |
+
+## 2. Instalar o Unsloth
+
+Baixe o aplicativo desktop em [unsloth.ai/download](https://unsloth.ai/download); você também pode usar o script de instalação:
+
+```bash
+curl -fsSL https://unsloth.ai/install.sh | sh
+```
+
+A biblioteca Core do lado Python é instalada via pip:
+
+```bash
+pip install unsloth
+```
+
+## 3. Adicionar uma conexão Custom
+
+1. Abra **Settings → Connections → Add Provider**.
+2. Escolha **Custom**.
+3. Preencha conforme a tabela:
+
+| Item de configuração | Valor |
+| - | - |
+| Base URL | `https://api.fishxcode.com/v1` |
+| API Key | Sua Key do FishXCode |
+| Model ID | `glm-5.3-flash` (ou `gpt-6.2-sol`) |
+
+4. Salve a conexão e selecione-a no seletor de modelos da interface de chat.
+
+<Callout type="warn" title="A Base URL deve incluir /v1">
+  A conexão Custom do Unsloth chama pelo protocolo compatível com OpenAI; preencha a Base URL com `https://api.fishxcode.com/v1`. Se o ID do modelo precisar ser digitado manualmente, ele deve ser exatamente igual ao nome do modelo no FishXCode.
+</Callout>
+
+<Callout type="idea" title="A interface pode variar entre versões">
+  A documentação pública lista principalmente conexões locais como llama.cpp, vLLM e Ollama; a entrada de conexão externa Custom existe no código-fonte oficial, mas o texto e a posição podem mudar entre versões. Se não encontrar a entrada Custom, atualize para a versão mais recente.
+</Callout>
+
+## 4. Verificar
+
+1. Na interface de chat, selecione a conexão FishXCode e o modelo.
+2. Envie um prompt de teste:
+
+   ```text
+   Responda apenas: Unsloth conectado ao FishXCode
+   ```
+
+3. No console do FishXCode, confirme em **Logs de uso** que há um registro da requisição correspondente.
+
+## 5. Voltar à configuração oficial
+
+1. Acesse **Settings → Connections** e exclua a conexão personalizada do FishXCode.
+2. Selecione novamente um modelo local ou outra conexão oficial.
+
+## 6. Perguntas frequentes
+
+| Sintoma | Causa e solução |
+| - | - |
+| Não encontro a entrada Custom | Versão antiga; atualize o aplicativo desktop ou valide a Key em outro cliente |
+| 401 | Key incorreta ou copiada de forma incompleta |
+| 404 | Falta `/v1` na Base URL |
+| 403 / modelo indisponível | O grupo da Key não inclui esse modelo |
+| Posso usá-lo como agente de programação | A interface de chat do Unsloth não é um agente de programação; para programar, use [Cline](/pt/cline), [Claude Code](/pt/start) etc. |
+| O treinamento local pode usar o FishXCode | Não. O treinamento usa pesos e poder computacional locais; o FishXCode oferece apenas API de inferência |
+
+Referências oficiais: [Unsloth: Connections](https://unsloth.ai/docs/integrations/connections), [repositório GitHub do Unsloth](https://github.com/unslothai/unsloth).

@@ -1,12 +1,63 @@
 ---
 title: Usar FishXCode con Freebuff
 navTitle: Freebuff
-description: Aprende a configurar FishXCode en Freebuff y a llamar a los modelos disponibles mediante la API compatible con OpenAI.
+description: Freebuff usa su propio catálogo de modelos y no permite introducir directamente el endpoint de FishXCode; puedes ejecutar Claude Code / Codex ya configurados con FishXCode mediante Freebuff Desktop.
 ---
 
+<Callout type="warn" title="Conclusión">
+  Freebuff incluye su propio catálogo de modelos y no ofrece una entrada de proveedor para rellenar una Base URL / API Key personalizada, por lo que **no se puede usar FishXCode directamente como endpoint de modelos de Freebuff**. Si quieres usar FishXCode en Freebuff, debes pasar por la función de **Claude Code / Codex local de Freebuff Desktop**: la CLI subyacente se encarga de llamar a FishXCode y Freebuff se encarga de la interfaz y la orquestación de tareas.
+</Callout>
 
-<ClientGuide name="Freebuff" icon="/img/clients/freebuff.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+## 1. Dos formas de usar Freebuff
 
-## Notas de la plataforma
+| Modo | Origen del modelo | ¿Puede conectarse a FishXCode? |
+| - | - | - |
+| Freebuff CLI / modelos integrados | Catálogo de modelos integrado de Freebuff | No se puede configurar directamente |
+| Freebuff Desktop + Claude Code / Codex local | La CLI instalada en tu máquina y su propia configuración de proveedor | Sí, configura primero la CLI subyacente |
 
-Freebuff se conecta mediante el protocolo compatible con OpenAI. Si el cliente ofrece campos personalizados de Base URL / API Key, complétalos con los datos anteriores; si solo admite endpoints compatibles con OpenAI, comprueba que la URL incluya `/v1`.
+Según la documentación oficial de Freebuff: Desktop puede ejecutar las instalaciones locales de Claude Code y Codex y usar las cuentas de proveedor que ya tengas; estos modelos conectados están separados del catálogo integrado de Freebuff.
+
+## 2. Instalar Freebuff
+
+```bash tab="CLI (npm)"
+npm install -g freebuff
+freebuff
+```
+
+Para la versión Desktop, descarga el instalador de tu plataforma desde [freebuff.com](https://freebuff.com).
+
+## 3. Conectarse a FishXCode mediante la CLI local (Desktop)
+
+1. Primero instala y configura la CLI subyacente:
+   - [Usar FishXCode con Claude Code](/es/start)
+   - [Usar FishXCode con Codex](/es/codex)
+2. Confirma que la CLI puede conversar sin problemas en una terminal normal.
+3. Abre Freebuff Desktop y accede a la opción de conexión del Agent local / Claude Code o Codex local.
+4. Selecciona el Claude Code o Codex instalado en la máquina y crea una tarea.
+
+En este punto, la CLI subyacente envía la solicitud con la clave de FishXCode que configuraste para la CLI; el catálogo integrado de Freebuff no participa en esta llamada.
+
+<Callout type="idea" title="¿Por qué no rellenar directamente una Base URL?">
+  El selector de modelos de Freebuff proviene de su catálogo integrado y el README oficial no ofrece un campo de proveedor personalizado. Modificar a la fuerza los archivos de configuración locales queda fuera del soporte oficial y puede dejar de funcionar tras las actualizaciones; usar la CLI local es una ruta más estable.
+</Callout>
+
+## 4. Verificación
+
+Envía en el Agent local de Freebuff Desktop:
+
+```text
+Responde solo: el Agent local de Freebuff ya está conectado a FishXCode
+```
+
+Si la CLI subyacente está bien configurada, recibirás una respuesta normal. Si aparece 401/403, verifica primero en una terminal normal con la CLI y no culpes primero a Freebuff.
+
+## 5. Preguntas frecuentes
+
+| Síntoma | Causa y solución |
+| - | - |
+| No encuentro los modelos de FishXCode en la lista de modelos de Freebuff | Es normal: el catálogo integrado de Freebuff no incluye proveedores personalizados. Usa la vía de la CLI local |
+| El Agent local devuelve 401 | La clave de la CLI subyacente no es válida o la terminal actual no tiene la variable de entorno. Ejecuta primero la CLI en una terminal normal para verificarla |
+| El Agent local devuelve 403 / modelo no disponible | El grupo de la clave que usa la CLI subyacente no incluye el modelo seleccionado. Claude y Codex necesitan claves de sus grupos correspondientes, creadas por separado |
+| Tras modificar la configuración de la CLI, Freebuff sigue usando la anterior | Cierra Freebuff Desktop y vuelve a abrirlo para que recargue la sesión de la CLI local |
+
+Referencias oficiales: [Freebuff](https://freebuff.com), [repositorio de GitHub de Freebuff](https://github.com/CodebuffAI/freebuff).

@@ -1,15 +1,75 @@
 ---
-title: Dùng FishXCode với Antigravity
+title: Kết nối FishXCode trong Antigravity
 navTitle: Antigravity
-description: Kết nối Antigravity CLI chính thức (agy) bằng khóa Gemini và endpoint tùy chỉnh.
+description: Dùng xác thực Gemini API Key và endpoint tùy chỉnh của Antigravity CLI để đưa agy vào FishXCode.
 ---
 
-Hướng dẫn này dành cho Antigravity CLI. Ứng dụng và IDE Antigravity dùng đăng nhập Google, không dùng cấu hình này.
-
-## Cấu hình CLI
-
-Đặt modelProvider thành gemini trong ~/.gemini/antigravity-cli/settings.json. Export GEMINI_API_KEY và GOOGLE_GEMINI_BASE_URL=https://api.fishxcode.com rồi chạy agy. Dùng khóa nhóm gemini.
-
-<Callout type="warn" title="注意">
-  Gemini dùng URL gốc không có /v1. CLI đọc GEMINI_API_KEY, không đọc GOOGLE_API_KEY hoặc file .env.
+<Callout type="info" title="Phạm vi áp dụng">
+  Trang này dùng cách kết nối **Antigravity CLI (lệnh `agy`)** được hỗ trợ chính thức: xác thực Gemini API Key + endpoint tùy chỉnh `GOOGLE_GEMINI_BASE_URL`. Antigravity App / IDE chủ yếu dùng hệ thống tài khoản Google, không nên áp dụng trực tiếp cấu hình CLI trong trang này.
 </Callout>
+
+> Lần đầu sử dụng? Hãy hoàn tất [đăng ký tài khoản và nạp tiền](/vi/account) trước, rồi tạo API Key thuộc **nhóm `gemini`** trong bảng điều khiển (model Gemini chỉ dùng được ở nhóm này).
+
+## 1. Cài đặt Antigravity CLI
+
+Cài CLI theo [tài liệu chính thức Antigravity](https://antigravity.google/docs/install?tab=cli), sau khi cài kiểm tra:
+
+```bash
+agy --version
+```
+
+## 2. Bật xác thực Gemini API Key
+
+Chỉnh sửa `~/.gemini/antigravity-cli/settings.json`, thêm `modelProvider`:
+
+```json
+{
+  "modelProvider": "gemini"
+}
+```
+
+<Callout type="warn" title="Không thể chỉ đặt biến môi trường">
+  Tài liệu chính thức nói rõ: chỉ đặt `GEMINI_API_KEY` sẽ không có hiệu lực, phải đồng thời đặt `modelProvider` là `gemini`. Nếu tệp đã có cấu hình khác, chỉ hợp nhất trường này, không ghi đè toàn bộ.
+</Callout>
+
+## 3. Cấu hình khóa FishXCode và địa chỉ kết nối
+
+```bash tab="macOS / Linux"
+export GEMINI_API_KEY="sk-your-fishxcode-key"
+export GOOGLE_GEMINI_BASE_URL="https://api.fishxcode.com"
+```
+
+```powershell tab="Windows PowerShell (ghi vĩnh viễn, cần mở lại terminal)"
+setx GEMINI_API_KEY "sk-your-fishxcode-key"
+setx GOOGLE_GEMINI_BASE_URL "https://api.fishxcode.com"
+```
+
+- `GOOGLE_GEMINI_BASE_URL` điền **địa chỉ gốc** của giao diện tương thích Gemini `https://api.fishxcode.com`, không viết thành địa chỉ `/v1` tương thích OpenAI.
+- `export` trên macOS / Linux chỉ có hiệu lực với terminal hiện tại, dùng lâu dài hãy ghi vào `~/.zshrc` hoặc `~/.bashrc`.
+- CLI chỉ đọc khóa từ biến môi trường `GEMINI_API_KEY`, không đọc `GOOGLE_API_KEY`, cũng không tải tệp `.env`.
+
+## 4. Khởi động và kiểm chứng
+
+```bash
+cd my-project
+agy
+```
+
+Sau khi cấu hình có hiệu lực, CLI sẽ bỏ qua trang đăng nhập Google và vào thẳng giao diện chính, thông tin xác thực phía trên hiển thị **Gemini API key** chứ không phải email tài khoản. Gửi một prompt thử, trả về bình thường là kết nối thành công.
+
+## 5. Quay lại tài khoản chính thức
+
+1. Xóa `"modelProvider": "gemini"` trong `~/.gemini/antigravity-cli/settings.json`.
+2. Mở lại terminal và hủy các biến môi trường FishXCode (nếu đặt tạm thời, chạy `unset GEMINI_API_KEY GOOGLE_GEMINI_BASE_URL`).
+3. Chạy lại `agy`, làm theo gợi ý để hoàn tất đăng nhập tài khoản Google.
+
+## 6. Câu hỏi thường gặp
+
+| Hiện tượng | Nguyên nhân | Cách xử lý |
+| - | - | - |
+| Khởi động rồi thoát ngay, báo `GEMINI_API_KEY` chưa đặt | Đã bật `modelProvider: gemini` nhưng terminal hiện tại không có khóa | Đặt `GEMINI_API_KEY`, hoặc xóa `modelProvider` để quay lại đăng nhập tài khoản |
+| Vẫn đi đăng nhập Google bình thường, cấu hình bị bỏ qua | `modelProvider` viết sai hoặc giá trị không phải `gemini` | Kiểm tra settings.json rồi khởi động lại CLI |
+| Khóa đặt trong `GOOGLE_API_KEY` hoặc `.env` nhưng không có hiệu lực | CLI không đọc hai cách này | Đổi sang biến môi trường `GEMINI_API_KEY` |
+| Khởi động được, nhưng cuộc trò chuyện đầu báo lỗi model | Khóa không hợp lệ, hoặc nhóm của Key hiện tại không có model đó | Xác nhận dùng Key nhóm `gemini`, và chọn model Gemini mà nhóm đó hỗ trợ |
+
+Tham khảo chính thức: [Authenticate → Using a Gemini API key / Point the CLI to a custom endpoint](https://antigravity.google/docs/install?tab=cli).

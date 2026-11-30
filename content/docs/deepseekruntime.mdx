@@ -1,12 +1,127 @@
 ---
-title: 在 DeepSeekRuntime 中接入 FishXCode
+title: 在 DeepSeek Harness 中接入 FishXCode
 navTitle: DeepSeekRuntime
-description: 了解如何在 DeepSeekRuntime 中配置 FishXCode，使用 OpenAI 兼容接口调用可用模型。
+description: 在 DeepSeek Harness 的 Models 设置中添加自定义模型 API，用 Anthropic Messages 或 OpenAI 协议接入 FishXCode。
 ---
 
+<Callout type="info" title="适用范围">
+  本页适用于 **DeepSeek Harness（`dsh`）Web UI**（npm 包 `@deepseek-ai/dsh`，核实版本 0.2.2-rc.5，日期 2026-11-30）。DeepSeek Harness 处于 **developer preview**，配置结构可能随版本变化。它支持自定义模型 API，可选择 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages、Gemini API 四种协议。
+</Callout>
 
-<ClientGuide name="DeepSeekRuntime" icon="/img/clients/dsh.png" protocol="openai" baseUrl="https://api.fishxcode.com/v1" />
+> 首次使用？请先完成 [账户注册与充值](/account)，并在控制台创建对应分组的 API Key。
 
-## 平台说明
+## 一、准备 FishXCode Key
 
-DeepSeekRuntime 使用 OpenAI 兼容协议接入。若该客户端提供自定义 Base URL / API Key 字段，请按上方信息填写；若仅支持 OpenAI 兼容端点，请确认接口地址包含 `/v1`。
+1. 打开 [API 密钥](https://fishxcode.com/keys) 页面创建 Key。
+2. 本页以 Anthropic Messages + `claude-fable-5-2` 为例，分组选择 `claude` 或 `claudemax`。
+3. 使用 GPT 模型时，改用 Codex 系分组的 Key，并把协议改为 OpenAI Chat Completions 或 OpenAI Responses。
+
+| 模型 | 所需分组 | API 协议 |
+| - | - | - |
+| `claude-fable-5-2` | `claude` 或 `claudemax` | Anthropic Messages |
+| `claude-opus-5-5` | `claudemax` | Anthropic Messages |
+| `gpt-6.2-sol` | Codex 系 | OpenAI Chat Completions / Responses |
+| `gemini-3.6-flash` | `gemini` | Gemini API |
+
+## 二、启动 DeepSeek Harness
+
+需要 Node.js（建议 24.9 及以上）：
+
+```bash
+npx @deepseek-ai/dsh web
+```
+
+默认在 `http://127.0.0.1:3080` 打开 Web UI。加 `--no-open` 可以只启动服务、不自动打开浏览器。
+
+## 三、添加自定义模型 API
+
+1. 打开 **Settings → Models**。
+2. 点击 **Add model provider**，把卡片切换到 **Custom model API**。
+3. 按下表填写：
+
+| 配置项 | 填写值 |
+| - | - |
+| Provider ID | `fishxcode`（小写，创建后不可改名） |
+| Display name | `FishXCode` |
+| Base URL | `https://api.fishxcode.com` |
+| API protocol | `Anthropic Messages` |
+| API Key | 你的 FishXCode Key |
+| Models | `claude-fable-5-2` |
+
+4. 展开模型行，补充 **Context window**（如 `200000`）与 **Max output tokens**（如 `32000`）。
+5. 保存后，模型会出现在模型选择器中，立即生效，不需要重启服务。
+
+<Callout type="warn" title="Base URL 由协议决定">
+  - **Anthropic Messages**：填根地址 `https://api.fishxcode.com`，适配器会请求 `/v1/messages`。
+  - **OpenAI Chat Completions / Responses**：填 `https://api.fishxcode.com/v1`。
+  - **Gemini API**：填包含版本号的地址 `https://api.fishxcode.com/v1beta`。
+  一个供应商只能使用一种协议；需要同时用 Claude 和 GPT 时，添加两个自定义供应商。
+</Callout>
+
+### 自动拉取模型
+
+在 **Models** 下点击 **Fetch available models**，dsh 会调用端点的 `GET /models` 并弹出可搜索列表。拉取失败或返回格式不识别时，直接手动输入模型 ID 即可，两种方式效果相同。
+
+### 使用配置文件（可选）
+
+上面的操作会写入 `$DSH_HOME/profiles/web/cordis.patch.yml`（`DSH_HOME` 默认为 `~/.dsh`）。也可以直接编辑该文件：
+
+```yaml
+- id: llm-pi-ai
+  config:
+    providers:
+      fishxcode:
+        apiKeyEnv: FISHXCODE_API_KEY
+        api: anthropic-messages
+        baseURL: https://api.fishxcode.com
+        models:
+          - id: claude-fable-5-2
+```
+
+OpenAI 协议则改为：
+
+```yaml
+- id: llm-pi-ai
+  config:
+    providers:
+      fishxcode-openai:
+        apiKeyEnv: FISHXCODE_API_KEY
+        api: openai-completions
+        baseURL: https://api.fishxcode.com/v1
+        models:
+          - id: gpt-6.2-sol
+```
+
+<Callout type="warn" title="覆盖是整段替换">
+  Cordis 的配置覆盖会替换该条目的完整配置。修改已有的 `llm-pi-ai` 条目时，要保留其中原有的其他供应商和字段，避免把它们清空。
+</Callout>
+
+## 四、启动并验证
+
+1. 在模型选择器中选择 `claude-fable-5-2`，它会同时成为新会话的默认模型。
+2. 发送测试提示：
+
+   ```text
+   请只回复：DeepSeek Harness 已接入 FishXCode
+   ```
+
+3. 再让 Agent 读取一个文件，确认工具调用正常。
+
+## 五、切回官方配置
+
+1. 进入 **Settings → Models**，删除 `fishxcode` 自定义供应商。
+2. 在 DeepSeek 卡片中重新填写官方 Key，或选择其他供应商。
+
+## 六、常见问题
+
+| 现象 | 原因与处理 |
+| - | - |
+| `MISSING_CREDENTIAL` | Key 没有保存，或 `apiKeyEnv` 指向的环境变量不存在 |
+| `UNKNOWN_MODEL` | 模型没有加入该供应商的模型列表，或 ID 拼写不一致 |
+| 拉取模型返回 401 | Key 无效；端点不提供 `/models` 时改为手动添加 |
+| 404 | 协议与 Base URL 不匹配。Anthropic 用根地址，OpenAI 用 `/v1`，Gemini 用 `/v1beta` |
+| 网关拒绝所有请求（OpenAI 协议） | 请求形状与 OpenAI 不完全一致。在 `cordis.patch.yml` 的路由或模型下尝试 `compat.supportsDeveloperRole: false` 与 `compat.maxTokensField: max_tokens` |
+| 403 / 模型不可用 | Key 分组不包含该模型。Claude 需要 `claude` / `claudemax` |
+| 模型不显示 Effort 菜单 | 手动添加的模型默认不声明推理等级，可在模型选项中开启 Reasoning levels |
+
+官方参考：[DeepSeek Harness：Configure models](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/providers.md)、[DeepSeek Harness 文档](https://deepseek-harness.github.io/deepseek-harness/)。
