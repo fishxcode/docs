@@ -47,6 +47,185 @@ html > body[data-scroll-locked] {
 }
 
 /*
+ * UI 美化设计令牌（对齐 design/docs-ui-prototype.html）。
+ * 只覆盖语义色、圆角与组件皮肤，不改 Fumadocs 的布局变量与 9 语言数据流。
+ * 语义色统一走 var(--fd-*)，保证浅/深主题自动切换。
+ */
+@theme {
+  --color-ok: #16a34a;
+  --color-ok-soft: #f0fdf4;
+  --color-ok-line: #bbf7d0;
+  --color-warn-ui: #c2740b;
+  --color-warn-soft: #fffbeb;
+  --color-warn-line: #fde68a;
+  --color-danger-ui: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-danger-line: #fecaca;
+}
+
+/* 文档正文：标题字重与字距更紧凑，与原型一致 */
+#nd-docs-layout article h1,
+#nd-docs-layout article h2,
+#nd-docs-layout article h3 {
+  letter-spacing: -0.02em;
+}
+
+/*
+ * 命令行代码块：对齐主流文档站（Tailwind / Bun）的终端皮肤。
+ * Fumadocs 默认用 shiki 双主题、浅色模式显示浅底；这里强制走暗色 token，
+ * 并加一条「● ● ● Terminal」标签栏，让命令行在浅色文档里也能被一眼识别。
+ * 只影响 figure.shiki，不影响首页那套独立的 CodeWindow。
+ */
+#nd-docs-layout figure.shiki {
+  position: relative;
+  margin-top: 20px !important;
+  margin-bottom: 20px !important;
+  border-radius: 10px !important;
+  border: 1px solid #2a2d38 !important;
+  background: #16181f !important;
+  overflow: hidden;
+  box-shadow: 0 8px 24px -12px rgb(0 0 0 / 35%);
+}
+
+/* 顶部终端标签栏：三个窗控圆点；文字与图标由 mdx.tsx 注入的 figcaption 提供 */
+#nd-docs-layout figure.shiki figcaption {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  padding-left: 60px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #9aa1b1 !important;
+  background: #1b1e27;
+  border-bottom: 1px solid #2a2d38;
+}
+
+#nd-docs-layout figure.shiki figcaption svg {
+  color: #4ade80 !important;
+}
+
+#nd-docs-layout figure.shiki::after {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f87171;
+  box-shadow: 12px 0 0 #fbbf24, 24px 0 0 #4ade80;
+  pointer-events: none;
+}
+
+/* 强制 shiki 用暗色 token：把 light 变量映射到 dark 值 */
+#nd-docs-layout figure.shiki * {
+  --shiki-light: var(--shiki-dark) !important;
+  --shiki-light-bg: var(--shiki-dark-bg) !important;
+  --shiki-light-font-style: var(--shiki-dark-font-style) !important;
+  --shiki-light-font-weight: var(--shiki-dark-font-weight) !important;
+  --shiki-light-text-decoration: var(--shiki-dark-text-decoration) !important;
+}
+
+/* 代码正文：暗色底上的浅字，行高与字体贴合原型 */
+#nd-docs-layout figure.shiki > div:last-child {
+  color: #d4d7df !important;
+  padding-top: 14px !important;
+  padding-bottom: 14px !important;
+  padding-left: 16px !important;
+}
+
+/* 复制按钮：终端底色上的浅色图标 */
+#nd-docs-layout figure.shiki button[aria-live] {
+  color: #7b8191 !important;
+  border-color: transparent !important;
+  background: transparent !important;
+}
+
+#nd-docs-layout figure.shiki button:hover {
+  color: #e5e7eb !important;
+  background: rgb(255 255 255 / 6%) !important;
+}
+
+/* Tabs 内的代码块：Tab 本身已是标签栏，去掉重复的 Terminal 伪元素，
+   并把深色底铺满整个 tab panel，避免浅色 Tab 条与深色内容割裂。 */
+#nd-docs-layout [role='tabpanel'] figure.shiki {
+  border: 0 !important;
+  border-radius: 0 0 10px 10px !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+/* Tab 内的代码正文与容器同色，避免内层再套一个色块 */
+#nd-docs-layout [role='tabpanel'] figure.shiki > div:last-child {
+  padding-left: 16px !important;
+}
+
+/* Tabs 内工具条：保留复制按钮，隐藏重复的 Terminal 文字与图标 */
+#nd-docs-layout [role='tabpanel'] figure.shiki > div:first-child {
+  height: 30px !important;
+  border-bottom: 1px solid #2a2d38 !important;
+  background: #1b1e27 !important;
+  justify-content: flex-end !important;
+  padding-right: 12px !important;
+}
+
+#nd-docs-layout [role='tabpanel'] figure.shiki figcaption,
+#nd-docs-layout [role='tabpanel'] figure.shiki > div:first-child > svg,
+#nd-docs-layout [role='tabpanel'] figure.shiki > div:first-child > div:first-child,
+#nd-docs-layout [role='tabpanel'] figure.shiki::after {
+  display: none !important;
+}
+
+/* 含代码块的 Tab 容器：整体终端化，Tab 条与内容同色，避免浅深割裂 */
+#nd-docs-layout div[data-orientation]:has(> [role='tabpanel'] figure.shiki),
+#nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] {
+  background: #1b1e27 !important;
+  border-color: #2a2d38 !important;
+  color: #9aa1b1 !important;
+}
+
+#nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button {
+  color: #8b91a1 !important;
+  font-size: 12px !important;
+}
+
+#nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button[data-active] {
+  color: #fff !important;
+}
+
+/* Callout：Fumadocs 默认是同色填充图标 + 极细色条，改为「淡底 + 3px 左色条 + 描边图标」。
+   通过 --callout-color 派生，四个 type 自动生效，深浅主题都成立。 */
+#nd-docs-layout [style*="--callout-color"] {
+  gap: 12px !important;
+  border-width: 1px !important;
+  border-left-width: 3px !important;
+  border-radius: var(--radius-sm, 7px) !important;
+  padding: 14px 16px !important;
+  background: color-mix(in oklab, var(--callout-color) 7%, var(--color-fd-card)) !important;
+}
+
+#nd-docs-layout [style*="--callout-color"] > div[role='none'] {
+  display: none !important;
+}
+
+#nd-docs-layout [style*="--callout-color"] svg {
+  fill: none !important;
+  stroke: var(--callout-color) !important;
+  color: var(--callout-color) !important;
+  width: 18px !important;
+  height: 18px !important;
+  margin: 2px 0 0 !important;
+}
+
+/* 代码块：Tab 与复制按钮的层次更清晰 */
+#nd-docs-layout [data-rehype-pretty-code-figure] pre {
+  border-radius: var(--radius-sm, 7px) !important;
+}
+
+/*
  * 平台主站（fishxcode.com / www.fishxcode.com）用全屏 iframe 嵌入文档站，
  * 自身再悬浮一条 64px 高（h-16）的 fixed 顶栏，盖住文档顶部——
  * logo、搜索框、前几条菜单会点不到。

@@ -116,10 +116,47 @@ export function MetricCard({
   hint?: string;
 }) {
   return (
-    <div className="rounded-xl border border-fd-border bg-fd-card p-4">
+    <div className="rounded-xl border border-fd-border bg-fd-card p-5">
       <p className="text-xs text-fd-muted-foreground">{label}</p>
-      <p className="mt-2 text-xl font-semibold tabular-nums">{value}</p>
+      <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums">{value}</p>
       {hint ? <p className="mt-1 text-xs text-fd-muted-foreground">{hint}</p> : null}
+    </div>
+  );
+}
+
+/** 状态分布条：各状态占比来自真实计数，宽度用百分比，避免写死 */
+export function DistributionBar({ counts, total }: { counts: Record<'ok' | 'warn' | 'bad' | 'unknown', number>; total: number }) {
+  const { s } = useStatusText();
+  const states = ['ok', 'warn', 'bad', 'unknown'] as const;
+  const barClass: Record<(typeof states)[number], string> = {
+    ok: 'bg-[#1D9E75]',
+    warn: 'bg-[#BA7517]',
+    bad: 'bg-[#E24B4A]',
+    unknown: 'bg-fd-border',
+  };
+  return (
+    <div className="rounded-xl border border-fd-border bg-fd-card p-5">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium">{s('状态分布')}</span>
+        <span className="text-fd-muted-foreground">{s('基于最近一次巡检')}</span>
+      </div>
+      <div className="mt-3 flex h-2 w-full overflow-hidden rounded-full">
+        {states.map((state) => (
+          <i
+            key={state}
+            className={`${barClass[state]} h-full`}
+            style={{ width: `${total > 0 ? (counts[state] / total) * 100 : 0}%` }}
+          />
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fd-muted-foreground">
+        {states.map((state) => (
+          <span key={state} className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className={`size-2 rounded-sm ${barClass[state]}`} />
+            {state === 'unknown' ? s('无数据') : s(TONE_SOURCE[state])} {counts[state]}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

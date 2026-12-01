@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from '@/components/app-link';
-import { Boxes, Brain, Check, MessageCircle, type LucideIcon } from 'lucide-react';
+import { Boxes, Brain, Check, CircleCheck, Coins, Layers, MessageCircle, ShieldCheck, type LucideIcon } from 'lucide-react';
 import {
   fmt,
   HOME_CLIENTS,
@@ -52,8 +52,8 @@ const HERO_POINT_LINKS: ReadonlyArray<{ href: string; external: boolean; absolut
   { href: siteConfig.links.enterprise, external: true },
 ];
 
-/** 「为什么选择」四张卡片的英文等宽标签（版式元素，各语言共用），与 shared.features 按下标对应 */
-const WHY_LABELS = ['Official', 'Groups', 'Pay as you go', 'Enterprise'];
+/** 「为什么选择」四张卡片的图标（版式元素，各语言共用），与 shared.features 按下标对应 */
+const WHY_ICONS: readonly LucideIcon[] = [ShieldCheck, Layers, Coins, CircleCheck];
 
 /** 供应商图标：优先用仓库里的品牌图片，缺图的用 Lucide 图标，不再用首字母占位 */
 const PROVIDER_IMAGES: Readonly<Record<string, string>> = {
@@ -270,21 +270,22 @@ export function WhySection({ shared, copy }: SectionProps) {
     <section className="py-20 md:py-28">
       <div className={container}>
         <SectionIntro eyebrow="01 / Why FishXCode" title={copy.why.title} description={copy.why.description} />
-        <ul className={`${hairlineGrid} mt-12 sm:grid-cols-2 md:mt-16 lg:grid-cols-4`}>
-          {shared.features.map((feature, index) => (
-            <li key={feature.title} className="flex flex-col bg-paper p-6 md:p-7">
-              <div className="flex items-center justify-between gap-3">
-                <span className="grid size-9 place-items-center rounded-md bg-brand-soft font-mono text-xs text-brand">
-                  {pad(index + 1)}
+        <ul className="mt-12 grid gap-4 sm:grid-cols-2 md:mt-16 lg:grid-cols-4">
+          {shared.features.map((feature, index) => {
+            const Icon = WHY_ICONS[index];
+            return (
+              <li
+                key={feature.title}
+                className="flex flex-col rounded-xl border border-fd-border bg-paper p-6 transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg"
+              >
+                <span className="grid size-9 place-items-center rounded-lg bg-brand-soft text-brand">
+                  <Icon aria-hidden="true" className="size-5" />
                 </span>
-                <span lang="en" className="font-mono text-[10px] tracking-[0.12em] text-fd-muted-foreground uppercase">
-                  {WHY_LABELS[index]}
-                </span>
-              </div>
-              <h3 className="mt-6 text-lg font-semibold">{feature.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-fd-muted-foreground">{feature.details}</p>
-            </li>
-          ))}
+                <h3 className="mt-5 text-base font-semibold">{feature.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-fd-muted-foreground">{feature.details}</p>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>
@@ -434,8 +435,8 @@ export function BottomCta({ shared, copy }: SectionProps) {
   const cta = copy.cta;
   const { email, wechat } = siteConfig.support;
   return (
-    <section className="bg-ink text-white">
-      <div className={`${container} py-20 md:py-24`}>
+    <section className={container}>
+      <div className="rounded-2xl bg-ink px-8 py-14 text-white md:px-12 md:py-16">
         <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <Eyebrow className="text-white/60">Ready when you are</Eyebrow>

@@ -8,7 +8,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Activity, ArrowLeft, ArrowUpRight, Copy, ExternalLink } from 'lucide-react';
+import { Activity, ArrowLeft, ArrowUpRight, Brain, Copy, ExternalLink, Sparkles, Zap } from 'lucide-react';
 import AppLink from '@/components/app-link';
 import { HOME_ENDPOINTS } from '@/lib/home-copy';
 import {
@@ -32,6 +32,7 @@ import {
 } from './status-data';
 import {
   DataSourceNote,
+  DistributionBar,
   ErrorState,
   HeartbeatBar,
   HeartbeatLegend,
@@ -46,6 +47,20 @@ import {
 import { useStatusText } from './use-status-text';
 
 export { DataSourceNote };
+
+/** 供应商卡片图标：品牌色块 + Lucide 图标，与原型一致 */
+const FAMILY_ICONS: Partial<Record<Family, { bg: string; icon: typeof Activity }>> = {
+  claude: { bg: '#111827', icon: Sparkles },
+  openai: { bg: '#10a37f', icon: Zap },
+  gemini: { bg: '#4285f4', icon: Sparkles },
+  grok: { bg: '#1c1c1c', icon: Zap },
+  deepseek: { bg: '#1c1c1c', icon: Brain },
+  qwen: { bg: '#6d28d9', icon: Brain },
+  zhipu: { bg: '#2563eb', icon: Brain },
+  moonshot: { bg: '#0f172a', icon: Sparkles },
+  minimax: { bg: '#7c3aed', icon: Brain },
+  xiaomi: { bg: '#ff6900', icon: Sparkles },
+};
 
 const STATE_ORDER = ['ok', 'warn', 'bad', 'unknown'] as const;
 /** 定价档位按页面加载时的时段计算；不随每次重渲染跳动 */
@@ -220,28 +235,45 @@ export function StatusOverviewClient() {
             <MetricCard label={s('故障')} value={counts.bad} />
           </div>
 
+          <DistributionBar counts={counts} total={models.length} />
+
           <Panel title={s('按厂商查看')} extra={<HeartbeatLegend />}>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {families.map(({ family, models: list, counts: familyCounts }) => (
-                <AppLink
-                  key={family}
-                  href={localePath(lang, `/status/${family}`)}
-                  className="rounded-xl border border-fd-border bg-fd-background p-4 transition-colors hover:border-brand/50 focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none"
-                >
-                  <p className="font-medium">{statusFamilyLabel(lang, family)}</p>
-                  <p className="mt-2 text-xs text-fd-muted-foreground">
-                    {s('{count} 个模型 · 正常 {ok} / 延迟 {warn} / 故障 {bad}', {
-                      count: list.length,
-                      ok: familyCounts.ok,
-                      warn: familyCounts.warn,
-                      bad: familyCounts.bad,
-                    })}
-                  </p>
-                  <div className="mt-3">
-                    <HeartbeatBar points={list.flatMap((model) => model.history.slice(-6))} slots={24} />
-                  </div>
-                </AppLink>
-              ))}
+              {families.map(({ family, models: list, counts: familyCounts }) => {
+                const meta = FAMILY_ICONS[family];
+                const Icon = meta?.icon ?? Activity;
+                return (
+                  <AppLink
+                    key={family}
+                    href={localePath(lang, `/status/${family}`)}
+                    className="rounded-xl border border-fd-border bg-fd-background p-4 transition-all hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-md focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="grid size-8 shrink-0 place-items-center rounded-lg text-white"
+                        style={{ backgroundColor: meta?.bg ?? '#3563e9' }}
+                      >
+                        <Icon className="size-4" />
+                      </span>
+                      <span className="truncate font-medium">{statusFamilyLabel(lang, family)}</span>
+                      <span className="ml-auto shrink-0 font-mono text-xs text-fd-muted-foreground">
+                        {familyCounts.ok}/{list.length}
+                      </span>
+                    </div>
+                    <div className="mt-4">
+                      <HeartbeatBar points={list.flatMap((model) => model.history.slice(-6))} slots={24} />
+                    </div>
+                    <p className="mt-3 text-xs text-fd-muted-foreground">
+                      {s('正常 {ok} · 延迟 {warn} · 故障 {bad}', {
+                        ok: familyCounts.ok,
+                        warn: familyCounts.warn,
+                        bad: familyCounts.bad,
+                      })}
+                    </p>
+                  </AppLink>
+                );
+              })}
             </div>
           </Panel>
 

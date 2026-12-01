@@ -152,15 +152,15 @@ export function LiveMetricsSections({ lang, redesign }: { lang: Locale; redesign
 
   return (
     <>
-      <section className="bg-ink text-white">
-        <div className={`${container} grid grid-cols-2 divide-x divide-y divide-white/15 md:grid-cols-4 md:divide-y-0`}>
+      <section className={container}>
+        <div className="grid grid-cols-2 divide-x divide-y divide-fd-border overflow-hidden rounded-xl border border-fd-border bg-paper md:grid-cols-4 md:divide-y-0">
           {stats.map((stat, index) => (
-            <div key={stat.label} className="px-6 py-8">
-              <p className="text-xs text-white/60">{stat.label}</p>
+            <div key={stat.label} className="px-6 py-6">
+              <p className="text-xs text-fd-muted-foreground">{stat.label}</p>
               {loadState === 'loading' ? (
-                <span aria-hidden="true" className="mt-4 block h-8 w-16 animate-pulse rounded bg-white/20" />
+                <span aria-hidden="true" className="mt-4 block h-8 w-16 animate-pulse rounded bg-fd-muted" />
               ) : (
-                <p className="mt-3 text-3xl font-semibold tracking-tight">{values[index]}</p>
+                <p className="mt-2 text-3xl font-bold tracking-tight text-fd-foreground">{values[index]}</p>
               )}
             </div>
           ))}
