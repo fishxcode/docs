@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { ArrowRight, MousePointer2 } from 'lucide-react';
 import Link from '@/components/app-link';
 import type { HomeRedesignCopy } from '@/lib/home-redesign-copy';
 import { localePath, type Locale } from '@/lib/i18n';
@@ -45,11 +46,16 @@ const STATE_ORDER = ['ok', 'warn', 'bad', 'unknown'] as const;
 type ModelState = (typeof STATE_ORDER)[number];
 
 const STATE_COLOR: Record<ModelState, string> = {
-  ok: 'bg-[#1D9E75]',
-  warn: 'bg-[#BA7517]',
-  bad: 'bg-[#E24B4A]',
-  unknown: 'bg-fd-border',
+  ok: 'bg-[#22C55E]',
+  warn: 'bg-[#F59E0B]',
+  bad: 'bg-[#EF4444]',
+  unknown: 'bg-zinc-600',
 };
+
+/** 文案里的链接已带 →，组件也会补图标箭头，这里去掉尾部箭头避免「→ →」 */
+function linkLabel(text: string): string {
+  return text.replace(/[\s→➜]+$/, '');
+}
 
 function countStates(models: StatusModel[]): Record<ModelState, number> {
   const counts: Record<ModelState, number> = { ok: 0, warn: 0, bad: 0, unknown: 0 };
@@ -168,7 +174,7 @@ export function LiveMetricsSections({ lang, redesign }: { lang: Locale; redesign
       </section>
 
       <section className="py-20 md:py-28">
-        <div className={`${container} grid gap-12 lg:grid-cols-12 lg:gap-16`}>
+        <div className={`${container} grid items-center gap-12 lg:grid-cols-12 lg:gap-16`}>
           <div className="lg:col-span-5">
             <Eyebrow>{reliability.eyebrow}</Eyebrow>
             <h2 className={narrowHeadingClass}>
@@ -176,101 +182,133 @@ export function LiveMetricsSections({ lang, redesign }: { lang: Locale; redesign
             </h2>
             <p className="mt-5 text-pretty text-fd-muted-foreground md:text-lg">{reliability.description}</p>
             <div className="mt-8">
-              <TextLink href={localePath(lang, '/status')}>{reliability.linkLabel}</TextLink>
+              <TextLink href={localePath(lang, '/status')}>{linkLabel(reliability.linkLabel)}</TextLink>
             </div>
+            <p className="mt-6 inline-flex items-center gap-2 text-xs text-fd-muted-foreground">
+              <MousePointer2 aria-hidden="true" className="size-3.5 shrink-0" />
+              {status.note}
+            </p>
           </div>
 
-          <div className="rounded-xl border border-fd-border bg-paper p-6 lg:col-span-7">
+          <div className="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-5 text-zinc-700 shadow-xl shadow-zinc-200/40 sm:p-6 lg:col-span-7 dark:border-[#3f3f46] dark:bg-[#141418] dark:text-zinc-200 dark:shadow-[0_20px_50px_-24px_rgba(0,0,0,0.95),0_0_0_1px_rgb(255_255_255/4%)]">
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-zinc-300 to-transparent dark:via-zinc-600"
+            />
+
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="font-semibold">{status.title}</h3>
-              <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fd-muted-foreground">
+              <div className="flex items-center gap-2.5">
+                <span aria-hidden="true" className="relative flex size-2">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                  <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
+                </span>
+                <h3 className="font-mono text-sm font-semibold tracking-wide text-zinc-900 dark:text-zinc-100">
+                  {status.title}
+                </h3>
+                <span className="rounded border border-zinc-300 px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-zinc-400 dark:border-zinc-700 dark:text-zinc-500">
+                  LIVE
+                </span>
+              </div>
+              <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
                 {status.legend.map((item, index) => {
                   const key = STATE_ORDER[index];
                   return (
                     <li key={item} className="inline-flex items-center gap-1.5">
-                      <span
-                        aria-hidden="true"
-                        className={`size-2 rounded-full ${STATE_COLOR[key]}`}
-                      />
-                      {item} {loadState === 'ready' ? new Intl.NumberFormat(lang).format(counts[key]) : '—'}
+                      <span aria-hidden="true" className={`size-1.5 rounded-full ${STATE_COLOR[key]}`} />
+                      {item}
+                      <span className="font-mono text-zinc-800 dark:text-zinc-300">
+                        {loadState === 'ready' ? new Intl.NumberFormat(lang).format(counts[key]) : '—'}
+                      </span>
                     </li>
                   );
                 })}
               </ul>
             </div>
 
-            {loadState === 'loading' ? (
-              <div className="mt-6 space-y-3" aria-hidden="true">
-                {Array.from({ length: 5 }, (_, row) => (
-                  <div key={row} className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3">
-                    <span className="h-3 w-16 animate-pulse rounded bg-fd-muted" />
-                    <div className="flex gap-1.5">
-                      {Array.from({ length: 14 }, (_, cell) => (
-                        <span key={cell} className="size-2.5 animate-pulse rounded-sm bg-fd-muted" />
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : loadState === 'error' ? (
-              <div className="mt-6 rounded-lg border border-fd-border bg-fd-muted/40 p-5 text-center">
-                <p className="text-xs text-fd-muted-foreground">{status.error}</p>
-                <button
-                  type="button"
-                  onClick={() => setReloadKey((key) => key + 1)}
-                  className="mt-3 rounded-md border border-fd-border px-3 py-1.5 text-xs hover:border-brand/50 hover:text-brand focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none"
-                >
-                  {status.retry}
-                </button>
-              </div>
-            ) : families.length > 0 ? (
-              <div className="mt-6 space-y-3">
-                {families.map(({ family, models: list }) => {
-                  const familyHref = localePath(lang, `/status/${family}`);
-                  return (
-                    <div key={family} className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3">
-                      <Link
-                        href={familyHref}
-                        className="truncate rounded-sm text-xs text-fd-muted-foreground hover:text-brand focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none"
-                      >
-                        {statusFamilyLabel(lang, family)}
-                      </Link>
-                      <div className="flex flex-wrap gap-1.5">
-                        {list.map((model) => {
-                          const index = STATE_ORDER.indexOf(model.state as ModelState);
-                          const label = index >= 0 ? status.legend[index] : '';
-                          const title = `${model.model} · ${label} · ${formatLatency(model.latency, lang)}`;
-                          const modelHref = localePath(lang, `/status/model/${encodeURIComponent(model.model)}`);
-                          return (
-                            <Link
-                              key={model.model}
-                              href={modelHref}
-                              title={title}
-                              aria-label={title}
-                              onMouseEnter={() => setActive(model)}
-                              onFocus={() => setActive(model)}
-                              className={`block size-2.5 rounded-sm transition-opacity focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none ${STATE_COLOR[model.state as ModelState] ?? STATE_COLOR.unknown} ${active?.model === model.model ? 'ring-1 ring-fd-foreground' : ''}`}
-                            />
-                          );
-                        })}
+            <div className="mt-5 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-[#2a2d36] dark:bg-[#0b0b0e]">
+              {loadState === 'loading' ? (
+                <div className="space-y-3" aria-hidden="true">
+                  {Array.from({ length: 5 }, (_, row) => (
+                    <div key={row} className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3">
+                      <span className="h-2.5 w-14 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+                      <div className="flex gap-1">
+                        {Array.from({ length: 14 }, (_, cell) => (
+                          <span key={cell} className="size-2.5 animate-pulse rounded-[3px] bg-zinc-200 dark:bg-zinc-800" />
+                        ))}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="mt-6 h-24 rounded-lg border border-fd-border bg-fd-muted/40" />
-            )}
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-fd-border pt-4">
-              <p className="text-xs text-fd-muted-foreground">{activeDetail}</p>
-              <TextLink href={localePath(lang, '/status')}>{reliability.linkLabel}</TextLink>
+                  ))}
+                </div>
+              ) : loadState === 'error' ? (
+                <div className="rounded-lg border border-zinc-200 bg-white/60 p-5 text-center dark:border-zinc-800 dark:bg-zinc-950/60">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">{status.error}</p>
+                  <button
+                    type="button"
+                    onClick={() => setReloadKey((key) => key + 1)}
+                    className="mt-3 cursor-pointer rounded-md border border-zinc-300 px-3 py-1.5 font-mono text-xs text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:outline-none dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-500 dark:hover:text-white dark:focus-visible:ring-zinc-500"
+                  >
+                    {status.retry}
+                  </button>
+                </div>
+              ) : families.length > 0 ? (
+                <div className="space-y-2.5">
+                  {families.map(({ family, models: list }) => {
+                    const familyHref = localePath(lang, `/status/${family}`);
+                    return (
+                      <div key={family} className="grid grid-cols-[6rem_minmax(0,1fr)_auto] items-center gap-3">
+                        <Link
+                          href={familyHref}
+                          className="truncate rounded-sm font-mono text-[11px] text-zinc-500 transition-colors hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:outline-none dark:text-zinc-400 dark:hover:text-white dark:focus-visible:ring-zinc-500"
+                        >
+                          {statusFamilyLabel(lang, family)}
+                        </Link>
+                        <div className="flex flex-wrap gap-1">
+                          {list.map((model) => {
+                            const index = STATE_ORDER.indexOf(model.state as ModelState);
+                            const label = index >= 0 ? status.legend[index] : '';
+                            const title = `${model.model} · ${label} · ${formatLatency(model.latency, lang)}`;
+                            const modelHref = localePath(lang, `/status/model/${encodeURIComponent(model.model)}`);
+                            return (
+                              <Link
+                                key={model.model}
+                                href={modelHref}
+                                title={title}
+                                aria-label={title}
+                                onMouseEnter={() => setActive(model)}
+                                onFocus={() => setActive(model)}
+                                className={`block size-2.5 cursor-pointer rounded-[3px] ring-1 ring-zinc-400/40 transition-all hover:z-10 hover:scale-125 hover:ring-zinc-600 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none dark:ring-white/10 dark:hover:ring-white/40 dark:focus-visible:ring-white ${STATE_COLOR[model.state as ModelState] ?? STATE_COLOR.unknown} ${active?.model === model.model ? 'scale-110 ring-2 ring-zinc-800 dark:ring-white' : ''}`}
+                              />
+                            );
+                          })}
+                        </div>
+                        <span className="font-mono text-[10px] tabular-nums text-zinc-400 dark:text-zinc-600">{list.length}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="h-24 rounded-lg border border-zinc-200 bg-white/60 dark:border-zinc-800 dark:bg-zinc-950/60" />
+              )}
             </div>
-            {data.avgTps !== null ? (
-              <p className="mt-2 text-xs text-fd-muted-foreground">
-                {new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(data.avgTps)} TPS
-              </p>
-            ) : null}
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-zinc-200 pt-4 dark:border-[#2a2d36]">
+              <div className="flex min-w-0 items-center gap-2">
+                <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-zinc-400 dark:bg-zinc-500" />
+                <p className="truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">{activeDetail}</p>
+                {data.avgTps !== null ? (
+                  <span className="shrink-0 rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-[10px] text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+                    {new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(data.avgTps)} TPS
+                  </span>
+                ) : null}
+              </div>
+              <Link
+                href={localePath(lang, '/status')}
+                className="group inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] text-zinc-700 transition-colors hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:outline-none dark:text-zinc-200 dark:hover:text-white dark:focus-visible:ring-zinc-500"
+              >
+                {linkLabel(reliability.linkLabel)}
+                <ArrowRight aria-hidden="true" className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
