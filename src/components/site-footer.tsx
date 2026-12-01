@@ -1,39 +1,12 @@
 import Link from '@/components/app-link';
-import { source } from '@/lib/source';
+import { FOOTER_DOC_LINKS, type FooterLink } from '@/lib/footer-doc-links';
 import { HOME_COPY } from '@/lib/home-copy';
 import { SITE_COPY } from '@/lib/site-copy';
 import { localePath, type Locale } from '@/lib/i18n';
 import { siteConfig } from '@/lib/site';
 
-/** `staticFile`：TXT / XML 等静态文件，不是页面，必须走浏览器原生导航 */
-type FooterLink = { label: string; href: string; staticFile?: boolean };
-
-/**
- * 页脚「文档」一列最多列出的入口数。它只是侧边栏的补充导航，
- * 文档变多时整棵树放进来会把页脚撑得很长。
- */
-const MAX_DOC_LINKS = 6;
-
 const linkClass =
   'rounded-sm text-sm text-fd-muted-foreground transition-colors hover:text-fd-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-fd-primary';
-
-/** 侧边栏的顶层入口（页面，或目录的首页）：页脚跟着各语言页树走，不手写路径。 */
-function docLinks(lang: Locale): FooterLink[] {
-  return source
-    .getPageTree(lang)
-    .children.flatMap((node) => {
-      // 分组目录只有链接节点、没有 index 页，取第一个可点页面作为页脚入口
-      const candidate =
-        node.type === 'folder'
-          ? (node.index ?? node.children.find((child) => child.type === 'page'))
-          : undefined;
-      const entry = node.type === 'page' ? node : candidate;
-      return entry?.type === 'page' && typeof node.name === 'string'
-        ? [{ label: node.name, href: entry.url }]
-        : [];
-    })
-    .slice(0, MAX_DOC_LINKS);
-}
 
 function LinkColumn({ title, links }: { title: string; links: FooterLink[] }) {
   return (
@@ -61,13 +34,17 @@ function LinkColumn({ title, links }: { title: string; links: FooterLink[] }) {
 /**
  * 站点公共底部。首页与文档布局共用这一份，避免两边各写一套、改一处漏一处。
  *
- * 只放三类能从本仓库确认的东西：品牌与一句话介绍、文档入口（随页树生成）、
- * 机器可读资源。平台功能页（控制台、密钥、钱包等）属于主站，不在这里重复。
+ * 只放三类能从本仓库确认的东西：品牌与一句话介绍、文档入口（固定六个分组，
+ * 见 footer-doc-links）、机器可读资源。平台功能页（控制台、密钥、钱包等）
+ * 属于主站，不在这里重复。
  */
 export function SiteFooter({ lang }: { lang: Locale }) {
   const copy = SITE_COPY[lang];
   const lp = (path: string) => localePath(lang, path);
-  const docs = docLinks(lang);
+  const docs = FOOTER_DOC_LINKS[lang].map((link) => ({
+    ...link,
+    href: link.staticFile ? link.href : lp(link.href),
+  }));
 
   const resources: FooterLink[] = [
     { label: 'llms.txt', href: lp('/llms.txt'), staticFile: true },
@@ -93,7 +70,7 @@ export function SiteFooter({ lang }: { lang: Locale }) {
             </p>
           </div>
 
-          {docs.length > 0 ? <LinkColumn title={copy.docs} links={docs} /> : null}
+          <LinkColumn title={copy.docs} links={docs} />
           <LinkColumn title={copy.resources} links={resources} />
         </div>
 
