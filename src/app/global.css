@@ -47,6 +47,369 @@ html > body[data-scroll-locked] {
 }
 
 /*
+ * UI 美化设计令牌（对齐 design/docs-ui-prototype.html）。
+ * 只覆盖语义色、圆角与组件皮肤，不改 Fumadocs 的布局变量与 9 语言数据流。
+ * 语义色统一走 var(--fd-*)，保证浅/深主题自动切换。
+ */
+@theme {
+  --color-ok: #16a34a;
+  --color-ok-soft: #f0fdf4;
+  --color-ok-line: #bbf7d0;
+  --color-warn-ui: #c2740b;
+  --color-warn-soft: #fffbeb;
+  --color-warn-line: #fde68a;
+  --color-danger-ui: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-danger-line: #fecaca;
+}
+
+/* 文档正文：标题字重与字距更紧凑，与原型一致 */
+#nd-docs-layout article h1,
+#nd-docs-layout article h2,
+#nd-docs-layout article h3 {
+  letter-spacing: -0.02em;
+}
+
+/*
+ * 首页代码窗：Shiki 高亮会在 pre/code 上写内联背景色，若只靠 Tailwind 类会被盖住，
+ * 出现灰色块。用专属 data 属性 + !important 锁定双层底，并随主题切换明暗：
+ * light 用白壳 + 浅灰代码区，dark 用近黑壳 + 稍浅代码区。
+ */
+figure[data-code-window] {
+  background-color: #fff !important;
+}
+figure[data-code-window] [role='tabpanel'] {
+  background-color: #fafafa !important;
+}
+:root.dark figure[data-code-window],
+html.dark figure[data-code-window] {
+  background-color: #09090b !important;
+}
+:root.dark figure[data-code-window] [role='tabpanel'],
+html.dark figure[data-code-window] [role='tabpanel'] {
+  background-color: #18181b !important;
+}
+/* token 跟随主题：复用 Fumadocs 的 --shiki-light / --shiki-dark 变量 */
+figure[data-code-window] [role='tabpanel'] code span {
+  color: var(--shiki-light) !important;
+}
+:root.dark figure[data-code-window] [role='tabpanel'] code span,
+html.dark figure[data-code-window] [role='tabpanel'] code span {
+  color: var(--shiki-dark) !important;
+}
+figure[data-code-window] [role='tabpanel'] pre,
+figure[data-code-window] [role='tabpanel'] code,
+figure[data-code-window] [role='tabpanel'] span {
+  background-color: transparent !important;
+}
+
+/*
+ * 代码块：对齐 Bun 官网的「双层圆角容器 + 彩色文件类型图标 + 标题栏 + 右上复制」。
+ * 跟随主题：light 用浅色壳 + 白底，dark 用近黑壳 + 稍浅代码区。
+ * shiki token 走 Fumadocs 默认的 --shiki-light / --shiki-dark 双变量。
+ * 只影响 figure.shiki，不影响首页那套独立的 CodeWindow。
+ */
+#nd-docs-layout figure.shiki {
+  position: relative;
+  margin-top: 20px !important;
+  margin-bottom: 20px !important;
+  border-radius: 16px !important;
+  border: 1px solid #e4e4e7 !important;
+  background: #fafafa !important;
+  padding: 10px !important;
+  overflow: hidden;
+  box-shadow: 0 10px 30px -18px rgb(0 0 0 / 18%);
+}
+:root.dark #nd-docs-layout figure.shiki,
+html.dark #nd-docs-layout figure.shiki {
+  border-color: #2a2d38 !important;
+  background: #08080a !important;
+  box-shadow: 0 10px 30px -14px rgb(0 0 0 / 45%);
+}
+
+/* 标题栏：彩色图标（mdx.tsx 注入）+ 标题文字 + 右上复制按钮 */
+#nd-docs-layout figure.shiki > div:first-child {
+  height: 40px !important;
+  padding: 0 14px !important;
+  font-family: var(--font-sans);
+  color: #3f3f46 !important;
+  background: #fff !important;
+  border: 1px solid #e4e4e7 !important;
+  border-bottom: 0 !important;
+  border-radius: 10px 10px 0 0 !important;
+}
+:root.dark #nd-docs-layout figure.shiki > div:first-child,
+html.dark #nd-docs-layout figure.shiki > div:first-child {
+  color: #e5e7eb !important;
+  background: #111114 !important;
+  border-color: #262933 !important;
+}
+
+#nd-docs-layout figure.shiki figcaption {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.01em;
+  color: #3f3f46 !important;
+}
+:root.dark #nd-docs-layout figure.shiki figcaption,
+html.dark #nd-docs-layout figure.shiki figcaption {
+  color: #e5e7eb !important;
+}
+
+/* 代码正文：内层圆角框的下半部分，与标题栏拼成一体。
+   shiki token 颜色由 Fumadocs 的 .shiki code span 规则按主题切换，这里只管容器。 */
+#nd-docs-layout figure.shiki > div:last-child {
+  color: #27272a !important;
+  padding: 14px 16px !important;
+  background: #fff !important;
+  border: 1px solid #e4e4e7 !important;
+  border-top: 0 !important;
+  border-radius: 0 0 10px 10px !important;
+}
+:root.dark #nd-docs-layout figure.shiki > div:last-child,
+html.dark #nd-docs-layout figure.shiki > div:last-child {
+  color: #d4d7df !important;
+  background: #111114 !important;
+  border-color: #262933 !important;
+}
+
+/* 复制按钮：标题栏右侧的浅色图标，hover 给一圈淡底 */
+#nd-docs-layout figure.shiki button[aria-live] {
+  color: #71717a !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  cursor: pointer !important;
+  transition: background-color 120ms ease, color 120ms ease, transform 120ms ease !important;
+}
+:root.dark #nd-docs-layout figure.shiki button[aria-live],
+html.dark #nd-docs-layout figure.shiki button[aria-live] {
+  color: #9aa1b1 !important;
+}
+
+#nd-docs-layout figure.shiki button[aria-live]:hover {
+  color: #18181b !important;
+  background: rgb(0 0 0 / 6%) !important;
+}
+:root.dark #nd-docs-layout figure.shiki button[aria-live]:hover,
+html.dark #nd-docs-layout figure.shiki button[aria-live]:hover {
+  color: #e5e7eb !important;
+  background: rgb(255 255 255 / 10%) !important;
+}
+
+/* 复制按钮按下时轻微收缩，给出明确的点击反馈 */
+#nd-docs-layout figure.shiki button[aria-live]:active {
+  transform: scale(0.9) !important;
+}
+
+/* Tabs 内的代码块：Tab 本身已是标签栏，去掉重复的标题栏，
+   并把深色底铺满整个 tab panel，避免浅色 Tab 条与深色内容割裂。 */
+#nd-docs-layout [role='tabpanel'] figure.shiki {
+  border: 0 !important;
+  border-radius: 0 0 10px 10px !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+/* Tab 内的代码正文与容器同色，避免内层再套一个色块 */
+#nd-docs-layout [role='tabpanel'] figure.shiki > div:last-child {
+  padding: 10px 14px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+/* Tabs 内工具条：复制按钮浮在代码区右上角，不占独立一行、不加分隔线 */
+#nd-docs-layout [role='tabpanel'] figure.shiki > div:first-child {
+  position: absolute !important;
+  top: 6px !important;
+  right: 10px !important;
+  height: auto !important;
+  z-index: 2;
+  border: 0 !important;
+  background: transparent !important;
+  justify-content: flex-end !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+}
+
+#nd-docs-layout [role='tabpanel'] figure.shiki figcaption,
+#nd-docs-layout [role='tabpanel'] figure.shiki > div:first-child > svg,
+#nd-docs-layout [role='tabpanel'] figure.shiki > div:first-child > img,
+#nd-docs-layout [role='tabpanel'] figure.shiki > div:first-child > span,
+#nd-docs-layout [role='tabpanel'] figure.shiki > div:first-child > div:first-child {
+  display: none !important;
+}
+
+/*
+ * 含代码块的 Tab 容器：对齐 Bun 官网图1 的多 Tab 代码块，随主题切换明暗。
+ * Fumadocs 用 `tab="..."` meta 把多个代码块聚合成 CodeBlockTabs，
+ * 这里用「外层壳 + 内层框（Tab 条 + 代码区）」，light 浅色、dark 深色。
+ */
+#nd-docs-layout div[data-orientation]:has(> [role='tabpanel'] figure.shiki) {
+  background: #fafafa !important;
+  border: 1px solid #e4e4e7 !important;
+  border-radius: 16px !important;
+  padding: 8px !important;
+  box-shadow: 0 10px 30px -18px rgb(0 0 0 / 18%);
+  transition: border-color 150ms ease, box-shadow 150ms ease !important;
+}
+:root.dark #nd-docs-layout div[data-orientation]:has(> [role='tabpanel'] figure.shiki),
+html.dark #nd-docs-layout div[data-orientation]:has(> [role='tabpanel'] figure.shiki) {
+  background: #09090b !important;
+  border-color: #2a2d38 !important;
+  box-shadow: 0 10px 30px -14px rgb(0 0 0 / 45%);
+}
+/* 鼠标移到代码块时外框微亮，暗示这是一块可交互区域 */
+#nd-docs-layout div[data-orientation]:has(> [role='tabpanel'] figure.shiki):hover {
+  border-color: #d4d4d8 !important;
+}
+:root.dark #nd-docs-layout div[data-orientation]:has(> [role='tabpanel'] figure.shiki):hover,
+html.dark #nd-docs-layout div[data-orientation]:has(> [role='tabpanel'] figure.shiki):hover {
+  border-color: #3f4350 !important;
+  box-shadow: 0 12px 34px -14px rgb(0 0 0 / 55%) !important;
+}
+
+/* 内层框上半：Tab 条 */
+#nd-docs-layout div[data-orientation]:has(> [role='tabpanel'] figure.shiki) > [role='tablist'] {
+  background: #fff !important;
+  border: 1px solid #e4e4e7 !important;
+  border-bottom: 0 !important;
+  border-radius: 10px 10px 0 0 !important;
+  align-items: center !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 4px 6px !important;
+  gap: 6px !important;
+  color: #71717a !important;
+}
+:root.dark #nd-docs-layout div[data-orientation]:has(> [role='tabpanel'] figure.shiki) > [role='tablist'],
+html.dark #nd-docs-layout div[data-orientation]:has(> [role='tabpanel'] figure.shiki) > [role='tablist'] {
+  background: #111114 !important;
+  border-color: #262933 !important;
+  color: #9aa1b1 !important;
+}
+
+/* 内层框下半：代码 panel */
+#nd-docs-layout div[data-orientation]:has(> [role='tabpanel'] figure.shiki) > [role='tabpanel'] {
+  background: #fff !important;
+  border: 1px solid #e4e4e7 !important;
+  border-top: 0 !important;
+  border-radius: 0 0 10px 10px !important;
+}
+:root.dark #nd-docs-layout div[data-orientation]:has(> [role='tabpanel'] figure.shiki) > [role='tabpanel'],
+html.dark #nd-docs-layout div[data-orientation]:has(> [role='tabpanel'] figure.shiki) > [role='tabpanel'] {
+  background: #111114 !important;
+  border-color: #262933 !important;
+}
+
+/* Tab 按钮：pill 形态 + 真实品牌 SVG（由 mdx.tsx 注入）；隐藏 Fumadocs 的下划线 */
+#nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button {
+  color: #71717a !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  gap: 6px !important;
+  padding: 0 10px !important;
+  border-radius: 7px !important;
+  align-self: center !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  max-height: 30px !important;
+  cursor: pointer !important;
+  transition: background-color 120ms ease, color 120ms ease !important;
+}
+:root.dark #nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button,
+html.dark #nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button {
+  color: #9aa1b1 !important;
+}
+/* 鼠标反馈：未选中 Tab hover 淡底提亮；选中项 hover 稍亮 */
+#nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button:not([data-active]):hover {
+  background: rgb(0 0 0 / 5%) !important;
+  color: #18181b !important;
+}
+:root.dark #nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button:not([data-active]):hover,
+html.dark #nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button:not([data-active]):hover {
+  background: rgb(255 255 255 / 7%) !important;
+  color: #e5e7eb !important;
+}
+#nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button[data-active]:hover {
+  background: #e4e4e7 !important;
+}
+:root.dark #nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button[data-active]:hover,
+html.dark #nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button[data-active]:hover {
+  background: #fff !important;
+}
+/* 图标随 Tab hover 轻微放大，强化「可点」暗示 */
+#nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button > img,
+#nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button > svg {
+  transition: transform 120ms ease !important;
+}
+#nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button:hover > img,
+#nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button:hover > svg {
+  transform: scale(1.1) !important;
+}
+#nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button > div {
+  display: none !important;
+}
+/* 注入的图标：兜底终端图标用 currentColor；品牌 SVG 固定尺寸 */
+#nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button > svg,
+#nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button > img {
+  width: 14px !important;
+  height: 14px !important;
+  flex: none;
+}
+/* Apple / Homebrew 的黑色 SVG：仅 dark 模式、未选中（深色底）时反白；
+   light 模式 tab 条为白底、选中 pill 为浅色，均保持原色。 */
+:root.dark #nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button > img[data-invert-in-dark],
+html.dark #nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button > img[data-invert-in-dark] {
+  filter: invert(1);
+}
+:root.dark #nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button[data-active] > img[data-invert-in-dark],
+html.dark #nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button[data-active] > img[data-invert-in-dark] {
+  filter: none;
+}
+/* 选中态：高亮 pill，light 用浅灰底、dark 用白底 */
+#nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button[data-active] {
+  background: #fff !important;
+  color: #18181b !important;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 10%) !important;
+}
+:root.dark #nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button[data-active],
+html.dark #nd-docs-layout div[data-orientation]:has(figure.shiki) > [role='tablist'] button[data-active] {
+  background: #f4f4f5 !important;
+  box-shadow: none !important;
+}
+
+/* Callout：Fumadocs 默认是同色填充图标 + 极细色条，改为「淡底 + 3px 左色条 + 描边图标」。
+   通过 --callout-color 派生，四个 type 自动生效，深浅主题都成立。 */
+#nd-docs-layout [style*="--callout-color"] {
+  gap: 12px !important;
+  border-width: 1px !important;
+  border-left-width: 3px !important;
+  border-radius: var(--radius-sm, 7px) !important;
+  padding: 14px 16px !important;
+  background: color-mix(in oklab, var(--callout-color) 7%, var(--color-fd-card)) !important;
+}
+
+#nd-docs-layout [style*="--callout-color"] > div[role='none'] {
+  display: none !important;
+}
+
+#nd-docs-layout [style*="--callout-color"] svg {
+  fill: none !important;
+  stroke: var(--callout-color) !important;
+  color: var(--callout-color) !important;
+  width: 18px !important;
+  height: 18px !important;
+  margin: 2px 0 0 !important;
+}
+
+/* 代码块：Tab 与复制按钮的层次更清晰 */
+#nd-docs-layout [data-rehype-pretty-code-figure] pre {
+  border-radius: var(--radius-sm, 7px) !important;
+}
+
+/*
  * 平台主站（fishxcode.com / www.fishxcode.com）用全屏 iframe 嵌入文档站，
  * 自身再悬浮一条 64px 高（h-16）的 fixed 顶栏，盖住文档顶部——
  * logo、搜索框、前几条菜单会点不到。

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Check, CircleAlert, Copy } from 'lucide-react';
+import { codeTabIcon } from '@/components/code-tab-icon';
 
 export type CodeTab = {
   label: string;
@@ -116,10 +117,15 @@ export function CodeWindow({
   return (
     <figure
       aria-label={label}
-      className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 text-left shadow-2xl shadow-zinc-950/20"
+      data-code-window
+      className="rounded-2xl border border-zinc-200 bg-white! p-2.5 text-left shadow-xl shadow-zinc-900/10 sm:p-3 dark:border-zinc-800 dark:bg-zinc-950! dark:shadow-black/40"
     >
-      <div className="flex items-center border-b border-zinc-800 pr-2">
-        <div role="tablist" aria-label={label} className="flex min-w-0 overflow-x-auto">
+      <div className="flex items-center gap-2 pb-2.5">
+        <div
+          role="tablist"
+          aria-label={label}
+          className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-lg bg-zinc-100 p-1 dark:bg-zinc-900/60"
+        >
           {tabs.map((tab, index) => {
             const selected = index === active;
             return (
@@ -136,12 +142,13 @@ export function CodeWindow({
                 tabIndex={selected ? 0 : -1}
                 onClick={() => select(index)}
                 onKeyDown={(event) => onTabKeyDown(event, index)}
-                className={`relative shrink-0 px-4 py-3 font-mono text-xs transition-colors focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none focus-visible:ring-inset ${
+                className={`group inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 font-mono text-xs transition-all active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-zinc-400/60 focus-visible:outline-none dark:focus-visible:ring-white/40 ${
                   selected
-                    ? 'text-zinc-100 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-brand'
-                    : 'text-zinc-500 hover:text-zinc-300'
+                    ? 'bg-white font-medium text-zinc-900 shadow-sm dark:bg-zinc-100 dark:text-zinc-900'
+                    : 'text-zinc-500 hover:bg-white hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-200'
                 }`}
               >
+                {codeTabIcon(tab.label, 'size-4 transition-transform group-hover:scale-110')}
                 {tab.label}
               </button>
             );
@@ -152,7 +159,7 @@ export function CodeWindow({
           onClick={copy}
           aria-label={status || copyLabel}
           title={status || copyLabel}
-          className="ml-auto inline-flex size-8 shrink-0 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-white/5 hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
+          className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-500 transition-all hover:bg-white hover:text-zinc-900 active:scale-90 focus-visible:ring-2 focus-visible:ring-zinc-400/60 focus-visible:outline-none dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100 dark:focus-visible:ring-white/40"
         >
           {copyState === 'copied' ? (
             <Check aria-hidden="true" className="size-4 text-emerald-400" />
@@ -168,8 +175,8 @@ export function CodeWindow({
         role="tabpanel"
         id={`${id}-panel`}
         aria-labelledby={`${id}-tab-${active}`}
-        // 固定最小高度，切换 Tab 时窗口不跳动；Shiki 自带的底色让位给窗口底色
-        className="min-h-[17rem] overflow-x-auto p-5 font-mono text-[12.5px] leading-[1.7] md:text-[13px] [&_pre]:bg-transparent! [&_pre]:outline-none"
+        // 固定最小高度，切换 Tab 时窗口不跳动；内层圆角框与参考图一致
+        className="min-h-[16rem] overflow-x-auto rounded-xl border border-zinc-200 bg-zinc-50! p-4 font-mono text-[12.5px] leading-[1.7] sm:p-5 md:text-[13px] dark:border-zinc-800 dark:bg-zinc-900! [&_pre]:bg-transparent! [&_pre]:outline-none"
       >
         {tabs[active].node}
       </div>
