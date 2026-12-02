@@ -9,6 +9,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { filterDisplayGroups, filterGroupRatio } from '@/lib/group-filter';
 import {
   STATUS_DATA_ROUTES,
   toSnapshot,
@@ -74,15 +75,18 @@ function normalizePricing(payload: unknown, t: (source: string) => string): Pric
   const rawModels = Array.isArray(response.data)
     ? response.data
     : Object.values(response.data ?? {});
-  const models = rawModels.filter(
-    (model): model is PricingModel =>
-      !!model && typeof model.model_name === 'string' && model.model_name.length > 0,
-  );
+  const models = rawModels
+    .filter(
+      (model): model is PricingModel =>
+        !!model && typeof model.model_name === 'string' && model.model_name.length > 0,
+    )
+    // 与模型目录保持同一展示口径：下游对接分组不进入详情与最低价计算
+    .map((model) => ({ ...model, enable_groups: filterDisplayGroups(model.enable_groups) }));
   if (models.length === 0) throw new Error(t('定价模型清单为空'));
 
   return {
     models,
-    groupRatio: response.group_ratio ?? {},
+    groupRatio: filterGroupRatio(response.group_ratio ?? {}),
     endpoints: response.supported_endpoint ?? {},
     vendors: new Map((response.vendors ?? []).map((vendor) => [vendor.id, vendor.name])),
   };

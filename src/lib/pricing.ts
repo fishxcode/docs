@@ -4,9 +4,11 @@
  * 与 new-api 的 web/src/features/pricing/lib/price.ts、dynamic-price.ts 对齐：
  * quota_display_type 是 USD，默认单位为 1M tokens；普通按量模型以
  * model_ratio × 2 为输入单价，动态计费模型以 billing_expr 的 p 系数为输入单价；
- * 未选分组时取该模型可用分组里最低的 group_ratio（模型广场展示最优价）。
+ * 未选分组时取该模型可展示分组里最低的 group_ratio（模型广场展示最优价）。
  * model_ratio=37.5 是动态计费的兼容占位值，不能直接当成价格。
  */
+
+import { filterDisplayGroups } from './group-filter';
 
 export interface PricingModel {
   model_name: string;
@@ -58,9 +60,9 @@ const PRICE_VARIABLES: Record<string, keyof Omit<PricingTier, 'label' | 'conditi
   cc1h: 'cacheWrite1h',
 };
 
-/** 未选分组：取可用分组中最低倍率，与模型广场的「最低可用价」一致 */
+/** 未选分组：取可展示分组中最低倍率，与模型广场的「最低可用价」一致 */
 export function bestGroupRatio(model: PricingModel, groupRatio: Record<string, number>): number {
-  const ratios = (model.enable_groups ?? [])
+  const ratios = filterDisplayGroups(model.enable_groups)
     .map((group) => groupRatio[group])
     .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
   return ratios.length > 0 ? Math.min(...ratios) : 1;

@@ -11,6 +11,7 @@ import {
   formatRatioValue,
   type GroupCategory,
 } from '@/lib/group-baseline';
+import { isDisplayGroup } from '@/lib/group-filter';
 import { pricingRoute } from '@/lib/shared';
 
 /**
@@ -182,8 +183,8 @@ function mergeBaseline(payload: PricingGroupsPayload | null, lang: Locale): Read
   const known = new Set(rows.map((row) => row.name));
   const added: GroupRow[] = [];
   for (const [name, value] of Object.entries(ratios)) {
-    // default 是用户默认分组，控制台语义，不在官网文档展示
-    if (name === 'default' || known.has(name)) continue;
+    // default 是用户默认分组、下游对接是渠道专用分组，均不在官网文档展示
+    if (!isDisplayGroup(name) || known.has(name)) continue;
     const ratio = formatRatioValue(value);
     if (!ratio) continue;
     added.push({
@@ -394,8 +395,9 @@ export function LiveRatio({ name }: { name: string }) {
 }
 
 /**
- * 在售分组总数（正文里的「13 个分组」）。构建时渲染基线数量，水合后随接口
- * 实际返回数量更新（default 控制台分组不计）。
+ * 在售分组总数（正文里的「13 个分组」）。构建时渲染基线数量，水合后与三张
+ * 表的实际展示口径对齐：基线名单 ∪ 接口新增的可见分组（default 与下游对接
+ * 分组不计）。接口缺失的基线分组仍会展示，因此也保留在总数里。
  */
 export function GroupCount() {
   const [count, setCount] = useState(GROUP_BASELINE.length);
@@ -404,8 +406,13 @@ export function GroupCount() {
     let cancelled = false;
     fetchLiveGroups().then((payload) => {
       if (cancelled || !payload?.group_ratio) return;
-      const total = Object.keys(payload.group_ratio).filter((name) => name !== 'default').length;
-      if (total > 0) setCount(total);
+      const displayed = new Set([
+        ...GROUP_BASELINE.map((group) => group.name),
+        ...Object.entries(payload.group_ratio)
+          .filter(([name, value]) => isDisplayGroup(name) && formatRatioValue(value) !== null)
+          .map(([name]) => name),
+      ]);
+      setCount(displayed.size);
     });
     return () => {
       cancelled = true;
