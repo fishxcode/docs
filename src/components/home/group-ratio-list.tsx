@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { pricingRoute } from '@/lib/shared';
 import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n';
+import { isDisplayGroup } from '@/lib/group-filter';
 import type { GroupCategory } from '@/lib/home-copy';
 
 /**
@@ -110,8 +111,8 @@ export function GroupRatioList({
         });
         let added = false;
         for (const [name, value] of Object.entries(ratios)) {
-          // default 是用户默认分组，控制台语义，不在官网首页展示
-          if (name === 'default' || baseline.has(name)) continue;
+          // default 是用户默认分组、下游对接是渠道专用分组，均不在官网首页展示
+          if (!isDisplayGroup(name) || baseline.has(name)) continue;
           const ratio = formatRatio(value);
           if (!ratio) continue;
           next.push({

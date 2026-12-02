@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useI18n } from 'fumadocs-ui/contexts/i18n';
 import { cn } from '@/lib/cn';
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@/lib/i18n';
+import { filterDisplayGroups, filterGroupRatio } from '@/lib/group-filter';
 import { pricingRoute } from '@/lib/shared';
 import { siteConfig } from '@/lib/site';
 import { bestGroupRatio, formatRatio, formatUsd, modelPrice, priceLabel, type PricingModel, type PricingTier } from '@/lib/pricing';
@@ -504,11 +505,14 @@ async function fetchCatalog(signal: AbortSignal): Promise<Catalog> {
 
   return {
     // 缺少模型名或供应商的条目无法展示，直接丢弃（其余字段缺失时各处都有兜底）
-    models: payload.data.filter(
-      (model) => typeof model?.model_name === 'string' && model.model_name !== '' && Number.isFinite(model.vendor_id),
-    ),
+    models: payload.data
+      .filter(
+        (model) => typeof model?.model_name === 'string' && model.model_name !== '' && Number.isFinite(model.vendor_id),
+      )
+      // 下游对接分组只对渠道开放：不进入分组筛选、详情与最低价计算
+      .map((model) => ({ ...model, enable_groups: filterDisplayGroups(model.enable_groups) })),
     vendorNames: new Map((payload.vendors ?? []).map((vendor) => [vendor.id, vendor.name])),
-    groupRatio: payload.group_ratio ?? {},
+    groupRatio: filterGroupRatio(payload.group_ratio ?? {}),
   };
 }
 
@@ -1010,7 +1014,15 @@ function PricingDetails({
             <Stat label={copy.cacheWriteRatio} value={formatRatio(model.create_cache_ratio)} />
           </>
         ) : null}
-        <Stat label={copy.bestGroup} value={formatRatio(bestGroupRatio(model, groupRatio))} />
+        <Stat
+          label={copy.bestGroup}
+          // 过滤后可能没有公开分组：不要用 1x 兜底冒充「最低可用分组」
+          value={
+            (model.enable_groups?.length ?? 0) > 0
+              ? formatRatio(bestGroupRatio(model, groupRatio))
+              : '—'
+          }
+        />
       </dl>
       {price.kind === 'dynamic' && (price.tiers?.length ?? 0) > 0 ? (
         <div className="space-y-1.5">
