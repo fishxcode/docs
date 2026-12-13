@@ -5,7 +5,7 @@
 FishXCode 的文档站，线上地址 <https://docs.fishxcode.com>。
 
 基于 Next.js 16、React 19 与 Fumadocs 16，支持九种语言，构建时静态导出到 `out/`，
-部署在 Vercel 与 Cloudflare Pages。站内搜索使用按语言生成的本地索引，不依赖外部搜索服务；
+部署在 Cloudflare Pages（Vercel 为备用）。站内搜索使用按语言生成的本地索引，不依赖外部搜索服务；
 同时为 AI 客户端提供 Markdown 正文、llms.txt、RSS 与站点地图。
 
 界面组件来自 Fumadocs UI 的 Base UI 版本（`@fumadocs/base-ui`）；`radix-ui` 已安装，
@@ -120,12 +120,12 @@ Vercel 上没有内容协商，只能用 `.md` 后缀，原因见[部署](#部�
 
 ## 部署
 
-同一份代码发布到两个平台，正式域名 `docs.fishxcode.com` 指向 Vercel：
+同一份代码发布到两个平台，正式域名 `docs.fishxcode.com` 指向 Cloudflare Pages，Vercel 是备用：
 
 | 平台 | 发布方式 | 边缘配置 |
 | --- | --- | --- |
-| Vercel，项目 `docs` | 项目连接了本仓库，推送 `main` 后自动构建发布 | `vercel.json` |
-| Cloudflare Pages，项目 `fishxcode-docs` | `.github/workflows/deploy.yml`，地址 `fishxcode-docs.pages.dev` | `public/_worker.js`、`public/_headers`、`public/_routes.json` |
+| Cloudflare Pages，项目 `fishxcode-docs` | `.github/workflows/deploy.yml`，地址 `fishxcode-docs.pages.dev`，正式域名绑在本项目上 | `public/_worker.js`、`public/_headers`、`public/_routes.json` |
+| Vercel，项目 `docs`（备用） | 项目连接了本仓库，推送 `main` 后自动构建发布 | `vercel.json` |
 
 两边的配置互不通用，改接口转发、地址跳转或响应头时要两边一起改。Vercel 不运行 `_worker.js`，
 也不读 `_headers`、`_routes.json`（这几个文件在 Vercel 上只是普通静态文件）。`vercel.json`
@@ -133,13 +133,19 @@ Vercel 上没有内容协商，只能用 `.md` 后缀，原因见[部署](#部�
 `Link`）；`Accept: text/markdown` 协商、未翻译页面的副本回退在 Vercel 上做不到——Vercel 先查静态
 文件再应用 rewrites，已存在的页面地址无法按请求头改写。
 
-旧域名 `doc.fishxcode.com` 同样解析到 Vercel，`vercel.json` 把它的全部请求按原路径 308 永久跳转
-到正式域名（`/.well-known/` 除外，留给证书签发的 HTTP 校验）。Cloudflare Pages 不承接这个域名，
-`_worker.js` 里没有对应规则。
+旧域名 `doc.fishxcode.com` 同样绑在 Cloudflare Pages 项目上，`_worker.js` 把它的请求按原路径
+308 永久跳转到正式域名（`/.well-known/` 除外，留给证书签发的 HTTP 校验；`_routes.json` 排除的
+静态文件不经过 Worker，在旧域名下直接返回文件本身）。`vercel.json` 里有等价规则，备用部署
+承接旧域名时同样跳转。
+
+公开接口代理（`/api/pricing`、`/api/status-data/*`）在 Cloudflare 上由 `_worker.js` 按固定上游
+白名单转发：只允许 GET/HEAD/OPTIONS，成功响应缓存 60 秒并带 CORS 头，上游失败统一回 502 JSON，
+上游响应头只放行 Content-Type。dev 下 `src/proxy.ts`、备用部署 `vercel.json` 是等价实现，
+改代理时三处一起改。
 
 站点地址写在 `src/lib/site.ts` 的 `siteConfig.url`，canonical、站点地图、RSS、llms.txt 和
 分享图里的地址都由它生成。整站换域名时改这一处，或在构建时设置环境变量
-`NEXT_PUBLIC_SITE_URL`（完整地址，不带结尾斜杠），并同步修改 `vercel.json` 里旧域名跳转的目标地址。
+`NEXT_PUBLIC_SITE_URL`（完整地址，不带结尾斜杠），并同步修改 `_worker.js` 与 `vercel.json` 里旧域名跳转的目标地址。
 
 ### Vercel
 
@@ -158,11 +164,11 @@ Vercel 上没有内容协商，只能用 `.md` 后缀，原因见[部署](#部�
    pnpm exec wrangler pages project create fishxcode-docs --production-branch main --force
    ```
 
-2. （正式域名现在指向 Vercel，要把域名切回 Cloudflare Pages 时才做这一步）在 Cloudflare 控制台
-   进入 Workers & Pages → `fishxcode-docs` → Custom domains → Set up a domain，添加
-   `docs.fishxcode.com`。域名托管在 Cloudflare 时 DNS 记录会自动创建；否则按提示到域名服务商处
-   添加一条 CNAME，把 `docs` 指向 `fishxcode-docs.pages.dev`。必须先在控制台添加域名：只配 CNAME
-   而不在控制台关联，访问会得到 522 错误。
+2. 在 Cloudflare 控制台进入 Workers & Pages → `fishxcode-docs` → Custom domains →
+   Set up a domain，添加 `docs.fishxcode.com` 和旧域名 `doc.fishxcode.com`。域名托管在
+   Cloudflare 时 DNS 记录会自动创建（已有指向别处的记录时先删掉或改指向本项目）；
+   否则按提示到域名服务商处添加 CNAME，把 `docs`、`doc` 指向 `fishxcode-docs.pages.dev`。
+   必须先在控制台添加域名：只配 CNAME 而不在控制台关联，访问会得到 522 错误。
 3. 在 GitHub 仓库的 Settings → Secrets and variables → Actions 中添加两个 secret：
    - `CLOUDFLARE_API_TOKEN`：权限选 Account → Cloudflare Pages → Edit
    - `CLOUDFLARE_ACCOUNT_ID`：Cloudflare 账户 ID
@@ -170,8 +176,9 @@ Vercel 上没有内容协商，只能用 `.md` 后缀，原因见[部署](#部�
 #### 发布
 
 - **自动**：推送到 `main` 后由 `.github/workflows/deploy.yml` 构建并发布，随后对这次部署做
-  冒烟检查：首页返回 HTML，带 `Accept: text/markdown` 时返回 Markdown。检查请求的是这次部署
-  在 `pages.dev` 下的专属地址；如果给预览部署开启了 Cloudflare Access，这一步会失败。
+  冒烟检查：首页返回 HTML，带 `Accept: text/markdown` 时返回 Markdown，定价与状态数据代理、
+  旧地址跳转、机器入口的 Content-Type 正确。检查请求的是这次部署在 `pages.dev` 下的专属地址；
+  如果给预览部署开启了 Cloudflare Access，这一步会失败。
 - **手动**：本地执行 `pnpm deploy:cf`。需要先 `pnpm exec wrangler login`，或设置上面两个
   同名的环境变量。
 

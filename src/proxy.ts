@@ -36,6 +36,11 @@ import { STATUS_DATA_ROUTES } from '@/lib/status';
  * 带扩展名的文件返回 null（不参与协商）。
  */
 function markdownPath(pathname: string): string | null {
+  // auth.md 是独立的机器入口文件（各语言一份），不是文档页的 .md 便捷后缀；
+  // 生产环境在 _routes.json 里排除了 Worker，dev 这里直接放行到 route handler
+  if (pathname === '/auth.md' || LOCALES.some((locale) => pathname === `/${locale}/auth.md`)) {
+    return null;
+  }
   // 便捷后缀：/start.md、/en/start.md、/index.md
   if (pathname.endsWith('.md')) return `${docsContentRoute}${pathname.slice(0, -3)}/content.md`;
 
@@ -87,32 +92,48 @@ function publicUpstream(pathname: string, searchParams: URLSearchParams): URL | 
   if (!upstream) return null;
 
   const target = new URL(upstream);
-  for (const key of ['hours', 'model']) {
-    const value = searchParams.get(key);
-    if (value !== null) target.searchParams.set(key, value);
-  }
-  if (upstream.includes('/api/perf-metrics') && !target.searchParams.has('hours')) {
-    target.searchParams.set('hours', '24');
+  // 与 _worker.js 一致：model 限长，hours 必须是 1–720 的整数，否则按 24
+  const model = searchParams.get('model');
+  if (model && model.length <= 200) target.searchParams.set('model', model);
+  if (upstream.includes('/api/perf-metrics')) {
+    const hours = Number.parseInt(searchParams.get('hours') ?? '', 10);
+    target.searchParams.set('hours', String(hours >= 1 && hours <= 720 ? hours : 24));
   }
   return target;
 }
 
 function rewritePublicApi(request: NextRequest, pathname: string) {
   if (request.method === 'OPTIONS') {
-    return new NextResponse(null, { status: 204, headers: PUBLIC_API_HEADERS });
+    return new NextResponse(null, {
+      status: 204,
+      headers: { ...PUBLIC_API_HEADERS, 'Access-Control-Max-Age': '86400' },
+    });
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') {
-    return new NextResponse(null, { status: 405, headers: { Allow: 'GET, HEAD, OPTIONS' } });
+    return new NextResponse(null, {
+      status: 405,
+      headers: { Allow: 'GET, HEAD, OPTIONS', ...PUBLIC_API_HEADERS },
+    });
   }
   const target = publicUpstream(pathname, request.nextUrl.searchParams);
-  if (!target) return new NextResponse(null, { status: 404, headers: PUBLIC_API_HEADERS });
+  if (!target) {
+    // 与 _worker.js 一致：未知状态路由回 JSON 404 且不缓存，不落到页面 404
+    return NextResponse.json(
+      { success: false, error: 'unknown status route' },
+      { status: 404, headers: { ...PUBLIC_API_HEADERS, 'Cache-Control': 'no-store' } },
+    );
+  }
   return NextResponse.rewrite(target, { headers: PUBLIC_API_HEADERS });
 }
 
 export default function proxy(request: NextRequest) {
   // 与 _worker.js 的生产实现一致：只转发读请求，查询串按白名单带上
   const pathname = request.nextUrl.pathname.replace(/\/+$/, '') || '/';
-  if (pathname === pricingRoute || pathname.startsWith('/api/status-data/')) {
+  if (
+    pathname === pricingRoute ||
+    pathname === '/api/status-data' ||
+    pathname.startsWith('/api/status-data/')
+  ) {
     return rewritePublicApi(request, pathname);
   }
 

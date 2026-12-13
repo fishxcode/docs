@@ -1,4 +1,8 @@
+# Cloudflare Pages 项目配置。正式域名 docs.fishxcode.com 绑在本项目上，
+# 旧域名 doc.fishxcode.com 也绑过来，由 public/_worker.js 308 到正式域名。
+# 发布走 .github/workflows/deploy.yml（wrangler pages deploy out），
+# 本地手动发布用 pnpm deploy:cf。
 name = "fishxcode-docs"
-compatibility_date = "2024-01-01"
+compatibility_date = "2026-11-01"
 
 pages_build_output_dir = "out"

@@ -129,12 +129,12 @@ content negotiation and only supports the `.md` suffix; see [Deployment](#deploy
 
 ## Deployment
 
-The same code is published to two platforms, and the custom domain `docs.fishxcode.com` points to Vercel:
+The same code is published to two platforms, and the custom domain `docs.fishxcode.com` points to Cloudflare Pages, with Vercel as the standby:
 
 | Platform | Publishing | Edge configuration |
 | --- | --- | --- |
-| Vercel, project `docs` | The project is connected to this repository and deploys on every push to `main` | `vercel.json` |
-| Cloudflare Pages, project `fishxcode-docs` | `.github/workflows/deploy.yml`, served at `fishxcode-docs.pages.dev` | `public/_worker.js`, `public/_headers`, `public/_routes.json` |
+| Cloudflare Pages, project `fishxcode-docs` | `.github/workflows/deploy.yml`, served at `fishxcode-docs.pages.dev`, with the custom domain bound to this project | `public/_worker.js`, `public/_headers`, `public/_routes.json` |
+| Vercel, project `docs` (standby) | The project is connected to this repository and deploys on every push to `main` | `vercel.json` |
 
 The two configurations are not interchangeable, so change both when you touch the API proxy, redirects or
 response headers. Vercel does not run `_worker.js` and does not read `_headers` or `_routes.json` (on Vercel
@@ -144,14 +144,21 @@ negotiation and the fallback to the Chinese copy for untranslated pages are not 
 checks static files before applying rewrites, so the URL of an existing page cannot be rewritten based on
 request headers.
 
-The old domain `doc.fishxcode.com` also resolves to Vercel, and `vercel.json` permanently redirects (308)
-every request on it to the same path on the custom domain, except `/.well-known/`, which is left for HTTP
-certificate validation. Cloudflare Pages does not serve this domain, so `_worker.js` has no matching rule.
+The old domain `doc.fishxcode.com` is also bound to the Cloudflare Pages project, and `_worker.js`
+permanently redirects (308) its requests to the same path on the custom domain, except `/.well-known/`,
+which is left for HTTP certificate validation; static files excluded in `_routes.json` bypass the Worker
+and are served as-is on the old domain. `vercel.json` carries the equivalent rule for the standby.
+
+The public API proxies (`/api/pricing`, `/api/status-data/*`) run in `_worker.js` on Cloudflare against a
+fixed upstream allowlist: GET/HEAD/OPTIONS only, successful responses cached for 60 seconds with CORS
+headers, upstream failures returned as 502 JSON, and only `Content-Type` passed through from upstream
+response headers. `src/proxy.ts` (dev) and `vercel.json` (standby) are the equivalent implementations;
+change all three together.
 
 The site URL is `siteConfig.url` in `src/lib/site.ts`; canonical URLs, the sitemap, RSS, llms.txt and share
 images are all built from it. To move the whole site to another domain, change it there or set
 `NEXT_PUBLIC_SITE_URL` (the full URL, without a trailing slash) at build time, and update the target of the
-old-domain redirect in `vercel.json`.
+old-domain redirect in `_worker.js` and `vercel.json`.
 
 ### Vercel
 
@@ -171,10 +178,11 @@ and it returns an error for any rule it cannot parse.
    pnpm exec wrangler pages project create fishxcode-docs --production-branch main --force
    ```
 
-2. (The custom domain now points to Vercel; do this only to move the domain back to Cloudflare Pages.) In the
-   Cloudflare dashboard, open Workers & Pages → `fishxcode-docs` → Custom domains → Set up a domain and
-   add `docs.fishxcode.com`. When the domain is on Cloudflare, the DNS record is created automatically;
-   otherwise add a CNAME at your DNS provider pointing `docs` to `fishxcode-docs.pages.dev`. Add the domain in
+2. In the Cloudflare dashboard, open Workers & Pages → `fishxcode-docs` → Custom domains → Set up a
+   domain and add `docs.fishxcode.com` and the old domain `doc.fishxcode.com`. When the domain is on
+   Cloudflare, the DNS record is created automatically (remove or repoint any existing record first);
+   otherwise add CNAME records at your DNS provider pointing `docs` and `doc` to
+   `fishxcode-docs.pages.dev`. Add the domain in
    the dashboard first: a CNAME alone, without associating the domain in the dashboard, results in a 522 error.
 3. In the GitHub repository, go to Settings → Secrets and variables → Actions and add two secrets:
    - `CLOUDFLARE_API_TOKEN`: with the Account → Cloudflare Pages → Edit permission
@@ -183,9 +191,10 @@ and it returns an error for any rule it cannot parse.
 #### Publishing
 
 - **Automatic**: pushing to `main` runs `.github/workflows/deploy.yml`, which builds and publishes, then
-  smoke-tests the deployment: the home page returns HTML, and returns Markdown when requested with
-  `Accept: text/markdown`. The check targets the deployment's own `pages.dev` URL, so it fails if Cloudflare
-  Access protects preview deployments.
+  smoke-tests the deployment: the home page returns HTML, `Accept: text/markdown` returns Markdown, and
+  the pricing/status proxies, legacy redirects and machine-entry Content-Types are correct. The check
+  targets the deployment's own `pages.dev` URL, so it fails if Cloudflare Access protects preview
+  deployments.
 - **Manual**: run `pnpm deploy:cf` locally. Run `pnpm exec wrangler login` first, or set the two environment
   variables named above.
 

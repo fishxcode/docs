@@ -21,6 +21,33 @@
   Content-Type: application/json; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate
 
+# 机器发现入口（.well-known）：多数文件没有扩展名（api-catalog、agent-card 等），
+# 不声明会被当成 application/octet-stream 下载。内容是公开 JSON，允许跨域读取；
+# 与 vercel.json 的对应规则一致。llms.txt 是纯文本，用 ! 先摘掉上面规则的
+# Content-Type 再写 text/plain（同名头默认是拼接，不是覆盖）。
+/.well-known/*
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=0, must-revalidate
+
+/.well-known/llms.txt
+  ! Content-Type
+  Content-Type: text/plain; charset=utf-8
+
+# auth.md / ai.txt：route handler 设置的 Content-Type、Content-Language、CORS
+# 在静态导出后丢失，这里按语言补回（与 src/app/{lang}/auth.md/route.ts 一致）。
+# 这两个文件在 _routes.json 里排除了 Worker，不会被 Markdown 协商改写。
+/auth.md
+  Content-Type: text/markdown; charset=utf-8
+  Content-Language: zh-CN
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=0, must-revalidate
+
+/ai.txt
+  Content-Type: text/plain; charset=utf-8
+  Content-Language: zh-CN
+  Cache-Control: public, max-age=0, must-revalidate
+
 # 社交分享图（各语言首页一张，文档页每篇一张）。
 #
 # 构建期渲染好的静态文件，只随部署更新，可以缓存一天。分享卡片的抓取器
@@ -218,3 +245,93 @@
 
 /llms.mdx/zh-TW/*
   Content-Language: zh-TW
+
+# 各语言的 auth.md / ai.txt（同上，Content-Language 按语言）。
+
+/en/auth.md
+  Content-Type: text/markdown; charset=utf-8
+  Content-Language: en
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/ai.txt
+  Content-Type: text/plain; charset=utf-8
+  Content-Language: en
+  Cache-Control: public, max-age=0, must-revalidate
+
+/fr/auth.md
+  Content-Type: text/markdown; charset=utf-8
+  Content-Language: fr
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=0, must-revalidate
+
+/fr/ai.txt
+  Content-Type: text/plain; charset=utf-8
+  Content-Language: fr
+  Cache-Control: public, max-age=0, must-revalidate
+
+/es/auth.md
+  Content-Type: text/markdown; charset=utf-8
+  Content-Language: es
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=0, must-revalidate
+
+/es/ai.txt
+  Content-Type: text/plain; charset=utf-8
+  Content-Language: es
+  Cache-Control: public, max-age=0, must-revalidate
+
+/pt/auth.md
+  Content-Type: text/markdown; charset=utf-8
+  Content-Language: pt-BR
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=0, must-revalidate
+
+/pt/ai.txt
+  Content-Type: text/plain; charset=utf-8
+  Content-Language: pt-BR
+  Cache-Control: public, max-age=0, must-revalidate
+
+/ru/auth.md
+  Content-Type: text/markdown; charset=utf-8
+  Content-Language: ru
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=0, must-revalidate
+
+/ru/ai.txt
+  Content-Type: text/plain; charset=utf-8
+  Content-Language: ru
+  Cache-Control: public, max-age=0, must-revalidate
+
+/ja/auth.md
+  Content-Type: text/markdown; charset=utf-8
+  Content-Language: ja
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=0, must-revalidate
+
+/ja/ai.txt
+  Content-Type: text/plain; charset=utf-8
+  Content-Language: ja
+  Cache-Control: public, max-age=0, must-revalidate
+
+/vi/auth.md
+  Content-Type: text/markdown; charset=utf-8
+  Content-Language: vi
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=0, must-revalidate
+
+/vi/ai.txt
+  Content-Type: text/plain; charset=utf-8
+  Content-Language: vi
+  Cache-Control: public, max-age=0, must-revalidate
+
+/zh-TW/auth.md
+  Content-Type: text/markdown; charset=utf-8
+  Content-Language: zh-TW
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=0, must-revalidate
+
+/zh-TW/ai.txt
+  Content-Type: text/plain; charset=utf-8
+  Content-Language: zh-TW
+  Cache-Control: public, max-age=0, must-revalidate

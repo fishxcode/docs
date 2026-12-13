@@ -1,10 +1,14 @@
 /**
  * Cloudflare Pages 边缘 Worker。静态导出没有服务端，下面这些只能在这一层完成：
  *
- * 1. 定价接口转发：模型目录组件请求同源 `/api/pricing`，这里原样转发到主站同一路径
- *    （主站接口不带 CORS 头，浏览器跨域取不到）。dev 下由 src/proxy.ts 转发。
- * 2. 旧地址兼容（只在生产环境生效）：旧文档站（VitePress）的订阅地址 /feed.xml、/feed.atom
- *    永久转到 /rss.xml；已下架的订阅套餐页（/subscription-plans 及其子页）永久转到同语言的计费规则页。
+ * 1. 公开接口转发：模型目录与状态页请求同源 `/api/pricing`、`/api/status-data/*`，
+ *    这里按固定上游白名单转发（主站与状态站接口不带 CORS 头，浏览器跨域取不到）。
+ *    dev 下由 src/proxy.ts 转发。成功响应统一缓存 60 秒，上游失败统一 502 JSON，
+ *    上游响应头只放行 Content-Type，Set-Cookie、cf-*、Content-Encoding 等一律不回传。
+ * 2. 旧地址兼容（只在生产环境生效）：旧域名 doc.fishxcode.com 308 转到正式域名
+ *    （/.well-known/ 除外，留给证书签发的 HTTP 校验）；旧文档站（VitePress）的订阅地址
+ *    /feed.xml、/feed.atom 永久转到 /rss.xml；已下架的订阅套餐页
+ *    （/subscription-plans 及其子页）永久转到同语言的计费规则页。
  * 3. Markdown 内容协商——页面的 HTML 与 Markdown 副本是两份独立静态文件，
  *    「同一 URL 按 Accept 返回不同表示」：
  *    - 客户端更偏好 Markdown（Accept 协商）→ 改取 `/llms.mdx/<页面路径>/content.md`
@@ -18,18 +22,23 @@
  * LOCALES 与 src/lib/i18n.ts 的非默认语言保持一致，HOME_SLUG、PRICING_PATH 与
  * src/lib/shared.ts 保持一致（本文件不经打包，无法 import）。
  *
- * Vercel 不运行本文件，也不读 _headers、_routes.json，对应的规则在仓库根目录的 vercel.json：
- * 定价接口转发、旧地址跳转、`.md` 后缀、副本的 Content-Language 与 Link 都有等价规则（Link 同样
- * 用相对引用，首页副本同样还原成首页地址），改这里时同步那边。已知差异：旧地址跳转在 Vercel 上
- * 不带一天的缓存（Vercel 的跳转响应是 max-age=0，同样不会被浏览器无限期缓存）；定价接口在 Vercel
- * 上原样转发，HEAD 请求会拿到主站的 404（浏览器只发 GET）。
+ * 正式域名 docs.fishxcode.com 由 Cloudflare Pages 承接。Vercel 是备用部署，不运行本文件，
+ * 也不读 _headers、_routes.json，对应的规则在仓库根目录的 vercel.json：接口转发、旧地址跳转、
+ * `.md` 后缀、副本的 Content-Language 与 Link 都有等价规则（Link 同样用相对引用，首页副本
+ * 同样还原成首页地址），改这里时同步那边。已知差异：旧地址跳转在 Vercel 上不带一天的缓存
+ * （Vercel 的跳转响应是 max-age=0，同样不会被浏览器无限期缓存）；接口在 Vercel 上原样转发，
+ * 上游失败时回传的是上游状态与响应体，不是这里的 502 JSON，HEAD 也会拿到主站的 404
+ * （浏览器只发 GET）。
  * Accept 协商与未翻译页面的副本回退在 Vercel 上做不到：Vercel 先查静态文件再应用 rewrites，
  * 已存在的页面地址无法按请求头改写。
  */
 
 const PRICING_PATH = '/api/pricing';
 const PRICING_UPSTREAM = 'https://fishxcode.com/api/pricing';
-const STATUS_DATA_PREFIX = '/api/status-data/';
+const STATUS_DATA_PREFIX = '/api/status-data';
+/** 旧域名 → 正式域名。两个域名都绑在本 Pages 项目上时，旧域名在这里 308 过去 */
+const LEGACY_HOST = 'doc.fishxcode.com';
+const CANONICAL_HOST = 'docs.fishxcode.com';
 /** 状态页代理的上游白名单：路径后缀 → 完整上游地址。查询串只允许白名单参数 */
 const STATUS_UPSTREAMS = new Map([
   ['status', 'https://status.fishxcode.com/api/v1/status'],
@@ -37,8 +46,14 @@ const STATUS_UPSTREAMS = new Map([
   ['perf-model', 'https://fishxcode.com/api/perf-metrics'],
   ['pricing', 'https://fishxcode.com/api/pricing'],
 ]);
-/** 回传给浏览器的上游响应头：只放行与内容相关的几项，Set-Cookie、cf-* 等一律不带 */
-const PRICING_RESPONSE_HEADERS = ['content-type', 'cache-control', 'etag', 'last-modified'];
+/**
+ * 公开接口成功响应的缓存：与 vercel.json、src/proxy.ts 一致。价格与状态数据
+ * 60 秒内复用，过期后先回旧值再后台刷新；页面组件本身用 cache: 'no-store'
+ * 请求，这里挡的是 CDN 与重复访客对上游的直达流量。
+ */
+const PUBLIC_API_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=60';
+/** 上游超时：状态页客户端 15 秒超时，这里先于它失败，好返回 502 JSON 而不是挂住 */
+const UPSTREAM_TIMEOUT_MS = 10_000;
 /**
  * 主站用 sandbox iframe 嵌入文档站，且没有 allow-same-origin：iframe 内
  * window.origin 为 "null"，连请求文档站自己的公开接口也按跨域处理。
@@ -180,23 +195,30 @@ function describeMarkdown(markdownPathname) {
   };
 }
 
-function withPublicApiHeaders(response, cacheControl) {
-  return withHeaders(response, (headers) => {
-    for (const [name, value] of Object.entries(PUBLIC_API_HEADERS)) headers.set(name, value);
-    headers.set('Vary', 'Origin');
-    headers.set('Cache-Control', cacheControl);
-  });
+/** 公开接口的统一响应头：CORS + 按 Origin 区分缓存 */
+function publicApiHeaders(cacheControl) {
+  return { ...PUBLIC_API_HEADERS, 'Cache-Control': cacheControl, Vary: 'Origin' };
 }
 
-/** 只保留公开接口需要的查询串，避免把任意参数转发到上游 */
+function publicApiError(status, message) {
+  return Response.json(
+    { success: false, error: message },
+    { status, headers: publicApiHeaders('no-store') },
+  );
+}
+
+/**
+ * 只保留公开接口需要的查询串，避免把任意参数转发到上游。
+ * hours 必须是 1–720 的整数（页面只用 24），不合法时按 24 处理；
+ * model 是单模型性能查询的模型名，限长防滥用。
+ */
 function statusUpstreamUrl(upstream, url) {
   const target = new URL(upstream);
-  for (const key of ['hours', 'model']) {
-    const value = url.searchParams.get(key);
-    if (value !== null) target.searchParams.set(key, value);
-  }
-  if (target.pathname.startsWith('/api/perf-metrics') && !target.searchParams.has('hours')) {
-    target.searchParams.set('hours', '24');
+  const model = url.searchParams.get('model');
+  if (model && model.length <= 200) target.searchParams.set('model', model);
+  if (target.pathname.startsWith('/api/perf-metrics')) {
+    const hours = Number.parseInt(url.searchParams.get('hours') ?? '', 10);
+    target.searchParams.set('hours', String(hours >= 1 && hours <= 720 ? hours : 24));
   }
   return target;
 }
@@ -259,88 +281,65 @@ async function fetchMarkdown(env, request, url, target) {
 }
 
 /**
- * 定价接口转发：只允许读请求，查询串原样带上；上游连不上时返回 502 JSON，
- * 让页面上的模型目录显示「加载失败 / 重试」，而不是拿到一个 HTML 错误页。
+ * 公开接口转发（定价 + 状态数据共用）：只允许读请求，上游地址固定白名单。
+ * 上游连不上、超时或返回非 2xx 时统一回 502 JSON，让页面显示「加载失败 / 重试」，
+ * 而不是拿到上游的 HTML 错误页；上游响应头只放行 Content-Type，Set-Cookie、cf-*、
+ * Content-Encoding/Length（fetch 已解压，回传会让浏览器解码失败）一律不带。
  */
-async function proxyPricing(request, url) {
+async function proxyPublicApi(request, target) {
   if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: PUBLIC_API_HEADERS });
+    return new Response(null, {
+      status: 204,
+      headers: { ...PUBLIC_API_HEADERS, 'Access-Control-Max-Age': '86400', Vary: 'Origin' },
+    });
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') {
-    return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD, OPTIONS' } });
+    return new Response(null, {
+      status: 405,
+      headers: { Allow: 'GET, HEAD, OPTIONS', ...PUBLIC_API_HEADERS },
+    });
   }
-
-  const upstreamUrl = new URL(PRICING_UPSTREAM);
-  upstreamUrl.search = url.search;
 
   let upstream;
   try {
     // 主站接口只接受 GET（HEAD 会得到 404）；HEAD 照样向上游发 GET，回给浏览器时去掉响应体
-    upstream = await fetch(upstreamUrl, { headers: { Accept: 'application/json' } });
+    upstream = await fetch(target, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
   } catch {
-    return Response.json(
-      { success: false, message: 'pricing upstream unavailable' },
-      { status: 502, headers: { 'Cache-Control': 'no-store', ...PUBLIC_API_HEADERS } },
-    );
+    return publicApiError(502, 'upstream unavailable');
+  }
+  if (!upstream.ok) {
+    await upstream.body?.cancel();
+    return publicApiError(502, 'upstream unavailable');
   }
 
-  const headers = new Headers();
-  for (const name of PRICING_RESPONSE_HEADERS) {
-    const value = upstream.headers.get(name);
-    if (value) headers.set(name, value);
-  }
-  // 价格随时可能变化：上游没给缓存策略时，也不让浏览器与 CDN 缓存
-  if (!headers.has('Cache-Control')) headers.set('Cache-Control', 'no-store');
-  for (const [name, value] of Object.entries(PUBLIC_API_HEADERS)) headers.set(name, value);
-  headers.set('Vary', 'Origin');
-
+  const headers = new Headers(publicApiHeaders(PUBLIC_API_CACHE_CONTROL));
+  headers.set(
+    'Content-Type',
+    upstream.headers.get('content-type') ?? 'application/json; charset=utf-8',
+  );
   if (request.method === 'HEAD') {
     await upstream.body?.cancel();
-    return new Response(null, { status: upstream.status, headers });
-  }
-  return new Response(upstream.body, { status: upstream.status, headers });
-}
-
-/**
- * 状态页公开接口：固定上游白名单，只转发 GET/HEAD，不暴露上游报错与运维字段。
- * 状态站巡检数据可能陈旧，浏览器每 2 分钟最多取一次；性能数据同样限 24 小时窗口。
- */
-async function proxyStatusData(request, url) {
-  if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: PUBLIC_API_HEADERS });
-  }
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
-    return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD, OPTIONS' } });
-  }
-
-  const route = url.pathname.slice(STATUS_DATA_PREFIX.length).replace(/\/$/, '');
-  const upstream = STATUS_UPSTREAMS.get(route);
-  if (!upstream) return Response.json({ error: 'unknown status route' }, { status: 404, headers: PUBLIC_API_HEADERS });
-
-  const target = statusUpstreamUrl(upstream, url);
-  let upstreamResponse;
-  try {
-    upstreamResponse = await fetch(target, { headers: { Accept: 'application/json' } });
-  } catch {
-    return Response.json(
-      { error: 'upstream unavailable' },
-      { status: 502, headers: { ...PUBLIC_API_HEADERS, 'Cache-Control': 'no-store' } },
-    );
-  }
-  if (!upstreamResponse.ok) {
-    return Response.json(
-      { error: 'upstream unavailable' },
-      { status: 502, headers: { ...PUBLIC_API_HEADERS, 'Cache-Control': 'no-store' } },
-    );
-  }
-
-  const cacheControl = 'public, max-age=60, stale-while-revalidate=60';
-  const headers = { ...PUBLIC_API_HEADERS, 'Cache-Control': cacheControl, Vary: 'Origin' };
-  if (request.method === 'HEAD') {
-    await upstreamResponse.body?.cancel();
     return new Response(null, { status: 200, headers });
   }
-  return withPublicApiHeaders(upstreamResponse, cacheControl);
+  return new Response(upstream.body, { status: 200, headers });
+}
+
+/** 定价接口：查询串原样带上（主站按参数返回同一份公开数据） */
+function proxyPricing(request, url) {
+  const target = new URL(PRICING_UPSTREAM);
+  target.search = url.search;
+  return proxyPublicApi(request, target);
+}
+
+/** 状态页公开接口：路径后缀查白名单，未知路径回 JSON 404，不落到静态资源 */
+function proxyStatusData(request, url, pathname) {
+  const route = pathname.slice(STATUS_DATA_PREFIX.length).replace(/^\//, '');
+  const upstream = STATUS_UPSTREAMS.get(route);
+  if (!upstream) return publicApiError(404, 'unknown status route');
+  return proxyPublicApi(request, statusUpstreamUrl(upstream, url));
 }
 
 /** 旧地址 → 新路径；已下架的套餐页转到同语言的套餐总览页。不属于旧地址时返回 null */
@@ -353,8 +352,8 @@ function legacyTarget(pathname) {
 }
 
 /** 旧地址的永久跳转（保留查询串）；不属于旧地址时返回 null */
-function legacyRedirect(url) {
-  const target = legacyTarget(url.pathname);
+function legacyRedirect(url, pathname) {
+  const target = legacyTarget(pathname);
   if (!target) return null;
 
   return new Response(null, {
@@ -366,17 +365,41 @@ function legacyRedirect(url) {
   });
 }
 
+/**
+ * 旧域名整体 308 到正式域名（保留路径与查询串，方法不变）。
+ * /.well-known/ 不跳：证书签发的 HTTP 校验要在这个域名下取文件。
+ * _routes.json 排除的静态文件（rss、llms.txt、auth.md 等）不经过 Worker，
+ * 在旧域名下会直接返回文件本身，内容里的 canonical 仍指向正式域名。
+ * 与 vercel.json 里 doc 域名的规则对应，两个域名都绑到本项目时才生效。
+ */
+function legacyHostRedirect(url) {
+  if (url.hostname !== LEGACY_HOST) return null;
+  if (url.pathname === '/.well-known' || url.pathname.startsWith('/.well-known/')) return null;
+
+  const target = new URL(url);
+  target.hostname = CANONICAL_HOST;
+  target.protocol = 'https:';
+  target.port = '';
+  return new Response(null, { status: 308, headers: { Location: target.toString() } });
+}
+
 async function handle(request, env) {
   const url = new URL(request.url);
 
-  if (url.pathname === PRICING_PATH) return proxyPricing(request, url);
-  if (url.pathname.startsWith(STATUS_DATA_PREFIX)) return proxyStatusData(request, url);
+  const hostRedirect = legacyHostRedirect(url);
+  if (hostRedirect) return hostRedirect;
 
-  const redirect = legacyRedirect(url);
-  if (redirect) return redirect;
-
-  // 映射判定统一忽略结尾斜杠（与 src/proxy.ts 一致）；交给静态资源的仍是原始请求
+  // 判定统一忽略结尾斜杠（与 src/proxy.ts 一致）：/api/pricing/ 与 /api/pricing 同一接口，
+  // 不能落到静态资源变成 HTML 404；交给静态资源的仍是原始请求
   const pathname = url.pathname.replace(/\/+$/, '') || '/';
+
+  if (pathname === PRICING_PATH) return proxyPricing(request, url);
+  if (pathname === STATUS_DATA_PREFIX || pathname.startsWith(`${STATUS_DATA_PREFIX}/`)) {
+    return proxyStatusData(request, url, pathname);
+  }
+
+  const redirect = legacyRedirect(url, pathname);
+  if (redirect) return redirect;
 
   // Markdown 副本本体：直出，仅补回静态导出丢失的响应头
   if (pathname === CONTENT_ROUTE || pathname.startsWith(`${CONTENT_ROUTE}/`)) {
