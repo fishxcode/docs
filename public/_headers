@@ -34,6 +34,12 @@
   ! Content-Type
   Content-Type: text/plain; charset=utf-8
 
+# api-catalog 是 RFC 9727 的 linkset 文档，恢复 route handler 的专用类型
+# （浏览器会把这种类型当附件下载，机器客户端按类型识别，不受影响）。
+/.well-known/api-catalog
+  ! Content-Type
+  Content-Type: application/linkset+json; charset=utf-8
+
 # auth.md / ai.txt：route handler 设置的 Content-Type、Content-Language、CORS
 # 在静态导出后丢失，这里按语言补回（与 src/app/{lang}/auth.md/route.ts 一致）。
 # 这两个文件在 _routes.json 里排除了 Worker，不会被 Markdown 协商改写。
